@@ -16,6 +16,11 @@ test('offSpan', () => {
   expect(offSpan('2027-12-20', 12, o).offEnd).toBe('2028-01-02'); // atravessa o ano com 01/01/2028
 });
 
+test('illegal fixed split returns []', () => {
+  for (const split of [[10, 10, 10], [3, 27], [20, 20], [5, 5, 5, 15]])
+    expect(bestVacationPlans({ year: 2027, totalDays: 30, split, workSaturday: false, carnival: true })).toEqual([]);
+});
+
 test('bestVacationPlans', () => {
   const plans = bestVacationPlans({ year: 2027, totalDays: 30, workSaturday: false, carnival: true });
   expect(plans[0].totalOff).toBeGreaterThanOrEqual(39);

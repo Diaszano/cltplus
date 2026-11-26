@@ -56,7 +56,11 @@ export function bestVacationPlans(i: {
 }): Plan[] {
   const o = { workSaturday: i.workSaturday, carnival: i.carnival };
   const y0 = `${i.year}-01-01`, y1 = `${i.year}-12-31`;
-  const splits = i.split ? [[...i.split].sort((a, b) => b - a)] : splitsOf(i.totalDays);
+  const legal = splitsOf(i.totalDays);
+  // fixed split must be one of the legal splits (art. 134 §1º: 1-3 parts, each >= 5, largest >= 14, sum = totalDays)
+  const fixed = i.split && [...i.split].sort((a, b) => b - a);
+  if (fixed && !legal.some(s => s.join() === fixed.join())) return [];
+  const splits = fixed ? [fixed] : legal;
   const lengths = [...new Set(splits.flat())];
 
   // concessive windows that can hold a start in `year`
@@ -80,7 +84,7 @@ export function bestVacationPlans(i: {
         const sp = offSpan(d, len, o);
         list.push({ start: d, days: len, ...sp, s: diffDays(y0, sp.offStart), e: diffDays(y0, sp.offEnd) });
       }
-      list.sort((a, b) => b.offDays - a.offDays || a.s - b.s); // stable enough: s orders by offStart
+      list.sort((a, b) => b.offDays - a.offDays || a.s - b.s);
       cands.set(len, list.slice(0, 60));
     }
 
