@@ -5,10 +5,13 @@ test('round2', () => {
   expect(round2(121.575)).toBe(121.58);
   expect(round2(385.10475)).toBe(385.10);
   expect(round2(-0.004)).toBe(0);
+  expect(round2(1.005)).toBe(1.01);
+  expect(round2(2.675)).toBe(2.68);
+  expect(round2(12157.5 / 100)).toBe(121.58);
 });
 
 test('formatBRL', () => {
-  expect(formatBRL(4327.65)).toBe('R$ 4.327,65');
+  expect(formatBRL(4327.65)).toBe('R$\u00a04.327,65');
 });
 
 test('parseBRL', () => {
