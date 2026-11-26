@@ -1,0 +1,55 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Field from '../components/Field.astro';
+import ItemList from '../components/ItemList.astro';
+import ResultCard from '../components/ResultCard.astro';
+import StickyResult from '../components/StickyResult.astro';
+import Note from '../components/Note.astro';
+import ToolLinks from '../components/ToolLinks.astro';
+import { tablesFor } from '../lib/tables';
+const { tables } = tablesFor(new Date().getUTCFullYear());
+---
+<Base title="Salário líquido" description="Veja quanto sobra do seu salário depois dos descontos." current="salario-liquido" hasSticky>
+  <div>
+    <a class="back-link" href="/"><Icon name="arrowLeft" size={18} />Todas as ferramentas</a>
+    <h1 class="page-title">Salário líquido</h1>
+    <p class="subtitle">Veja quanto sobra do seu salário depois dos descontos.</p>
+  </div>
+  <div class="tool-layout">
+    <form class="card tool-form" id="net-form" novalidate>
+      <h2>Seus dados</h2>
+      <Field id="salario" label="Salário base (registrado na carteira)" prefix="R$" value="4.500,00" />
+      <ItemList
+        id="ganhos" title="Ganhos extras" hint="Comissão, bônus, hora extra… Em reais ou em % do salário."
+        addLabel="Adicionar ganho" suggestions={['Bônus', 'Hora extra', 'Adic. noturno', 'Outro']}
+        initial={[{ name: 'Comissão', mode: 'value', amount: '800,00', hint: 'Entra no cálculo do INSS e do IR.' }]}
+      />
+      <ItemList
+        id="descontos" title="Descontos" hint="Informe em reais ou em porcentagem do salário bruto."
+        addLabel="Adicionar desconto" suggestions={[{ name: 'Pensão', kind: 'alimony' }, 'Sindicato', 'Empréstimo', 'Outro']}
+        initial={[
+          { name: 'Vale-transporte', mode: 'percent', amount: '6', kind: 'transport', hint: 'O máximo que a empresa pode descontar é 6%.' },
+          { name: 'Vale-alimentação', mode: 'value', amount: '50,00' },
+          { name: 'Plano de saúde', mode: 'value', amount: '0,00' },
+        ]}
+      />
+      <Field id="dependentes" label="Dependentes" hint="Filhos ou outras pessoas que você declara no IR." inputmode="numeric" value="0" />
+    </form>
+    <div class="tool-side">
+      <ResultCard id="resultado" label="Você recebe" emptyText="Digite seu salário base para ver quanto sobra depois dos descontos." />
+      <Note variant="warn">
+        Valores estimados. Tabelas vigentes: <span id="table-year">{tables.year}</span>.<span id="table-fallback" hidden></span>
+        Seu holerite pode ter outros itens (faltas, benefícios). PLR tem cálculo próprio e não entra aqui.
+      </Note>
+    </div>
+  </div>
+  <section class="other-tools" aria-labelledby="other-tools-title">
+    <h2 id="other-tools-title">Outras ferramentas</h2>
+    <ToolLinks variant="list" exclude="salario-liquido" />
+  </section>
+  <StickyResult label="Você recebe por mês" targetId="resultado" />
+</Base>
+<script>
+  import '../scripts/net-salary';
+</script>

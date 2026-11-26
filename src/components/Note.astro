@@ -1,0 +1,6 @@
+---
+import Icon, { type IconName } from './Icon.astro';
+interface Props { variant: 'warn' | 'info' | 'pos'; icon?: IconName }
+const { variant, icon = ({ info: 'bulb', pos: 'lock' } as Record<string, IconName>)[variant] } = Astro.props;
+---
+<p class={`note note--${variant}`}>{icon && <Icon name={icon} size={20} />}<span><slot /></span></p>

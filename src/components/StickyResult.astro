@@ -1,0 +1,23 @@
+---
+import Icon from './Icon.astro';
+interface Props { label: string; targetId: string }
+const { label, targetId } = Astro.props;
+---
+<div class="sticky-result" data-sticky-for={targetId}>
+  <div>
+    <small>{label}</small>
+    <strong data-sticky-value>R$ —</strong>
+  </div>
+  <button type="button" class="btn btn--soft" data-sticky-details>Ver detalhes<Icon name="chevronDown" size={18} /></button>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-sticky-for]').forEach((bar) => {
+    const target = document.getElementById(bar.dataset.stickyFor!);
+    if (!target) return;
+    new IntersectionObserver(([e]) => { bar.hidden = e.isIntersecting; }).observe(target);
+    bar.querySelector('[data-sticky-details]')!.addEventListener('click', () => {
+      target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      target.focus({ preventScroll: true });
+    });
+  });
+</script>

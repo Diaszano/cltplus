@@ -1,0 +1,11 @@
+---
+interface Props { id: string; label: string; emptyText: string }
+const { id, label, emptyText } = Astro.props;
+---
+<section class="card result-card" id={id} tabindex="-1" aria-labelledby={`${id}-label`}>
+  <h2 class="result-label" id={`${id}-label`}>{label}</h2>
+  <p class="result-value result-value--empty" data-result-value aria-live="polite">R$ —</p>
+  <p class="result-sub" data-result-sub data-empty={emptyText}>{emptyText}</p>
+  <dl class="result-rows" data-result-rows></dl>
+  <slot />
+</section>

@@ -1,0 +1,29 @@
+---
+import Icon from './Icon.astro';
+import ItemRow from './ItemRow.astro';
+type Suggestion = string | { name: string; kind?: string };
+interface Props {
+  id: string; title: string; hint: string; addLabel: string; suggestions: Suggestion[];
+  initial: { name: string; mode: 'value' | 'percent'; amount: string; kind?: string; hint?: string }[];
+}
+const { id, title, hint, addLabel, suggestions, initial } = Astro.props;
+const chips = suggestions.map((s) => (typeof s === 'string' ? { name: s, kind: 'other' } : { kind: 'other', ...s }));
+---
+<div class="item-list" id={id} data-item-list role="group" aria-labelledby={`${id}-title`} data-next={initial.length}>
+  <div>
+    <h3 class="field__label" id={`${id}-title`}>{title}</h3>
+    <p class="field__hint">{hint}</p>
+  </div>
+  <ul class="item-list__items" data-items>
+    {initial.map((it, n) => <ItemRow inputId={`${id}-${n}`} {...it} />)}
+  </ul>
+  <button type="button" class="btn btn--soft" data-add><Icon name="plus" size={18} />{addLabel}</button>
+  <div class="chips">
+    {chips.map((c) => <button type="button" class="chip" data-suggest={c.name} data-kind={c.kind} aria-label={`Adicionar ${c.name}`}>{c.name}</button>)}
+  </div>
+  <template data-item-template><ItemRow inputId="__ID__" name="" mode="value" amount="" /></template>
+</div>
+<script>
+  import { initItemLists } from '../scripts/form';
+  initItemLists();
+</script>
