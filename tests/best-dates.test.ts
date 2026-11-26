@@ -1,0 +1,33 @@
+import { expect, test } from 'bun:test';
+import { diffDays } from '../src/lib/calendar/dates';
+import { bestVacationPlans, isValidStart, offSpan } from '../src/lib/calendar/best-dates';
+
+const o = { workSaturday: false, carnival: true };
+
+test('isValidStart (art. 134 §3º)', () => {
+  expect(isValidStart('2027-07-14', o)).toBe(true);   // quarta
+  expect(isValidStart('2027-07-15', o)).toBe(false);  // quinta
+  expect(isValidStart('2027-07-15', { ...o, workSaturday: true })).toBe(true);
+  expect(isValidStart('2027-07-16', { ...o, workSaturday: true })).toBe(false);
+});
+
+test('offSpan', () => {
+  expect(offSpan('2027-02-01', 7, o)).toEqual({ offStart: '2027-01-30', offEnd: '2027-02-09', offDays: 11 });
+  expect(offSpan('2027-12-20', 12, o).offEnd).toBe('2028-01-02'); // atravessa o ano com 01/01/2028
+});
+
+test('bestVacationPlans', () => {
+  const plans = bestVacationPlans({ year: 2027, totalDays: 30, workSaturday: false, carnival: true });
+  expect(plans[0].totalOff).toBeGreaterThanOrEqual(39);
+  for (const p of plans) {
+    expect(p.periods.reduce((s, x) => s + x.days, 0)).toBe(30);
+    expect(Math.max(...p.periods.map(x => x.days))).toBeGreaterThanOrEqual(14);
+    p.periods.forEach(x => expect(isValidStart(x.start, o)).toBe(true));
+    p.periods.slice(1).forEach((x, k) => expect(diffDays(p.periods[k].offEnd, x.offStart)).toBeGreaterThan(1));
+  }
+  const fixed = bestVacationPlans({ year: 2027, totalDays: 30, split: [15, 10, 5], workSaturday: false, carnival: true });
+  expect(fixed.length).toBe(1);
+  expect(fixed[0].periods.map(x => x.days).sort((a, b) => a - b)).toEqual([5, 10, 15]);
+  const adm = bestVacationPlans({ year: 2027, totalDays: 30, workSaturday: false, carnival: true, admissionDate: '2026-06-01' });
+  adm.forEach(p => p.periods.forEach(x => { expect(x.start >= '2027-06-01').toBe(true); expect(x.end <= '2028-05-31').toBe(true); }));
+});
