@@ -310,7 +310,7 @@ Regras:
 - **Pagamento das férias:** em `start − 2 dias`, recuando para o dia útil anterior se cair em descanso (seg–sex, feriados de BH sem Carnaval). Valor = `calcVacation(...).totalNet`, com `year` = ano da data de pagamento.
 - **Meses afetados:** para cada mês tocado pelas férias, `dias trabalhados = 30 − dias de férias no mês` (mês comercial). Saldo = salário/30 × dias trabalhados, menos o INSS do saldo e o adiantamento daquele mês.
   - shortcut: INSS só sobre o saldo, sem juntar com as férias da competência. Trocar pela regra da competência quando houver validação com um holerite real.
-  - O saldo é pago no `payday`-ésimo dia útil do mês seguinte.
+  - O saldo é pago no `payday`-ésimo dia útil do mês seguinte (dia útil = segunda a sábado, exceto feriados de BH sem Carnaval; o sábado conta, como na regra do 5º dia útil).
 - **Adiantamento:** se houver, aparece como evento no dia `advance.day` de cada mês afetado em que esse dia não estiver dentro das férias.
 - **Ordem:** eventos ordenados por data.
 - **Títulos:** "Pagamento das férias", "Salário de <mês por extenso>", "Adiantamento de <mês>".
@@ -323,13 +323,13 @@ const r = calcVacationMonth({ salary: 4500, start: '2027-07-13', days: 30, soldD
 expect(r.events.map(e => [e.date, e.title, e.amount])).toEqual([
   ['2027-07-09', 'Pagamento das férias', 4973.39],
   ['2027-08-06', 'Salário de julho', round2(1650 - calcInss(1650, tablesFor(2027).tables))],
-  ['2027-09-08', 'Salário de agosto', round2(2850 - calcInss(2850, tablesFor(2027).tables))],
+  ['2027-09-06', 'Salário de agosto', round2(2850 - calcInss(2850, tablesFor(2027).tables))],
 ]);
 const dec = calcVacationMonth({ salary: 4500, start: '2027-12-20', days: 20, soldDays: 0, dependents: 0, payday: 5 });
 expect(dec.events.map(e => e.title)).toEqual(['Pagamento das férias', 'Salário de dezembro', 'Salário de janeiro']);
 ```
 
-(09/07/2027 é sexta; 06/08 é o 5º dia útil de agosto; 08/09 é o 5º dia útil de setembro, porque 07/09 é feriado.)
+(09/07/2027 é sexta; 06/08 é o 5º dia útil de agosto; 06/09 é o 5º dia útil de setembro, porque o sábado 04/09 conta.)
 
 - [ ] **Step 2:** FAIL. **Step 3:** implementar. **Step 4:** PASS.
 - [ ] **Step 5:** `git commit -m "feat: add vacation month payment timeline"`
@@ -362,7 +362,7 @@ Passos:
 ### Task 10: Página Salário líquido
 
 **Files:**
-- Create: `src/pages/salario-liquido.astro`, `src/scripts/net-salary.ts`, `src/components/Field.astro`, `src/components/ItemList.astro`, `src/components/ResultCard.astro`, `src/components/StickyResult.astro`, `src/components/Note.astro`
+- Create: `src/pages/salario-liquido.astro`, `src/scripts/net-salary.ts`, `src/scripts/form.ts`, `src/components/Field.astro`, `src/components/ItemList.astro`, `src/components/ResultCard.astro`, `src/components/StickyResult.astro`, `src/components/Note.astro`
 
 **Interfaces:**
 - Consumes: `calcNetSalary`, `parseBRL`, `formatBRL`, `Base.astro`
@@ -370,7 +370,7 @@ Passos:
   - `Field.astro` props: `{ id: string; label: string; prefix?: string; hint?: string; inputmode?: 'decimal' | 'numeric'; value?: string }`. Renderiza `<label for>`, o input e `<p id="<id>-msg">` ligado por `aria-describedby`.
   - `ItemList.astro` props: `{ id: string; title: string; hint: string; addLabel: string; suggestions: string[]; initial: { name: string; mode: 'value' | 'percent'; amount: string; kind?: string }[] }`. Cada item tem o seletor R$/% (`role="radiogroup"`), o valor e o botão "Remover" com `aria-label="Remover <nome>"`. As sugestões adicionam um item.
   - `StickyResult.astro` props: `{ label: string; targetId: string }`. É uma barra `position: fixed` no rodapé, visível só abaixo de 1024 px e escondida (via `IntersectionObserver`) enquanto o card `#<targetId>` está na tela. "Ver detalhes" rola até o card.
-  - `setFieldError(id: string, msg: string | null): void` em `src/scripts/net-salary.ts`, reutilizado pelas Tasks 11–13 (mover para `src/scripts/form.ts` nesta task).
+  - `setFieldError(id: string, msg: string | null): void` em `src/scripts/form.ts`, reutilizado pelas Tasks 11–13.
 
 Passos:
 - [ ] **Step 1: Página.** Montar a página conforme `Mobile/Desktop · 02`, com os valores iniciais do Penpot: salário 4.500,00, Comissão 800,00, VT 6%, VA 50,00, Plano de saúde 0,00, dependentes 0.
@@ -409,7 +409,7 @@ Passos:
 - Consumes: `calcVacationMonth`, `Field`, `Note`, `setFieldError`, `isValidStart` (para o erro do início)
 
 - [ ] **Step 1:** Página conforme `Mobile/Desktop · 04`, com o campo de data como `<input type="date">`. Lê os parâmetros da URL vindos da Task 11. O dia de pagamento é um campo numérico (padrão 5, rótulo "º dia útil do mês seguinte"). O adiantamento é um switch que revela os campos de valor e dia. Linha do tempo em `<ol>`, com o card "Por que o salário depois das férias vem menor?".
-- [ ] **Step 2: Verificar.** Início 13/07/2027 com 30 dias mostra 09/07, 06/08 e 08/09. Início numa quinta mostra o erro "As férias não podem começar numa quinta: …" do board `Estados`.
+- [ ] **Step 2: Verificar.** Início 13/07/2027 com 30 dias mostra 09/07, 06/08 e 06/09. Início numa quinta mostra o erro "As férias não podem começar numa quinta: …" do board `Estados`.
 - [ ] **Step 3:** `git commit -m "feat: add vacation month page"`
 
 ### Task 13: Página Melhor data para férias
