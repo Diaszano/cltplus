@@ -9,7 +9,7 @@ Um site com ferramentas úteis para trabalhadores CLT. Primeiro uso: o autor e a
 A primeira versão tem quatro ferramentas:
 
 1. **Salário líquido**: bruto → descontos (INSS, IRRF, outros) → líquido.
-2. **Valor das férias**: férias + 1/3, com opção de vender até 10 dias (abono pecuniário).
+2. **Valor das férias**: férias + 1/3, com opção de vender parte dos dias (abono pecuniário, até 1/3).
 3. **Salário no mês das férias**: quanto a pessoa recebe e quando, no mês em que sai de férias e no mês seguinte.
 4. **Melhor data para férias**: sugere os períodos que rendem mais dias de folga seguidos, usando o calendário de feriados de BH.
 
@@ -64,13 +64,14 @@ O usuário escolheu **Astro**.
 ### Regras de cálculo (conferir cada número na fonte oficial antes de usar)
 
 **Salário líquido**
-- Entradas: salário bruto, número de dependentes, outros descontos opcionais (vale-transporte até 6% do bruto, plano de saúde, pensão alimentícia, outros).
+- Entradas: salário base (o da carteira), uma lista de ganhos extras, número de dependentes e uma lista de descontos.
+- Ganhos extras: comissão, bônus, hora extra, adicional noturno ou outro. Cada um em R$ ou em % do salário base. Somam ao bruto e entram na base do INSS e do IRRF. O vale-transporte em % é calculado sobre o salário base, sem os ganhos extras. PLR fica fora: tem tributação exclusiva própria (o aviso da tela diz isso). Cada desconto é informado em R$ ou em % do bruto, à escolha da pessoa. Já vêm na lista: vale-transporte (limite legal de 6% do bruto), vale-alimentação e plano de saúde. A pessoa pode remover ou adicionar outros (pensão, sindicato, empréstimo, outro). Pensão alimentícia também abate da base do IRRF.
 - INSS progressivo por faixas, com teto (tabela vigente da Portaria Interministerial MPS/MF).
 - IRRF: base = bruto − INSS − dependentes − pensão; ou usar o desconto simplificado mensal, o que for mais vantajoso para a pessoa. Aplicar as regras de 2026 da Lei 15.270/2025 (isenção até R$ 5.000 e redução parcial até R$ 7.350). Conferir os valores na Receita Federal.
 - Saída: tabela com bruto, cada desconto, líquido.
 
 **Valor das férias**
-- Entradas: salário bruto, dias de férias (5 a 30), vender 10 dias (sim/não), média de adicionais (opcional: horas extras, adicional noturno), dependentes.
+- Entradas: salário bruto, dias de férias (campo livre, 5 a 30), dias vendidos (campo livre, de 0 até 1/3 dos dias de direito), média de adicionais (opcional: horas extras, adicional noturno), dependentes.
 - Férias = (salário + média) / 30 × dias, mais 1/3 constitucional.
 - Abono pecuniário (até 1/3 do período, normalmente 10 dias) + 1/3 sobre ele: **isentos de INSS e IRRF**.
 - INSS e IRRF sobre férias + 1/3. O IRRF das férias é calculado separado do salário do mês.
@@ -116,9 +117,33 @@ O usuário escolheu **Astro**.
 - Stack: Astro + TypeScript, Bun, site estático, cálculos no navegador.
 - Melhor data: o site sugere a divisão por padrão, com opção de a pessoa travar a própria divisão.
 
+## Visual
+
+- Telas no Penpot (página "Telas"): Início, Salário líquido, Valor das férias, Salário no mês das férias, Melhor data para férias, em versão mobile (390 px, fileira de cima) e desktop (1440 px, fileira de baixo). São a referência visual.
+- Desktop: cabeçalho com navegação entre as ferramentas e botão de tema; conteúdo centralizado com 1120 px; páginas de ferramenta em duas colunas (dados à esquerda, resultado à direita).
+- Tablet (referência "Tablet · 02"): cabeçalho do desktop, uma coluna de até 640 px centralizada. Regra: abaixo de ~1024 px, uma coluna; a partir daí, duas.
+- Mobile: botão de tema no cabeçalho; lista "Outras ferramentas" no fim de cada página de ferramenta.
+- Barra fixa com o resultado no rodapé (mobile e tablet) nas telas de salário líquido e férias: mostra o valor principal e "Ver detalhes" leva ao card de resultado. Some quando o card de resultado está visível na tela.
+- Cards são componentes do Penpot: o principal fica na tela mobile e o desktop/tablet usam instâncias. Mudança no card mobile vale para todos.
+- Quadro "Estados · Campos e resultado": padrão, foco (contorno azul 2 px + halo), erro (borda e mensagem vermelhas abaixo do campo, com ícone, dizendo o problema e como corrigir), desabilitado e resultado vazio ("R$ —" + instrução).
+- Sem rótulos em maiúsculas acima de títulos, sem caracteres de texto como ícone (tudo SVG estilo Lucide) e sem cards dentro de cards.
+- Tema claro e escuro: tokens de cor no Penpot (conjuntos `Cores/Claro` e `Cores/Escuro`, temas no grupo "Modo"). Os mesmos nomes de token (`color.bg`, `color.surface`, `color.primary` etc.) viram variáveis CSS no site.
+- O site segue o tema do aparelho (`prefers-color-scheme`) e tem um botão para trocar manualmente. *(Decisão do Claude.)*
+- Fonte: Plus Jakarta Sans, servida pelo próprio site.
+
+### Acessibilidade (WCAG 2.2 AA)
+
+- Contraste dos tokens conferido nos dois temas: texto ≥ 4,5:1; bordas de campo e estados de switch ≥ 3:1. No escuro, o texto sobre o azul é escuro (`color.on-primary` = `#0B1020`). Qualquer token novo passa pela mesma conta.
+- Texto mínimo de 12 px; corpo de 15–16 px.
+- Áreas de toque: segmentados e unidade R$/% com ~44 px de altura; "Remover" e chips com área clicável de pelo menos 32 px.
+- Botão de tema (só ícone) precisa de `aria-label` ("Alternar tema claro/escuro").
+- Contorno de foco visível em todos os campos e botões (não está desenhado no Penpot; usar `color.primary` com 2 px de espessura).
+- Calendário não depende só de cor: legenda visível e, no código, cada dia com texto acessível ("8 de fevereiro, Carnaval").
+- Valores negativos sempre com o sinal "−", não só em vermelho.
+
 ## O que fica com o builder
 
-- Visual e layout (mobile first).
+- Tamanhos intermediários (tablet): transição entre o layout mobile e o desktop.
 - Hospedagem estática e deploy.
 - Mecanismo de interatividade no cliente.
 - Formato dos arquivos de tabelas e feriados.
