@@ -5,10 +5,8 @@ import Field from '../components/Field.astro';
 import ItemList from '../components/ItemList.astro';
 import ResultCard from '../components/ResultCard.astro';
 import StickyResult from '../components/StickyResult.astro';
-import Note from '../components/Note.astro';
+import TableNote from '../components/TableNote.astro';
 import ToolLinks from '../components/ToolLinks.astro';
-import { tablesFor } from '../lib/tables';
-const { tables } = tablesFor(new Date().getUTCFullYear());
 ---
 <Base title="Salário líquido" description="Veja quanto sobra do seu salário depois dos descontos." current="salario-liquido" hasSticky>
   <div>
@@ -38,10 +36,7 @@ const { tables } = tablesFor(new Date().getUTCFullYear());
     </form>
     <div class="tool-side">
       <ResultCard id="resultado" label="Você recebe" emptyText="Digite seu salário base para ver quanto sobra depois dos descontos." />
-      <Note variant="warn">
-        Valores estimados. Tabelas vigentes: <span id="table-year">{tables.year}</span>.<span id="table-fallback" hidden></span>
-        Seu holerite pode ter outros itens (faltas, benefícios). PLR tem cálculo próprio e não entra aqui.
-      </Note>
+      <TableNote extra="Seu holerite pode ter outros itens (faltas, benefícios). PLR tem cálculo próprio e não entra aqui." />
     </div>
   </div>
   <section class="other-tools" aria-labelledby="other-tools-title">

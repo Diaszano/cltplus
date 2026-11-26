@@ -1,6 +1,6 @@
 import { calcNetSalary, type Item } from '../lib/net-salary';
 import { formatBRL, parseBRL } from '../lib/money';
-import { readItems, setFieldError, showResult, signedBRL, type ResultRow } from './form';
+import { readItems, setFieldError, showResult, signedBRL, updateTableNote, type ResultRow } from './form';
 
 const form = document.getElementById('net-form') as HTMLFormElement;
 const salaryInput = document.getElementById('salario') as HTMLInputElement;
@@ -22,6 +22,7 @@ function toItems(listId: string, errors: Map<string, string>) {
 }
 
 function update() {
+  const year = new Date().getUTCFullYear();
   const errors = new Map<string, string>();
   const base = parseBRL(salaryInput.value);
   if (base === null || base <= 0) errors.set(salaryInput.id, MSG_SALARY);
@@ -31,11 +32,13 @@ function update() {
   const deductions = toItems('descontos', errors);
 
   if (errors.size) {
-    showResult('resultado', null, errors.has(salaryInput.id) ? undefined : MSG_FIX);
+    // "Corrija…" only makes sense once a marked field is actually visible.
+    const visible = [...errors.keys()].some((id) => touched.has(id));
+    showResult('resultado', null, !errors.has(salaryInput.id) && visible ? MSG_FIX : undefined);
   } else {
     const r = calcNetSalary({
       baseSalary: base!, earnings: earnings.map((e) => e.item), deductions: deductions.map((d) => d.item),
-      dependents: dep!, year: new Date().getUTCFullYear(),
+      dependents: dep!, year,
     });
     Object.entries(r.errors).forEach(([idx, msg]) => errors.set(deductions[Number(idx)].inputId, msg));
     const rate = ((r.inss / r.gross) * 100).toFixed(1).replace('.', ',');
@@ -50,10 +53,7 @@ function update() {
       { label: 'Salário líquido', value: formatBRL(r.net), strong: true, tone: 'pos' },
     ];
     showResult('resultado', r.net, `por mês, de ${formatBRL(r.gross)} bruto`, rows);
-    document.getElementById('table-year')!.textContent = String(r.tableYear);
-    const fb = document.getElementById('table-fallback')!;
-    fb.hidden = !r.fallback;
-    fb.textContent = ` Tabela de ${new Date().getUTCFullYear()} ainda não publicada; usando a de ${r.tableYear}.`;
+    updateTableNote(r.tableYear, r.fallback, year);
   }
 
   // Errors appear only after the field was left once (blur), then follow the input live.

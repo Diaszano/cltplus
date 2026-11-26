@@ -1,12 +1,13 @@
 ---
-interface Props { id: string; label: string; prefix?: string; hint?: string; inputmode?: 'decimal' | 'numeric'; value?: string }
-const { id, label, prefix, hint = '', inputmode = 'decimal', value } = Astro.props;
+interface Props { id: string; label: string; prefix?: string; suffix?: string; hint?: string; inputmode?: 'decimal' | 'numeric'; type?: 'text' | 'date' | 'number'; value?: string }
+const { id, label, prefix, suffix, hint = '', inputmode = 'decimal', type = 'text', value } = Astro.props;
 ---
 <div class="field">
   <label for={id}>{label}</label>
   <div class="input">
     {prefix && <span aria-hidden="true">{prefix}</span>}
-    <input id={id} name={id} type="text" inputmode={inputmode} autocomplete="off" value={value} aria-describedby={`${id}-msg`} />
+    <input id={id} name={id} type={type} inputmode={type === 'text' ? inputmode : undefined} autocomplete="off" value={value} aria-describedby={`${id}-msg`} />
+    {suffix && <span aria-hidden="true">{suffix}</span>}
   </div>
   <p id={`${id}-msg`} class="field__hint" data-hint={hint}>{hint}</p>
 </div>

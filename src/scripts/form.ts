@@ -55,6 +55,15 @@ function rowEl(r: ResultRow): HTMLElement {
   return div;
 }
 
+/** Fills every TableNote on the page with the table year used, plus the fallback sentence when needed. */
+export function updateTableNote(tableYear: number, fallback: boolean, requestedYear: number): void {
+  document.querySelectorAll('[data-table-year]').forEach((el) => { el.textContent = String(tableYear); });
+  document.querySelectorAll<HTMLElement>('[data-table-fallback]').forEach((el) => {
+    el.hidden = !fallback;
+    el.textContent = ` Tabela de ${requestedYear} ainda não publicada; usando a de ${tableYear}.`;
+  });
+}
+
 /** "Bônus" -> "Bônus" if free, else "Bônus 2", "Bônus 3"… */
 export function uniqueName(existing: string[], base: string): string {
   if (!existing.includes(base)) return base;
