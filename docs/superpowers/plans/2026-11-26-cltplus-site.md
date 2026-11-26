@@ -314,6 +314,7 @@ Regras:
 - **Adiantamento:** se houver, aparece como evento no dia `advance.day` de cada mês afetado em que esse dia não estiver dentro das férias.
 - **Ordem:** eventos ordenados por data.
 - **Títulos:** "Pagamento das férias", "Salário de <mês por extenso>", "Adiantamento de <mês>".
+- **Arredondamento:** todo `amount` passa por `round2`.
 
 - [ ] **Step 1: Teste que falha**
 
