@@ -1,0 +1,54 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Field from '../components/Field.astro';
+import Note from '../components/Note.astro';
+import TableNote from '../components/TableNote.astro';
+import ToolLinks from '../components/ToolLinks.astro';
+---
+<Base title="Salário no mês das férias" description="Entenda quanto e quando cai na conta antes e depois das férias." current="salario-mes-ferias">
+  <div>
+    <a class="back-link" href="/"><Icon name="arrowLeft" size={18} />Todas as ferramentas</a>
+    <h1 class="page-title">Salário no mês das férias</h1>
+    <p class="subtitle">Entenda quanto e quando cai na conta antes e depois das férias.</p>
+  </div>
+  <div class="tool-layout">
+    <form class="card tool-form" id="month-form" novalidate>
+      <h2>Seus dados</h2>
+      <Field id="salario" label="Salário bruto" prefix="R$" value="4.500,00" />
+      <div class="field-row">
+        <Field id="inicio" label="Início das férias" type="date" />
+        <Field id="dias" label="Dias" inputmode="numeric" value="30" />
+      </div>
+      <Field id="vendidos" label="Dias vendidos" hint="Opcional. Até 1/3 dos dias de férias." inputmode="numeric" value="0" />
+      <Field id="pagamento" label="Dia do pagamento do salário" suffix="º dia útil do mês seguinte" inputmode="numeric" value="5" />
+      <label class="switch-row">
+        <span class="switch-row__text">Recebo adiantamento (vale)<small>Parte do salário paga no meio do mês</small></span>
+        <input type="checkbox" id="adiantamento" />
+        <span class="switch-row__track"></span>
+      </label>
+      <div class="adv-fields" id="adv-fields" hidden>
+        <Field id="adv-valor" label="Valor do adiantamento" prefix="R$" value="0,00" />
+        <Field id="adv-dia" label="Dia do adiantamento" inputmode="numeric" value="15" />
+      </div>
+    </form>
+    <div class="tool-side">
+      <section class="card" id="timeline-card" aria-labelledby="timeline-title">
+        <h2 id="timeline-title">O que cai na conta</h2>
+        <ol class="timeline" id="timeline"></ol>
+      </section>
+      <section class="card" id="why-card" hidden>
+        <h2>Por que o salário depois das férias vem menor?</h2>
+        <p class="soon" id="why-text"></p>
+      </section>
+      <TableNote extra="O dia exato do pagamento depende da empresa." />
+    </div>
+  </div>
+  <section class="other-tools" aria-labelledby="other-tools-title">
+    <h2 id="other-tools-title">Outras ferramentas</h2>
+    <ToolLinks variant="list" exclude="salario-mes-ferias" />
+  </section>
+</Base>
+<script>
+  import '../scripts/vacation-month';
+</script>
