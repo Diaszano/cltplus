@@ -8,6 +8,7 @@
     "test": "TZ=America/Sao_Paulo bun test"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "astro": "^7.4.13"
   },
   "devDependencies": {

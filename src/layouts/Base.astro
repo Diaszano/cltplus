@@ -1,0 +1,50 @@
+---
+import '@fontsource-variable/plus-jakarta-sans';
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import { tools } from '../components/ToolLinks.astro';
+interface Props { title: string; description: string; current?: 'salario-liquido' | 'ferias' | 'salario-mes-ferias' | 'melhor-data-ferias' }
+const { title, description, current } = Astro.props;
+const fullTitle = Astro.url.pathname === '/' ? title : `${title} · CLT+`;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <script is:inline>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="logo" href="/" aria-label="CLT+ início">
+        <span class="logo__mark"><Icon name="plus" size={18} /></span>
+        <span class="logo__text">CLT+</span>
+      </a>
+      <nav class="site-nav" aria-label="Ferramentas">
+        {tools.map((t) => <a href={t.href} aria-current={t.key === current ? 'page' : undefined}>{t.nav}</a>)}
+      </nav>
+      <span class="site-header__free">Grátis · sem cadastro</span>
+      <button class="theme-btn" id="theme-toggle" type="button" aria-label="Alternar tema claro/escuro">
+        <span class="theme-btn__moon"><Icon name="moon" size={20} /></span>
+        <span class="theme-btn__sun"><Icon name="sun" size={20} /></span>
+      </button>
+    </header>
+    <main class="page"><slot /></main>
+    <script is:inline>
+      document.getElementById('theme-toggle').addEventListener('click', function () {
+        var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('theme', next); } catch (e) {}
+      });
+    </script>
+  </body>
+</html>
