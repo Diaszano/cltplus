@@ -4,6 +4,7 @@ import Icon from '../components/Icon.astro';
 import Field from '../components/Field.astro';
 import TableNote from '../components/TableNote.astro';
 import ToolLinks from '../components/ToolLinks.astro';
+import { withBase } from '../lib/url';
 ---
 
 <Base
@@ -12,7 +13,7 @@ import ToolLinks from '../components/ToolLinks.astro';
   current="salario-mes-ferias"
 >
   <div>
-    <a class="back-link" href="/">
+    <a class="back-link" href={withBase('/')}>
       <Icon name="arrowLeft" size={18} />
       Todas as ferramentas
     </a>
