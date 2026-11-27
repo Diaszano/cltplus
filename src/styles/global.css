@@ -88,6 +88,7 @@ input.input, select.input { width: 100%; }
 .input:has(:disabled), .input:disabled { background: var(--color-track); color: var(--color-muted); }
 .field--error .input { border: 2px solid var(--color-negative); }
 .segmented { display: flex; gap: 4px; padding: 4px; background: var(--color-track); border-radius: 10px; }
+.segmented[hidden] { display: none; }
 .segmented > * { flex: 1; min-height: 44px; display: grid; place-items: center; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; font-weight: 500; color: var(--color-muted); cursor: pointer; }
 .segmented > [aria-pressed="true"], .segmented > [aria-checked="true"], .segmented > :has(:checked) { background: var(--color-surface); color: var(--color-text); font-weight: 700; }
 .segmented > label { position: relative; }
