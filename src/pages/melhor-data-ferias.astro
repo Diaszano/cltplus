@@ -5,6 +5,7 @@ import Field from '../components/Field.astro';
 import Note from '../components/Note.astro';
 import MiniCalendar from '../components/MiniCalendar.astro';
 import ToolLinks from '../components/ToolLinks.astro';
+import { withBase } from '../lib/url';
 ---
 
 <Base
@@ -13,7 +14,7 @@ import ToolLinks from '../components/ToolLinks.astro';
   current="melhor-data-ferias"
 >
   <div>
-    <a class="back-link" href="/">
+    <a class="back-link" href={withBase('/')}>
       <Icon name="arrowLeft" size={18} />
       Todas as ferramentas
     </a>

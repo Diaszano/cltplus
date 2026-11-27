@@ -1,3 +1,5 @@
+import { withBase } from './url';
+
 export type IconName =
   | 'wallet'
   | 'sun'
@@ -22,7 +24,7 @@ export const tools: {
 }[] = [
   {
     key: 'salario-liquido',
-    href: '/salario-liquido',
+    href: withBase('/salario-liquido'),
     title: 'Salário líquido',
     nav: 'Salário líquido',
     text: 'Quanto sobra depois de INSS, IR e outros descontos.',
@@ -30,7 +32,7 @@ export const tools: {
   },
   {
     key: 'ferias',
-    href: '/ferias',
+    href: withBase('/ferias'),
     title: 'Valor das férias',
     nav: 'Férias',
     text: 'Férias + 1/3, com ou sem vender dias.',
@@ -38,7 +40,7 @@ export const tools: {
   },
   {
     key: 'salario-mes-ferias',
-    href: '/salario-mes-ferias',
+    href: withBase('/salario-mes-ferias'),
     title: 'Salário no mês das férias',
     nav: 'Mês das férias',
     text: 'Quanto e quando cai na conta antes e depois das férias.',
@@ -46,7 +48,7 @@ export const tools: {
   },
   {
     key: 'melhor-data-ferias',
-    href: '/melhor-data-ferias',
+    href: withBase('/melhor-data-ferias'),
     title: 'Melhor data para férias',
     nav: 'Melhor data',
     text: 'Junte feriados de BH e fins de semana para descansar mais.',
