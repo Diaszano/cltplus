@@ -1,4 +1,7 @@
-import { formatBRL, formatInputValue, parseBRL, type InputFormat } from '../lib/money';
+import { formatBRL, formatInputValue, type InputFormat } from '../lib/money';
+import type { RawItem } from '../lib/validation';
+
+export type { RawItem };
 
 export function formatField(input: HTMLInputElement): void {
   const format = input.dataset.format as InputFormat | undefined;
@@ -11,13 +14,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 /** The visitor's LOCAL date as YYYY-MM-DD (toISOString would give the UTC day). */
 export const todayISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-/** Empty counts as 0; otherwise a number >= 0 (whole when `integer`), else sets `msg` on the field and returns null. */
-export function num(input: HTMLInputElement, integer: boolean, msg: string, errors: Map<string, string>): number | null {
-  const v = input.value.trim() === '' ? 0 : parseBRL(input.value);
-  if (v === null || v < 0 || (integer && !Number.isInteger(v))) { errors.set(input.id, msg); return null; }
-  return v;
-}
 
 /** Errors appear only after the field was left once (blur), then follow the input live. Returns the new shown set. */
 export function syncErrors(errors: Map<string, string>, touched: Set<string>, shown: Set<string>): Set<string> {
@@ -98,16 +94,6 @@ export function uniqueName(existing: string[], base: string): string {
   while (existing.includes(`${base} ${n}`)) n++;
   return `${base} ${n}`;
 }
-
-export type RawItem = {
-  inputId: string;
-  name: string;
-  mode: 'value' | 'percent' | 'hours';
-  raw: string;
-  kind: string;
-  overtimeRate?: 50 | 100;
-  bonusType?: 'salarial' | 'premio';
-};
 
 /** Reads the rows of the ItemList with this id. */
 export function readItems(listId: string): RawItem[] {

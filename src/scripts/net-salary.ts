@@ -1,5 +1,6 @@
 import { calcNetSalary, type Item } from '../lib/net-salary';
-import { formatBRL, parseBRL, parseHours } from '../lib/money';
+import { formatBRL } from '../lib/money';
+import { validateNetSalaryForm } from '../lib/validation';
 import { formatField, readItems, showResult, signedBRL, syncErrors, todayISO, updateTableNote, type ResultRow } from './form';
 
 const form = document.getElementById('net-form') as HTMLFormElement;
@@ -8,54 +9,29 @@ const depInput = document.getElementById('dependentes') as HTMLInputElement;
 const touched = new Set<string>();
 let shown = new Set<string>();
 
-const MSG_SALARY = 'Informe o salário base para calcular.';
-const MSG_AMOUNT = 'Informe um valor válido, como 150,00.';
-const MSG_HOURS = 'Informe as horas, como 10, 10,5 ou 10:30.';
-const MSG_HOURS_MAX = 'Informe até 744 horas no mês.';
-const MSG_PERCENT_MAX = 'Informe uma porcentagem de 0 a 100%.';
-const MSG_DEPENDENTS = 'Informe um número inteiro, como 0, 1 ou 2.';
 const MSG_FIX = 'Corrija os campos marcados para ver o resultado.';
-
-function toItems(listId: string, errors: Map<string, string>) {
-  return readItems(listId).map((r) => {
-    const amount = r.raw.trim() === '' ? 0 : (r.mode === 'hours' ? parseHours(r.raw) : parseBRL(r.raw));
-    if (amount === null) errors.set(r.inputId, r.mode === 'hours' ? MSG_HOURS : MSG_AMOUNT);
-    else if (r.mode === 'hours' && amount > 744) errors.set(r.inputId, MSG_HOURS_MAX);
-    else if (listId === 'descontos' && r.mode === 'percent' && r.kind !== 'transport' && amount > 100) {
-      errors.set(r.inputId, MSG_PERCENT_MAX);
-    }
-    return {
-      inputId: r.inputId,
-      item: {
-        name: r.name,
-        mode: r.mode,
-        amount: amount ?? 0,
-        kind: r.kind as Item['kind'],
-        overtimeRate: r.overtimeRate,
-        bonusType: r.bonusType,
-      },
-    };
-  });
-}
 
 function update() {
   const year = Number(todayISO().slice(0, 4));
-  const errors = new Map<string, string>();
-  const base = parseBRL(salaryInput.value);
-  if (base === null || base <= 0) errors.set(salaryInput.id, MSG_SALARY);
-  const dep = depInput.value.trim() === '' ? 0 : parseBRL(depInput.value);
-  if (dep === null || !Number.isInteger(dep)) errors.set(depInput.id, MSG_DEPENDENTS);
-  const earnings = toItems('ganhos', errors);
-  const deductions = toItems('descontos', errors);
+  const res = validateNetSalaryForm({
+    salario: salaryInput.value,
+    dependentes: depInput.value,
+    ganhos: readItems('ganhos'),
+    descontos: readItems('descontos'),
+  });
+  let errors: Map<string, string>;
 
-  if (errors.size) {
+  if (!res.ok) {
+    errors = res.errors;
     // "Corrija…" only makes sense once a marked field is actually visible.
     const visible = [...errors.keys()].some((id) => touched.has(id));
     showResult('resultado', null, !errors.has(salaryInput.id) && visible ? MSG_FIX : undefined);
   } else {
+    errors = new Map<string, string>();
+    const { baseSalary, dependents, earnings, deductions } = res.data;
     const r = calcNetSalary({
-      baseSalary: base!, earnings: earnings.map((e) => e.item), deductions: deductions.map((d) => d.item),
-      dependents: dep!, year,
+      baseSalary, earnings: earnings.map((e) => e.item), deductions: deductions.map((d) => d.item),
+      dependents, year,
     });
     Object.entries(r.errors).forEach(([idx, msg]) => errors.set(deductions[Number(idx)].inputId, msg));
     const rate = r.inssBase > 0 ? ((r.inss / r.inssBase) * 100).toFixed(1).replace('.', ',') : '0,0';
@@ -67,7 +43,7 @@ function update() {
     const deductionSub = (kind?: Item['kind']) =>
       kind === 'alimony' ? 'Abate da base do IR' : kind === 'absence' ? 'Reduz base do INSS e do IR' : undefined;
     const rows: ResultRow[] = [
-      { label: 'Salário base', value: formatBRL(base!) },
+      { label: 'Salário base', value: formatBRL(baseSalary) },
       ...taxableEarnings.map((e) => ({ label: e.name, value: signedBRL(e.value, '+'), sub: e.detail, tone: 'pos' as const })),
       { label: 'Total bruto', value: formatBRL(r.gross), strong: true, sub: r.exemptTotal > 0 ? 'Base tributável (sem auxílios isentos)' : undefined },
       { label: 'INSS', value: signedBRL(r.inss, '-'), sub: r.inssBase !== r.gross ? `Alíquota efetiva ${rate}% sobre ${formatBRL(r.inssBase)}` : `Alíquota efetiva ${rate}%` },

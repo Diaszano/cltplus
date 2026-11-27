@@ -1,7 +1,7 @@
-import { bestVacationPlans, isLegalSplit, isRestDay, type Plan } from '../lib/calendar/best-dates';
+import { bestVacationPlans, isRestDay, type Plan } from '../lib/calendar/best-dates';
 import { holidaysBH } from '../lib/calendar/holidays';
 import { addDays, MONTHS, weekday } from '../lib/calendar/dates';
-import { parseBRL } from '../lib/money';
+import { validateBestDatesForm } from '../lib/validation';
 import { formatField, setFieldError, syncErrors, todayISO } from './form';
 
 const form = document.getElementById('best-form') as HTMLFormElement;
@@ -12,10 +12,6 @@ const touched = new Set<string>();
 let shown = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-const MSG_DAYS = 'As férias precisam ter de 5 a 30 dias.';
-const MSG_INT = 'Informe um número inteiro de dias.';
-const MSG_MIN = 'Informe pelo menos 5 dias ou deixe vazio.';
-const MSG_ADMISSION = 'Informe uma data de admissão válida.';
 const MSG_NONE = 'Não há datas possíveis com esses dados. Confira a data de admissão.';
 const EMPTY = 'Preencha os dados para ver as melhores datas.';
 
@@ -34,13 +30,6 @@ const now = new Date();
 const thisYear = now.getFullYear();
 [year0, year1].forEach((r, k) => { r.value = String(thisYear + k); r.nextElementSibling!.textContent = r.value; });
 (now.getMonth() >= 10 ? year1 : year0).checked = true;
-
-/** Integer from the input, or null (and an error) when not a whole number. Empty → `empty`. */
-function int(input: HTMLInputElement, msg: string, errors: Map<string, string>, empty: number | null = null): number | null {
-  const v = input.value.trim() === '' ? empty : parseBRL(input.value);
-  if (v === null || !Number.isInteger(v)) { errors.set(input.id, msg); return null; }
-  return v;
-}
 
 function renderCalendar(plan: Plan, opts: { workSaturday: boolean; carnival: boolean }) {
   const p = plan.periods[0];
@@ -115,37 +104,35 @@ function update() {
   $('split').hidden = !isCustom;
   const year = Number((year1.checked ? year1 : year0).value);
   const opts = { workSaturday: saturday.checked, carnival: carnival.checked };
-  const errors = new Map<string, string>();
-  const total = int(days, MSG_DAYS, errors);
-  if (total !== null && (total < 5 || total > 30)) errors.set(days.id, MSG_DAYS);
-  const split = isCustom ? [int(p1, MSG_INT, errors), int(p2, MSG_INT, errors, 0), int(p3, MSG_INT, errors, 0)] : undefined;
-  [p1, p2].forEach((inp, k) => { if (split?.[k] === 0 && inp.value.trim() !== '') errors.set(inp.id, MSG_MIN); });
-  if (admission.value) {
-    const admYear = Number(admission.value.slice(0, 4));
-    if (!Number.isInteger(admYear) || admYear < 1950 || admYear > thisYear + 1) {
-      errors.set(admission.id, MSG_ADMISSION);
-    }
+  const res = validateBestDatesForm(
+    { dias: days.value, isCustom, p1: p1.value, p2: p2.value, p3: p3.value, admissao: admission.value },
+    thisYear + 1,
+  );
+
+  if (!res.ok) {
+    renderPlans(year, null, res.splitError ?? EMPTY, opts);
+    setFieldError('split', res.splitError);
+    shown = syncErrors(res.errors, touched, shown);
+    return;
   }
 
-  let plans: Plan[] | null = null;
-  let splitError: string | null = null;
-  if (!errors.size) {
-    const parts = split?.filter((n) => n !== 0) as number[] | undefined;
-    const t0 = performance.now();
-    // art. 135: vacations are announced 30 days ahead, so nothing before today + 30
-    plans = bestVacationPlans({ year, totalDays: total!, split: parts, workSaturday: opts.workSaturday, carnival: opts.carnival, admissionDate: admission.value || undefined, minStart: addDays(todayISO(), 30) });
-    const ms = performance.now() - t0;
-    if (import.meta.env.DEV && ms > 200) console.debug(`bestVacationPlans took ${ms.toFixed(0)} ms`);
-    // [] with a legal split means the admission window rules the year out, not a bad split
-    if (parts && !plans.length && !isLegalSplit(total!, parts))
-      splitError = total! < 14
-        ? `Divisão inválida: para saldo menor que 14 dias, use até 2 períodos de pelo menos 5 dias, somando ${total} dias.`
-        : `Divisão inválida: até 3 períodos, um com pelo menos 14 dias, os outros com pelo menos 5, somando ${total} dias.`;
-  }
-  renderPlans(year, splitError ? null : plans, plans ? (splitError ?? MSG_NONE) : EMPTY, opts);
-  setFieldError('split', splitError);
+  const t0 = performance.now();
+  // art. 135: vacations are announced 30 days ahead, so nothing before today + 30
+  const plans = bestVacationPlans({
+    year,
+    totalDays: res.data.totalDays,
+    split: res.data.split,
+    workSaturday: opts.workSaturday,
+    carnival: opts.carnival,
+    admissionDate: res.data.admissionDate,
+    minStart: addDays(todayISO(), 30),
+  });
+  const ms = performance.now() - t0;
+  if (import.meta.env.DEV && ms > 200) console.debug(`bestVacationPlans took ${ms.toFixed(0)} ms`);
 
-  shown = syncErrors(errors, touched, shown);
+  renderPlans(year, plans, MSG_NONE, opts);
+  setFieldError('split', null);
+  shown = syncErrors(new Map(), touched, shown);
 }
 
 // the split message describes each period input too

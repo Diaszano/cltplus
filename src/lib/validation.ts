@@ -1,0 +1,473 @@
+import { z } from 'zod';
+import { parseBRL, parseHours } from './money';
+import type { Item } from './net-salary';
+import { addDays, weekday } from './calendar/dates';
+import { holidaysBH } from './calendar/holidays';
+import { isLegalSplit, isValidStart } from './calendar/best-dates';
+
+export const MSG_BASE_SALARY = 'Informe o salário base para calcular.';
+export const MSG_VACATION_SALARY = 'Informe o salário bruto para calcular.';
+export const MSG_AMOUNT = 'Informe um valor válido, como 150,00.';
+export const MSG_HOURS = 'Informe as horas, como 10, 10,5 ou 10:30.';
+export const MSG_HOURS_MAX = 'Informe até 744 horas no mês.';
+export const MSG_PERCENT_MAX = 'Informe uma porcentagem de 0 a 100%.';
+export const MSG_INT = 'Informe um número inteiro de dias.';
+export const MSG_DEPENDENTS = 'Informe um número inteiro, como 0, 1 ou 2.';
+export const MSG_START = 'Informe a data de início das férias.';
+export const MSG_PAYDAY = 'Informe um número de 1 a 10.';
+export const MSG_ADVDAY = 'Informe um dia de 1 a 28.';
+export const MSG_DAYS = 'As férias precisam ter de 5 a 30 dias.';
+export const MSG_VACATION_MAX_SOLD = 'Você pode vender no máximo 10 dias (1/3 de 30). Ajuste para 10 ou menos.';
+export const MSG_VACATION_SUM = 'Férias e dias vendidos somam mais de 30 dias.';
+export const MSG_MIN = 'Informe pelo menos 5 dias ou deixe vazio.';
+export const MSG_ADMISSION = 'Informe uma data de admissão válida.';
+
+type Issue = z.ZodError['issues'][number];
+
+export function isValidISODate(iso: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const y = Number(iso.slice(0, 4));
+  const m = Number(iso.slice(5, 7));
+  const d = Number(iso.slice(8, 10));
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+export function vacationStartError(iso: string, workSaturday: boolean): string | null {
+  const opts = { workSaturday, carnival: false };
+  if (isValidStart(iso, opts)) return null;
+  for (const n of [1, 2]) {
+    const d = addDays(iso, n);
+    const name = holidaysBH(+d.slice(0, 4), { carnival: false }).get(d);
+    if (name) return `As férias não podem começar 2 dias antes de um feriado (${name}). Escolha outra data.`;
+  }
+  const wd = weekday(iso);
+  if (wd === 0 || (wd === 6 && !opts.workSaturday) || holidaysBH(+iso.slice(0, 4), { carnival: false }).has(iso)) {
+    return 'Escolha um dia útil para começar as férias.';
+  }
+  if (opts.workSaturday) {
+    return 'As férias não podem começar numa sexta ou sábado: faltam 2 dias para o domingo (DSR). Escolha de segunda a quinta.';
+  }
+  return `As férias não podem começar numa ${wd === 4 ? 'quinta' : 'sexta'}: faltam 2 dias para o fim de semana. Escolha de segunda a quarta.`;
+}
+
+export function collectZodErrors(
+  error: z.ZodError,
+  resolveKey: (issue: Issue) => string | undefined = (issue) =>
+    issue.path.length ? String(issue.path[issue.path.length - 1]) : undefined,
+): Map<string, string> {
+  const errors = new Map<string, string>();
+  for (const issue of error.issues) {
+    const key = resolveKey(issue);
+    if (key && !errors.has(key)) errors.set(key, issue.message);
+  }
+  return errors;
+}
+
+function addCustomError(ctx: z.RefinementCtx, message: string): typeof z.NEVER {
+  ctx.addIssue({ code: 'custom', message });
+  return z.NEVER;
+}
+
+export function positiveMoneyField(msg: string) {
+  return z.string().transform((raw, ctx) => {
+    const v = parseBRL(raw);
+    if (v === null || v <= 0) return addCustomError(ctx, msg);
+    return v;
+  });
+}
+
+export function nonNegativeMoneyField(msg: string) {
+  return z.string().transform((raw, ctx) => {
+    const v = raw.trim() === '' ? 0 : parseBRL(raw);
+    if (v === null || v < 0) return addCustomError(ctx, msg);
+    return v;
+  });
+}
+
+export function nonNegativeIntField(msg: string) {
+  return z.string().transform((raw, ctx) => {
+    const v = raw.trim() === '' ? 0 : parseBRL(raw);
+    if (v === null || v < 0 || !Number.isInteger(v)) return addCustomError(ctx, msg);
+    return v;
+  });
+}
+
+export function requiredIntField(msg: string, range?: { min: number; max: number; rangeMsg?: string }) {
+  return z.string().transform((raw, ctx) => {
+    const v = raw.trim() === '' ? null : parseBRL(raw);
+    if (v === null || !Number.isInteger(v)) return addCustomError(ctx, msg);
+    if (range && (v < range.min || v > range.max)) return addCustomError(ctx, range.rangeMsg ?? msg);
+    return v;
+  });
+}
+
+export const vacationDaysPairSchema = z
+  .object({
+    dias: nonNegativeIntField(MSG_INT).refine((v) => v >= 5 && v <= 30, { message: MSG_DAYS }),
+    vendidos: nonNegativeIntField(MSG_INT).refine((v) => v <= 10, { message: MSG_VACATION_MAX_SOLD }),
+  })
+  .superRefine(({ dias, vendidos }, ctx) => {
+    if (dias + vendidos > 30) {
+      ctx.addIssue({ code: 'custom', path: ['vendidos'], message: MSG_VACATION_SUM });
+    }
+  });
+
+export function optionalAdmissionDateField(maxYear: number) {
+  return z.string().transform((raw, ctx) => {
+    const t = raw.trim();
+    if (t === '') return undefined;
+    if (!isValidISODate(t)) return addCustomError(ctx, MSG_ADMISSION);
+    const year = Number(t.slice(0, 4));
+    if (year < 1950 || year > maxYear) return addCustomError(ctx, MSG_ADMISSION);
+    return t;
+  });
+}
+
+export function splitPartField(required: boolean) {
+  return z.string().transform((raw, ctx) => {
+    if (raw.trim() === '') return required ? addCustomError(ctx, MSG_INT) : 0;
+    const v = parseBRL(raw);
+    if (v === null || !Number.isInteger(v) || v < 0) return addCustomError(ctx, MSG_INT);
+    if (v === 0) return addCustomError(ctx, MSG_MIN);
+    return v;
+  });
+}
+
+export const rawItemSchema = z.object({
+  inputId: z.string(),
+  name: z.string(),
+  mode: z.enum(['value', 'percent', 'hours']),
+  raw: z.string(),
+  kind: z.string(),
+  overtimeRate: z.union([z.literal(50), z.literal(100)]).optional(),
+  bonusType: z.enum(['salarial', 'premio']).optional(),
+});
+
+export type RawItem = z.infer<typeof rawItemSchema>;
+
+export function createItemSchema(isDeduction: boolean) {
+  return rawItemSchema.transform((r, ctx): { inputId: string; item: Item } => {
+    const trimmed = r.raw.trim();
+    let amount: number | null;
+    if (trimmed === '') {
+      amount = 0;
+    } else if (r.mode === 'hours') {
+      amount = parseHours(r.raw);
+      if (amount === null) return addCustomError(ctx, MSG_HOURS);
+      if (amount > 744) return addCustomError(ctx, MSG_HOURS_MAX);
+    } else {
+      amount = parseBRL(r.raw);
+      if (amount === null || amount < 0) return addCustomError(ctx, MSG_AMOUNT);
+      if (isDeduction && r.mode === 'percent' && r.kind !== 'transport' && amount > 100) {
+        return addCustomError(ctx, MSG_PERCENT_MAX);
+      }
+    }
+    return {
+      inputId: r.inputId,
+      item: {
+        name: r.name,
+        mode: r.mode,
+        amount,
+        kind: r.kind as Item['kind'],
+        overtimeRate: r.overtimeRate,
+        bonusType: r.bonusType,
+      },
+    };
+  });
+}
+
+export const netSalaryFormSchema = z.object({
+  salario: positiveMoneyField(MSG_BASE_SALARY),
+  dependentes: nonNegativeIntField(MSG_DEPENDENTS),
+  ganhos: z.array(createItemSchema(false)),
+  descontos: z.array(createItemSchema(true)),
+});
+
+export function validateNetSalaryForm(raw: {
+  salario: string;
+  dependentes: string;
+  ganhos: RawItem[];
+  descontos: RawItem[];
+}):
+  | {
+      ok: true;
+      data: {
+        baseSalary: number;
+        dependents: number;
+        earnings: { inputId: string; item: Item }[];
+        deductions: { inputId: string; item: Item }[];
+      };
+    }
+  | { ok: false; errors: Map<string, string> } {
+  const res = netSalaryFormSchema.safeParse(raw);
+  if (!res.success) {
+    const errors = collectZodErrors(res.error, (issue) => {
+      const [head, idx] = issue.path;
+      if (head === 'ganhos' && typeof idx === 'number') return raw.ganhos[idx]?.inputId;
+      if (head === 'descontos' && typeof idx === 'number') return raw.descontos[idx]?.inputId;
+      return head !== undefined ? String(head) : undefined;
+    });
+    return { ok: false, errors };
+  }
+  return {
+    ok: true,
+    data: {
+      baseSalary: res.data.salario,
+      dependents: res.data.dependentes,
+      earnings: res.data.ganhos,
+      deductions: res.data.descontos,
+    },
+  };
+}
+
+export const vacationFormSchema = z.object({
+  salario: positiveMoneyField(MSG_VACATION_SALARY),
+  period: vacationDaysPairSchema,
+  adicionais: nonNegativeMoneyField(MSG_AMOUNT),
+  dependentes: nonNegativeIntField(MSG_DEPENDENTS),
+  pensao: nonNegativeMoneyField(MSG_AMOUNT),
+  decimo: z.boolean(),
+});
+
+export function validateVacationForm(raw: {
+  salario: string;
+  dias: string;
+  vendidos: string;
+  adicionais: string;
+  dependentes: string;
+  pensao: string;
+  decimo: boolean;
+}):
+  | {
+      ok: true;
+      data: {
+        salary: number;
+        days: number;
+        soldDays: number;
+        averageExtras: number;
+        dependents: number;
+        alimony: number;
+        advanceThirteenth: boolean;
+      };
+    }
+  | { ok: false; errors: Map<string, string> } {
+  const res = vacationFormSchema.safeParse({
+    salario: raw.salario,
+    period: { dias: raw.dias, vendidos: raw.vendidos },
+    adicionais: raw.adicionais,
+    dependentes: raw.dependentes,
+    pensao: raw.pensao,
+    decimo: raw.decimo,
+  });
+  if (!res.success) {
+    return { ok: false, errors: collectZodErrors(res.error) };
+  }
+  return {
+    ok: true,
+    data: {
+      salary: res.data.salario,
+      days: res.data.period.dias,
+      soldDays: res.data.period.vendidos,
+      averageExtras: res.data.adicionais,
+      dependents: res.data.dependentes,
+      alimony: res.data.pensao,
+      advanceThirteenth: res.data.decimo,
+    },
+  };
+}
+
+export function createVacationMonthSchema(opts: { workSaturday: boolean; hasAdvance: boolean }) {
+  return z.object({
+    salario: positiveMoneyField(MSG_VACATION_SALARY),
+    inicio: z.string().transform((raw, ctx) => {
+      const t = raw.trim();
+      if (!t || !isValidISODate(t)) return addCustomError(ctx, MSG_START);
+      const err = vacationStartError(t, opts.workSaturday);
+      if (err) return addCustomError(ctx, err);
+      return t;
+    }),
+    period: vacationDaysPairSchema,
+    adicionais: nonNegativeMoneyField(MSG_AMOUNT),
+    dependentes: nonNegativeIntField(MSG_DEPENDENTS),
+    pensao: nonNegativeMoneyField(MSG_AMOUNT),
+    'outros-descontos': nonNegativeMoneyField(MSG_AMOUNT),
+    pagamento: requiredIntField(MSG_PAYDAY, { min: 1, max: 10 }),
+    decimo: z.boolean(),
+    'adv-valor': opts.hasAdvance ? nonNegativeMoneyField(MSG_AMOUNT) : z.string().transform(() => 0),
+    'adv-dia': opts.hasAdvance ? requiredIntField(MSG_ADVDAY, { min: 1, max: 28 }) : z.string().transform(() => 0),
+  });
+}
+
+export function validateVacationMonthForm(raw: {
+  salario: string;
+  inicio: string;
+  dias: string;
+  vendidos: string;
+  adicionais: string;
+  dependentes: string;
+  pensao: string;
+  'outros-descontos': string;
+  pagamento: string;
+  decimo: boolean;
+  sabado: boolean;
+  adiantamento: boolean;
+  'adv-valor': string;
+  'adv-dia': string;
+}):
+  | {
+      ok: true;
+      data: {
+        salary: number;
+        start: string;
+        days: number;
+        soldDays: number;
+        averageExtras: number;
+        dependents: number;
+        alimony: number;
+        otherDeductions: number;
+        payday: number;
+        advanceThirteenth: boolean;
+        advance?: { amount: number; day: number };
+      };
+    }
+  | { ok: false; errors: Map<string, string> } {
+  const schema = createVacationMonthSchema({ workSaturday: raw.sabado, hasAdvance: raw.adiantamento });
+  const res = schema.safeParse({
+    salario: raw.salario,
+    inicio: raw.inicio,
+    period: { dias: raw.dias, vendidos: raw.vendidos },
+    adicionais: raw.adicionais,
+    dependentes: raw.dependentes,
+    pensao: raw.pensao,
+    'outros-descontos': raw['outros-descontos'],
+    pagamento: raw.pagamento,
+    decimo: raw.decimo,
+    'adv-valor': raw['adv-valor'],
+    'adv-dia': raw['adv-dia'],
+  });
+  if (!res.success) {
+    return { ok: false, errors: collectZodErrors(res.error) };
+  }
+  return {
+    ok: true,
+    data: {
+      salary: res.data.salario,
+      start: res.data.inicio,
+      days: res.data.period.dias,
+      soldDays: res.data.period.vendidos,
+      averageExtras: res.data.adicionais,
+      dependents: res.data.dependentes,
+      alimony: res.data.pensao,
+      otherDeductions: res.data['outros-descontos'],
+      payday: res.data.pagamento,
+      advanceThirteenth: res.data.decimo,
+      advance: raw.adiantamento ? { amount: res.data['adv-valor'], day: res.data['adv-dia'] } : undefined,
+    },
+  };
+}
+
+const queryNum = (check: z.ZodNumber) =>
+  z
+    .string()
+    .transform((s, ctx) => {
+      if (s.trim() === '') return addCustomError(ctx, 'empty');
+      const n = Number(s);
+      if (!Number.isFinite(n)) return addCustomError(ctx, 'nan');
+      return n;
+    })
+    .pipe(check)
+    .optional()
+    .catch(undefined);
+
+export const vacationMonthQuerySchema = z.object({
+  salario: queryNum(z.number().positive()),
+  dias: queryNum(z.number().int().min(5).max(30)),
+  vendidos: queryNum(z.number().int().min(0).max(10)),
+  adicionais: queryNum(z.number().min(0)),
+  dependentes: queryNum(z.number().int().min(0)),
+  pensao: queryNum(z.number().positive()),
+  decimo: z
+    .string()
+    .optional()
+    .transform((v) => v === '1')
+    .catch(false),
+});
+
+export function parseVacationMonthQuery(search: string | URLSearchParams): z.infer<typeof vacationMonthQuerySchema> {
+  const q = typeof search === 'string' ? new URLSearchParams(search) : search;
+  const get = (k: string) => q.get(k) ?? undefined;
+  return vacationMonthQuerySchema.parse({
+    salario: get('salario'),
+    dias: get('dias'),
+    vendidos: get('vendidos'),
+    adicionais: get('adicionais'),
+    dependentes: get('dependentes'),
+    pensao: get('pensao'),
+    decimo: get('decimo'),
+  });
+}
+
+export function createBestDatesSchema(opts: { isCustom: boolean; maxAdmissionYear: number }) {
+  const diasField = requiredIntField(MSG_DAYS, { min: 5, max: 30 });
+  const admissao = optionalAdmissionDateField(opts.maxAdmissionYear);
+  if (!opts.isCustom) {
+    return z.object({
+      schedule: z.object({ dias: diasField }),
+      admissao,
+    });
+  }
+  return z.object({
+    schedule: z
+      .object({
+        dias: diasField,
+        p1: splitPartField(true),
+        p2: splitPartField(false),
+        p3: splitPartField(false),
+      })
+      .superRefine(({ dias, p1, p2, p3 }, ctx) => {
+        const parts = [p1, p2, p3].filter((n) => n !== 0);
+        if (!isLegalSplit(dias, parts)) {
+          const msg =
+            dias < 14
+              ? `Divisão inválida: para saldo menor que 14 dias, use até 2 períodos de pelo menos 5 dias, somando ${dias} dias.`
+              : `Divisão inválida: até 3 períodos, um com pelo menos 14 dias, os outros com pelo menos 5, somando ${dias} dias.`;
+          ctx.addIssue({ code: 'custom', path: ['split'], message: msg });
+        }
+      }),
+    admissao,
+  });
+}
+
+export function validateBestDatesForm(
+  raw: { dias: string; isCustom: boolean; p1: string; p2: string; p3: string; admissao: string },
+  maxAdmissionYear: number,
+):
+  | { ok: true; data: { totalDays: number; split?: number[]; admissionDate?: string } }
+  | { ok: false; errors: Map<string, string>; splitError: string | null } {
+  const schema = createBestDatesSchema({ isCustom: raw.isCustom, maxAdmissionYear });
+  const res = schema.safeParse({
+    schedule: raw.isCustom
+      ? { dias: raw.dias, p1: raw.p1, p2: raw.p2, p3: raw.p3 }
+      : { dias: raw.dias },
+    admissao: raw.admissao,
+  });
+  if (!res.success) {
+    const errors = collectZodErrors(res.error);
+    const splitError = errors.get('split') ?? null;
+    errors.delete('split');
+    return { ok: false, errors, splitError };
+  }
+  const schedule = res.data.schedule as { dias: number; p1?: number; p2?: number; p3?: number };
+  const split = raw.isCustom
+    ? [schedule.p1!, schedule.p2!, schedule.p3!].filter((n) => n !== 0)
+    : undefined;
+  return {
+    ok: true,
+    data: {
+      totalDays: schedule.dias,
+      split,
+      admissionDate: res.data.admissao,
+    },
+  };
+}
