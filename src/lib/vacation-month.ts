@@ -69,29 +69,52 @@ export function calcVacationMonth(i: {
       : round2(v.gross * (s.vacDays / i.days));
     sumPrevVacGross = round2(sumPrevVacGross + vacGross);
     const t = tablesFor(s.y).tables;
-    const vacInss = calcInss(vacGross, t);
-    return { ...s, vacGross, vacInss, t };
+    const saldo = s.worked > 0 ? round2((i.salary / s.dim) * s.worked) : 0;
+    const compTotalInss = calcInss(round2(vacGross + saldo), t);
+    return { ...s, vacGross, t, saldo, compTotalInss };
   });
 
-  // IN RFB 2.110/2022 + IN RFB 1.500/2014 art. 29: INSS por competência, IRRF em separado no pagamento
-  const receiptInss = round2(slices.reduce((s, x) => s + x.vacInss, 0));
-  const payTables = tablesFor(payYear).tables;
-  const receiptIrrf = calcIrrf(
-    { taxableIncome: v.irrfBase, inss: receiptInss, dependents: i.dependents, alimony: v.alimony },
-    payTables,
-  ).tax;
-  const receiptNet = round2(v.gross + v.allowance + v.allowanceThird + v.thirteenthAdvance - receiptInss - receiptIrrf - v.alimony);
+  // Recibo de férias: INSS sobre o bruto total das férias (bate com /ferias e holerite real)
   const receiptDetail = `${i.days} dias + 1/3${i.soldDays > 0 ? ` + ${i.soldDays}d abono` : ''}${v.thirteenthAdvance > 0 ? ' + 1ª parc. 13º' : ''}, já com descontos`;
-  events.push({ date: pay, title: 'Pagamento das férias', amount: receiptNet, detail: receiptDetail });
+  events.push({ date: pay, title: 'Pagamento das férias', amount: round2(v.totalNet), detail: receiptDetail });
 
-  for (const s of slices) {
-    const saldo = s.worked > 0 ? round2((i.salary / s.dim) * s.worked) : 0;
-    const compTotalInss = calcInss(round2(s.vacGross + saldo), s.t);
-    const saldoInss = Math.max(0, round2(compTotalInss - s.vacInss));
-    const irrf = saldo > 0
-      ? calcIrrf({ taxableIncome: saldo, inss: saldoInss, dependents: i.dependents, alimony: 0 }, s.t).tax
+  // Rateio do INSS já retido no recibo entre as competências (limitado ao INSS devido em cada mês)
+  const compTotals = slices.map((s) => s.compTotalInss);
+  const credits = slices.map(() => 0);
+  let remaining = v.inss;
+  let uncapped = slices.map((_, idx) => idx);
+  while (remaining > 0.005 && uncapped.length > 0) {
+    const weightSum = uncapped.reduce((acc, idx) => acc + slices[idx].vacGross, 0);
+    if (weightSum <= 0) break;
+    let cappedAny = false;
+    let distributed = 0;
+    const nextUncapped: number[] = [];
+    uncapped.forEach((idx, pos) => {
+      const share = pos === uncapped.length - 1
+        ? round2(remaining - distributed)
+        : round2(remaining * (slices[idx].vacGross / weightSum));
+      const room = round2(compTotals[idx] - credits[idx]);
+      if (share >= room) {
+        credits[idx] = compTotals[idx];
+        distributed = round2(distributed + room);
+        cappedAny = true;
+      } else {
+        credits[idx] = round2(credits[idx] + share);
+        distributed = round2(distributed + share);
+        nextUncapped.push(idx);
+      }
+    });
+    remaining = round2(remaining - distributed);
+    if (!cappedAny) break;
+    uncapped = nextUncapped;
+  }
+
+  slices.forEach((s, idx) => {
+    const saldoInss = Math.max(0, round2(s.compTotalInss - credits[idx]));
+    const irrf = s.saldo > 0
+      ? calcIrrf({ taxableIncome: s.saldo, inss: saldoInss, dependents: i.dependents, alimony: 0 }, s.t).tax
       : 0;
-    const netBeforeAdv = round2(saldo - saldoInss - irrf);
+    const netBeforeAdv = round2(s.saldo - saldoInss - irrf);
 
     const advDate = i.advance ? `${s.y}-${pad(s.m)}-${pad(Math.min(i.advance.day, s.dim))}` : null;
     const advOutsideVac = advDate !== null && (diffDays(advDate, i.start) > 0 || diffDays(advDate, end) < 0);
@@ -114,7 +137,7 @@ export function calcVacationMonth(i: {
       ? (other > 0 ? 'Sem dias trabalhados; descontos fixos ficam negativos no mês' : 'Mês inteiro de férias (já pago adiantado)')
       : `${s.worked}/${s.dim} dias trabalhados · INSS da competência, IR${advEffective > 0 ? ', vale' : ''}${other > 0 ? ', descontos fixos' : ''}`;
     events.push({ date: nthBusinessDay(ny, nm, i.payday), title: `Salário de ${MONTHS[s.m - 1]}`, amount: net, detail });
-  }
+  });
 
   return { events: events.sort((a, b) => a.date.localeCompare(b.date)), tableYear: v.tableYear, fallback: v.fallback };
 }
