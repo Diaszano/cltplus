@@ -8,9 +8,18 @@ import StickyResult from '../components/StickyResult.astro';
 import TableNote from '../components/TableNote.astro';
 import ToolLinks from '../components/ToolLinks.astro';
 ---
-<Base title="Valor das férias" description="Calcule férias + 1/3 e veja quanto cai na conta." current="ferias" hasSticky>
+
+<Base
+  title="Valor das férias"
+  description="Calcule férias + 1/3 e veja quanto cai na conta."
+  current="ferias"
+  hasSticky
+>
   <div>
-    <a class="back-link" href="/"><Icon name="arrowLeft" size={18} />Todas as ferramentas</a>
+    <a class="back-link" href="/">
+      <Icon name="arrowLeft" size={18} />
+      Todas as ferramentas
+    </a>
     <h1 class="page-title">Valor das férias</h1>
     <p class="subtitle">Calcule férias + 1/3 e veja quanto cai na conta.</p>
   </div>
@@ -18,21 +27,62 @@ import ToolLinks from '../components/ToolLinks.astro';
     <form class="card tool-form" id="vac-form" novalidate>
       <h2>Seus dados</h2>
       <Field id="salario" label="Salário bruto" prefix="R$" value="4.500,00" />
-      <Field id="dias" label="Dias de férias" hint="De 5 a 30 dias" inputmode="numeric" value="30" />
-      <Field id="vendidos" label="Dias vendidos" hint="Opcional. Até 1/3 dos dias de direito (máx. 10 dias para quem tem 30). Você trabalha e recebe por eles." inputmode="numeric" value="0" emptyZero />
-      <Field id="adicionais" label="Média de adicionais" prefix="R$" hint="Opcional: média de hora extra, adicional noturno etc." value="0,00" emptyZero />
+      <Field
+        id="dias"
+        label="Dias de férias"
+        hint="De 5 a 30 dias"
+        inputmode="numeric"
+        value="30"
+      />
+      <Field
+        id="vendidos"
+        label="Dias vendidos"
+        hint="Opcional. Até 1/3 dos dias de direito (máx. 10 dias para quem tem 30). Você trabalha e recebe por eles."
+        inputmode="numeric"
+        value="0"
+        emptyZero
+      />
+      <Field
+        id="adicionais"
+        label="Média de adicionais"
+        prefix="R$"
+        hint="Opcional: média de hora extra, adicional noturno etc."
+        value="0,00"
+        emptyZero
+      />
       <Field id="dependentes" label="Dependentes" inputmode="numeric" value="0" emptyZero />
-      <Field id="pensao" label="Pensão alimentícia" prefix="R$" hint="Opcional. Ordem judicial sobre as férias: abate da base do IR." value="0,00" emptyZero />
+      <Field
+        id="pensao"
+        label="Pensão alimentícia"
+        prefix="R$"
+        hint="Opcional. Ordem judicial sobre as férias: abate da base do IR."
+        value="0,00"
+        emptyZero
+      />
       <label class="switch-row">
-        <span class="switch-row__text">Adiantar 1ª parcela do 13º<small>50% do salário junto com as férias, sem INSS nem IR nessa parcela (Lei 4.749/65)</small></span>
+        <span class="switch-row__text">
+          Adiantar 1ª parcela do 13º
+          <small>
+            50% do salário junto com as férias, sem INSS nem IR nessa parcela (Lei 4.749/65)
+          </small>
+        </span>
         <input type="checkbox" id="decimo" />
         <span class="switch-row__track"></span>
       </label>
     </form>
     <div class="tool-side">
-      <ResultCard id="resultado" label="Você recebe nas férias" emptyText="Digite seu salário bruto para ver quanto cai na conta nas férias.">
-        <Note variant="info">O abono pecuniário (dias vendidos) é isento de INSS e IR. O 1/3 sobre o abono é isento de INSS, mas entra no IR conforme a Receita Federal (SC Cosit 209/2021).</Note>
-        <a class="btn" id="month-link" href="/salario-mes-ferias">Ver como fica meu salário no mês</a>
+      <ResultCard
+        id="resultado"
+        label="Você recebe nas férias"
+        emptyText="Digite seu salário bruto para ver quanto cai na conta nas férias."
+      >
+        <Note variant="info">
+          O abono pecuniário (dias vendidos) é isento de INSS e IR. O 1/3 sobre o abono é isento de
+          INSS, mas entra no IR conforme a Receita Federal (SC Cosit 209/2021).
+        </Note>
+        <a class="btn" id="month-link" href="/salario-mes-ferias">
+          Ver como fica meu salário no mês
+        </a>
       </ResultCard>
       <TableNote />
     </div>

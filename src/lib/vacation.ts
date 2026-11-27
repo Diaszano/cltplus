@@ -16,8 +16,10 @@ export function calcVacation(i: {
   const { tables, fallback } = tablesFor(i.year);
   const errors: Partial<Record<'days' | 'soldDays', string>> = {};
   if (i.days < 5 || i.days > 30) errors.days = 'As férias precisam ter de 5 a 30 dias.';
-  else if (i.soldDays > 10) errors.soldDays = 'Você pode vender no máximo 10 dias (1/3 de 30). Ajuste para 10 ou menos.';
-  else if (i.days + i.soldDays > 30) errors.soldDays = 'Férias e dias vendidos somam mais de 30 dias.';
+  else if (i.soldDays > 10)
+    errors.soldDays = 'Você pode vender no máximo 10 dias (1/3 de 30). Ajuste para 10 ou menos.';
+  else if (i.days + i.soldDays > 30)
+    errors.soldDays = 'Férias e dias vendidos somam mais de 30 dias.';
 
   const zero = {
     vacationPay: 0,
@@ -48,12 +50,15 @@ export function calcVacation(i: {
   const alimony = round2(i.alimony ?? 0);
   const thirteenthAdvance = i.advanceThirteenth ? round2((i.salary + i.averageExtras) / 2) : 0;
   const irrfBase = round2(gross + allowanceThird);
-  const { tax: irrf, method: irrfMethod, reduction: irrfReduction } = calcIrrf(
-    { taxableIncome: irrfBase, inss, dependents: i.dependents, alimony },
-    tables,
-  );
+  const {
+    tax: irrf,
+    method: irrfMethod,
+    reduction: irrfReduction,
+  } = calcIrrf({ taxableIncome: irrfBase, inss, dependents: i.dependents, alimony }, tables);
   const net = round2(gross - inss - irrf - alimony);
-  const totalNet = round2(gross + allowance + allowanceThird + thirteenthAdvance - inss - irrf - alimony);
+  const totalNet = round2(
+    gross + allowance + allowanceThird + thirteenthAdvance - inss - irrf - alimony,
+  );
   return {
     vacationPay,
     third,

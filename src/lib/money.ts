@@ -4,8 +4,15 @@ export function round2(x: number): number {
 }
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-const moneyInputFmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const decimalInputFmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2, useGrouping: false });
+const moneyInputFmt = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const decimalInputFmt = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+  useGrouping: false,
+});
 
 export type InputFormat = 'money' | 'percent' | 'hours' | 'integer';
 
@@ -36,7 +43,11 @@ export function parseHours(s: string): number | null {
   return null;
 }
 
-export function formatInputValue(raw: string, format: InputFormat, emptyMode: 'keep' | 'zero' = 'keep'): string {
+export function formatInputValue(
+  raw: string,
+  format: InputFormat,
+  emptyMode: 'keep' | 'zero' = 'keep',
+): string {
   const t = raw.trim();
   if (t === '') return emptyMode === 'zero' ? (format === 'money' ? '0,00' : '0') : '';
   if (format === 'hours') {

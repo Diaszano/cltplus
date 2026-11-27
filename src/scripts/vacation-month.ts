@@ -7,8 +7,37 @@ import { formatField, syncErrors, todayISO, updateTableNote } from './form';
 
 const form = document.getElementById('month-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
-const [salary, start, days, sold, extras, deps, alimony, otherDed, payday, thirteenth, saturday, adv, advAmount, advDay] =
-  ['salario', 'inicio', 'dias', 'vendidos', 'adicionais', 'dependentes', 'pensao', 'outros-descontos', 'pagamento', 'decimo', 'sabado', 'adiantamento', 'adv-valor', 'adv-dia'].map(el);
+const [
+  salary,
+  start,
+  days,
+  sold,
+  extras,
+  deps,
+  alimony,
+  otherDed,
+  payday,
+  thirteenth,
+  saturday,
+  adv,
+  advAmount,
+  advDay,
+] = [
+  'salario',
+  'inicio',
+  'dias',
+  'vendidos',
+  'adicionais',
+  'dependentes',
+  'pensao',
+  'outros-descontos',
+  'pagamento',
+  'decimo',
+  'sabado',
+  'adiantamento',
+  'adv-valor',
+  'adv-dia',
+].map(el);
 const touched = new Set<string>();
 let shown = new Set<string>();
 
@@ -33,29 +62,40 @@ function render(events: { date: string; title: string; amount: number; detail: s
     ol.replaceChildren(li);
     return;
   }
-  ol.replaceChildren(...events.map((e) => {
-    const day = +e.date.slice(8, 10), mi = +e.date.slice(5, 7) - 1;
-    const pos = e.title === 'Pagamento das férias';
-    const li = document.createElement('li');
-    const badge = document.createElement('div');
-    badge.className = 'timeline__badge';
-    badge.setAttribute('aria-hidden', 'true');
-    const b = document.createElement('b'); b.textContent = String(day).padStart(2, '0');
-    const m = document.createElement('span'); m.textContent = MONTHS[mi].slice(0, 3).toUpperCase();
-    badge.append(b, m);
-    const body = document.createElement('div');
-    body.className = 'timeline__body';
-    body.setAttribute('aria-hidden', 'true');
-    const t = document.createElement('span'); t.className = 'timeline__title'; t.textContent = e.title;
-    const a = document.createElement('span'); a.className = pos ? 'timeline__amount pos' : 'timeline__amount'; a.textContent = formatBRL(e.amount);
-    const d = document.createElement('span'); d.className = 'timeline__detail'; d.textContent = e.detail;
-    body.append(t, a, d);
-    const vh = document.createElement('span');
-    vh.className = 'vh';
-    vh.textContent = `${day} de ${MONTHS[mi]}: ${e.title}, ${formatBRL(e.amount)}. ${e.detail}`;
-    li.append(badge, body, vh);
-    return li;
-  }));
+  ol.replaceChildren(
+    ...events.map((e) => {
+      const day = +e.date.slice(8, 10),
+        mi = +e.date.slice(5, 7) - 1;
+      const pos = e.title === 'Pagamento das férias';
+      const li = document.createElement('li');
+      const badge = document.createElement('div');
+      badge.className = 'timeline__badge';
+      badge.setAttribute('aria-hidden', 'true');
+      const b = document.createElement('b');
+      b.textContent = String(day).padStart(2, '0');
+      const m = document.createElement('span');
+      m.textContent = MONTHS[mi].slice(0, 3).toUpperCase();
+      badge.append(b, m);
+      const body = document.createElement('div');
+      body.className = 'timeline__body';
+      body.setAttribute('aria-hidden', 'true');
+      const t = document.createElement('span');
+      t.className = 'timeline__title';
+      t.textContent = e.title;
+      const a = document.createElement('span');
+      a.className = pos ? 'timeline__amount pos' : 'timeline__amount';
+      a.textContent = formatBRL(e.amount);
+      const d = document.createElement('span');
+      d.className = 'timeline__detail';
+      d.textContent = e.detail;
+      body.append(t, a, d);
+      const vh = document.createElement('span');
+      vh.className = 'vh';
+      vh.textContent = `${day} de ${MONTHS[mi]}: ${e.title}, ${formatBRL(e.amount)}. ${e.detail}`;
+      li.append(badge, body, vh);
+      return li;
+    }),
+  );
 }
 
 function update() {
@@ -119,7 +159,14 @@ form.addEventListener('focusout', (e) => {
 });
 form.addEventListener('keydown', (e) => {
   const t = e.target as HTMLInputElement;
-  if (e.key === 'Enter' && t.matches('input[type=text]')) { formatField(t); touched.add(t.id); update(); }
+  if (e.key === 'Enter' && t.matches('input[type=text]')) {
+    formatField(t);
+    touched.add(t.id);
+    update();
+  }
 });
-start.addEventListener('change', () => { touched.add(start.id); update(); });
+start.addEventListener('change', () => {
+  touched.add(start.id);
+  update();
+});
 update();

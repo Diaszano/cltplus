@@ -17,7 +17,8 @@ export const MSG_START = 'Informe a data de início das férias.';
 export const MSG_PAYDAY = 'Informe um número de 1 a 10.';
 export const MSG_ADVDAY = 'Informe um dia de 1 a 28.';
 export const MSG_DAYS = 'As férias precisam ter de 5 a 30 dias.';
-export const MSG_VACATION_MAX_SOLD = 'Você pode vender no máximo 10 dias (1/3 de 30). Ajuste para 10 ou menos.';
+export const MSG_VACATION_MAX_SOLD =
+  'Você pode vender no máximo 10 dias (1/3 de 30). Ajuste para 10 ou menos.';
 export const MSG_VACATION_SUM = 'Férias e dias vendidos somam mais de 30 dias.';
 export const MSG_MIN = 'Informe pelo menos 5 dias ou deixe vazio.';
 export const MSG_ADMISSION = 'Informe uma data de admissão válida.';
@@ -39,10 +40,15 @@ export function vacationStartError(iso: string, workSaturday: boolean): string |
   for (const n of [1, 2]) {
     const d = addDays(iso, n);
     const name = holidaysBH(+d.slice(0, 4), { carnival: false }).get(d);
-    if (name) return `As férias não podem começar 2 dias antes de um feriado (${name}). Escolha outra data.`;
+    if (name)
+      return `As férias não podem começar 2 dias antes de um feriado (${name}). Escolha outra data.`;
   }
   const wd = weekday(iso);
-  if (wd === 0 || (wd === 6 && !opts.workSaturday) || holidaysBH(+iso.slice(0, 4), { carnival: false }).has(iso)) {
+  if (
+    wd === 0 ||
+    (wd === 6 && !opts.workSaturday) ||
+    holidaysBH(+iso.slice(0, 4), { carnival: false }).has(iso)
+  ) {
     return 'Escolha um dia útil para começar as férias.';
   }
   if (opts.workSaturday) {
@@ -93,11 +99,15 @@ export function nonNegativeIntField(msg: string) {
   });
 }
 
-export function requiredIntField(msg: string, range?: { min: number; max: number; rangeMsg?: string }) {
+export function requiredIntField(
+  msg: string,
+  range?: { min: number; max: number; rangeMsg?: string },
+) {
   return z.string().transform((raw, ctx) => {
     const v = raw.trim() === '' ? null : parseBRL(raw);
     if (v === null || !Number.isInteger(v)) return addCustomError(ctx, msg);
-    if (range && (v < range.min || v > range.max)) return addCustomError(ctx, range.rangeMsg ?? msg);
+    if (range && (v < range.min || v > range.max))
+      return addCustomError(ctx, range.rangeMsg ?? msg);
     return v;
   });
 }
@@ -105,7 +115,9 @@ export function requiredIntField(msg: string, range?: { min: number; max: number
 export const vacationDaysPairSchema = z
   .object({
     dias: nonNegativeIntField(MSG_INT).refine((v) => v >= 5 && v <= 30, { message: MSG_DAYS }),
-    vendidos: nonNegativeIntField(MSG_INT).refine((v) => v <= 10, { message: MSG_VACATION_MAX_SOLD }),
+    vendidos: nonNegativeIntField(MSG_INT).refine((v) => v <= 10, {
+      message: MSG_VACATION_MAX_SOLD,
+    }),
   })
   .superRefine(({ dias, vendidos }, ctx) => {
     if (dias + vendidos > 30) {
@@ -294,8 +306,12 @@ export function createVacationMonthSchema(opts: { workSaturday: boolean; hasAdva
     'outros-descontos': nonNegativeMoneyField(MSG_AMOUNT),
     pagamento: requiredIntField(MSG_PAYDAY, { min: 1, max: 10 }),
     decimo: z.boolean(),
-    'adv-valor': opts.hasAdvance ? nonNegativeMoneyField(MSG_AMOUNT) : z.string().transform(() => 0),
-    'adv-dia': opts.hasAdvance ? requiredIntField(MSG_ADVDAY, { min: 1, max: 28 }) : z.string().transform(() => 0),
+    'adv-valor': opts.hasAdvance
+      ? nonNegativeMoneyField(MSG_AMOUNT)
+      : z.string().transform(() => 0),
+    'adv-dia': opts.hasAdvance
+      ? requiredIntField(MSG_ADVDAY, { min: 1, max: 28 })
+      : z.string().transform(() => 0),
   });
 }
 
@@ -332,7 +348,10 @@ export function validateVacationMonthForm(raw: {
       };
     }
   | { ok: false; errors: Map<string, string> } {
-  const schema = createVacationMonthSchema({ workSaturday: raw.sabado, hasAdvance: raw.adiantamento });
+  const schema = createVacationMonthSchema({
+    workSaturday: raw.sabado,
+    hasAdvance: raw.adiantamento,
+  });
   const res = schema.safeParse({
     salario: raw.salario,
     inicio: raw.inicio,
@@ -362,7 +381,9 @@ export function validateVacationMonthForm(raw: {
       otherDeductions: res.data['outros-descontos'],
       payday: res.data.pagamento,
       advanceThirteenth: res.data.decimo,
-      advance: raw.adiantamento ? { amount: res.data['adv-valor'], day: res.data['adv-dia'] } : undefined,
+      advance: raw.adiantamento
+        ? { amount: res.data['adv-valor'], day: res.data['adv-dia'] }
+        : undefined,
     },
   };
 }
@@ -394,7 +415,9 @@ export const vacationMonthQuerySchema = z.object({
     .catch(false),
 });
 
-export function parseVacationMonthQuery(search: string | URLSearchParams): z.infer<typeof vacationMonthQuerySchema> {
+export function parseVacationMonthQuery(
+  search: string | URLSearchParams,
+): z.infer<typeof vacationMonthQuerySchema> {
   const q = typeof search === 'string' ? new URLSearchParams(search) : search;
   const get = (k: string) => q.get(k) ?? undefined;
   return vacationMonthQuerySchema.parse({

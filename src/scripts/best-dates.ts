@@ -6,8 +6,18 @@ import { formatField, setFieldError, syncErrors, todayISO } from './form';
 
 const form = document.getElementById('best-form') as HTMLFormElement;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const [days, p1, p2, p3, carnival, saturday, admission, custom, year0, year1] =
-  ['dias', 'p1', 'p2', 'p3', 'carnaval', 'sabado', 'admissao', 'divisao-custom', 'ano-0', 'ano-1'].map((id) => $<HTMLInputElement>(id));
+const [days, p1, p2, p3, carnival, saturday, admission, custom, year0, year1] = [
+  'dias',
+  'p1',
+  'p2',
+  'p3',
+  'carnaval',
+  'sabado',
+  'admissao',
+  'divisao-custom',
+  'ano-0',
+  'ano-1',
+].map((id) => $<HTMLInputElement>(id));
 const touched = new Set<string>();
 let shown = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -28,7 +38,10 @@ const gainText = (gain: number, suffix: string) => `+${Math.max(gain, 0)} ${suff
 // Years from the LOCAL date; after October the next year is the default.
 const now = new Date();
 const thisYear = now.getFullYear();
-[year0, year1].forEach((r, k) => { r.value = String(thisYear + k); r.nextElementSibling!.textContent = r.value; });
+[year0, year1].forEach((r, k) => {
+  r.value = String(thisYear + k);
+  r.nextElementSibling!.textContent = r.value;
+});
 (now.getMonth() >= 10 ? year1 : year0).checked = true;
 
 function renderCalendar(plan: Plan, opts: { workSaturday: boolean; carnival: boolean }) {
@@ -45,10 +58,18 @@ function renderCalendar(plan: Plan, opts: { workSaturday: boolean; carnival: boo
     const holiday = holidaysBH(+d.slice(0, 4), { carnival: opts.carnival }).get(d);
     const num = mk('span', '', String(+d.slice(8, 10)));
     num.setAttribute('aria-hidden', 'true');
-    let cls = '', label = name;
-    if (d >= p.start && d <= p.end) { cls = 'is-vac'; label = `${name}, férias`; }
-    else if (inOff && holiday) { cls = 'is-hol'; label = `${name}, ${holiday}, folga`; }
-    else if (inOff && isRestDay(d, opts)) { cls = 'is-wkd'; label = `${name}, fim de semana, folga`; }
+    let cls = '',
+      label = name;
+    if (d >= p.start && d <= p.end) {
+      cls = 'is-vac';
+      label = `${name}, férias`;
+    } else if (inOff && holiday) {
+      cls = 'is-hol';
+      label = `${name}, ${holiday}, folga`;
+    } else if (inOff && isRestDay(d, opts)) {
+      cls = 'is-wkd';
+      label = `${name}, fim de semana, folga`;
+    }
     // a .vh span (not aria-label on a plain li) so VoiceOver reads the full label
     const li = mk('li', cls);
     li.append(num, mk('span', 'vh', label));
@@ -57,7 +78,12 @@ function renderCalendar(plan: Plan, opts: { workSaturday: boolean; carnival: boo
   cal.querySelector('[data-cal-days]')!.replaceChildren(...cells);
 }
 
-function renderPlans(year: number, plans: Plan[] | null, message: string, opts: { workSaturday: boolean; carnival: boolean }) {
+function renderPlans(
+  year: number,
+  plans: Plan[] | null,
+  message: string,
+  opts: { workSaturday: boolean; carnival: boolean },
+) {
   const title = `Melhores opções para ${year}`;
   // aria-live: only announce when the year actually changes
   if ($('results-title').textContent !== title) $('results-title').textContent = title;
@@ -65,38 +91,68 @@ function renderPlans(year: number, plans: Plan[] | null, message: string, opts: 
   $('best-empty').hidden = !!best;
   $('best-empty').textContent = best ? '' : message;
   $('best-body').hidden = !best;
-  if (!best) { $('options').replaceChildren(); return; }
+  if (!best) {
+    $('options').replaceChildren();
+    return;
+  }
 
   const gain = $('best-gain');
   gain.textContent = gainText(best.gain, 'dias de folga');
   gain.classList.toggle('is-zero', best.gain <= 0);
   $('best-total').textContent = `${best.totalOff} dias de folga`;
   const used = best.periods.reduce((s, x) => s + x.days, 0);
-  $('best-sub').textContent = used < 14
-    ? `usando ${used} dias de férias (saldo restante — exige outro período de 14+ dias no mesmo ciclo), em ${plural(best.periods.length, 'período', 'períodos')}`
-    : `usando ${used} dias de férias, em ${plural(best.periods.length, 'período', 'períodos')}`;
-  $('best-periods').replaceChildren(...best.periods.map((p) => {
-    const li = mk('li', 'period');
-    const row = mk('div', 'period__row');
-    row.append(mk('span', 'period__dates', `${dm(p.start)} a ${dm(p.end)}`), mk('span', 'period__days', `${p.days} dias de férias`));
-    li.append(row, mk('span', 'period__off', `${p.offDays} dias de folga${p.reason ? ` · ${p.reason}` : ''}`));
-    return li;
-  }));
+  $('best-sub').textContent =
+    used < 14
+      ? `usando ${used} dias de férias (saldo restante — exige outro período de 14+ dias no mesmo ciclo), em ${plural(best.periods.length, 'período', 'períodos')}`
+      : `usando ${used} dias de férias, em ${plural(best.periods.length, 'período', 'períodos')}`;
+  $('best-periods').replaceChildren(
+    ...best.periods.map((p) => {
+      const li = mk('li', 'period');
+      const row = mk('div', 'period__row');
+      row.append(
+        mk('span', 'period__dates', `${dm(p.start)} a ${dm(p.end)}`),
+        mk('span', 'period__days', `${p.days} dias de férias`),
+      );
+      li.append(
+        row,
+        mk('span', 'period__off', `${p.offDays} dias de folga${p.reason ? ` · ${p.reason}` : ''}`),
+      );
+      return li;
+    }),
+  );
   renderCalendar(best, opts);
 
-  $('options').replaceChildren(...plans!.slice(1).map((plan, k) => {
-    const li = mk('li', 'card option');
-    const left = mk('div', 'option__main');
-    left.append(
-      mk('span', 'option__title', `Opção ${k + 2} · ${plural(plan.periods.length, 'período', 'períodos')}`),
-      mk('span', 'option__sub', plan.periods.length === 1 ? 'Mais simples de pedir ao RH'
-        : `${plan.periods.map((p) => `${dm(p.start)} a ${dm(p.end)}`).join(' · ')} (${plan.periods.map((p) => p.days).join(' + ')} dias de férias)`),
-    );
-    const right = mk('div', 'option__side');
-    right.append(mk('span', 'option__total', `${plan.totalOff} dias`), mk('span', plan.gain > 0 ? 'option__gain' : 'option__gain is-zero', gainText(plan.gain, 'de folga')));
-    li.append(left, right);
-    return li;
-  }));
+  $('options').replaceChildren(
+    ...plans!.slice(1).map((plan, k) => {
+      const li = mk('li', 'card option');
+      const left = mk('div', 'option__main');
+      left.append(
+        mk(
+          'span',
+          'option__title',
+          `Opção ${k + 2} · ${plural(plan.periods.length, 'período', 'períodos')}`,
+        ),
+        mk(
+          'span',
+          'option__sub',
+          plan.periods.length === 1
+            ? 'Mais simples de pedir ao RH'
+            : `${plan.periods.map((p) => `${dm(p.start)} a ${dm(p.end)}`).join(' · ')} (${plan.periods.map((p) => p.days).join(' + ')} dias de férias)`,
+        ),
+      );
+      const right = mk('div', 'option__side');
+      right.append(
+        mk('span', 'option__total', `${plan.totalOff} dias`),
+        mk(
+          'span',
+          plan.gain > 0 ? 'option__gain' : 'option__gain is-zero',
+          gainText(plan.gain, 'de folga'),
+        ),
+      );
+      li.append(left, right);
+      return li;
+    }),
+  );
 }
 
 function update() {
@@ -105,7 +161,14 @@ function update() {
   const year = Number((year1.checked ? year1 : year0).value);
   const opts = { workSaturday: saturday.checked, carnival: carnival.checked };
   const res = validateBestDatesForm(
-    { dias: days.value, isCustom, p1: p1.value, p2: p2.value, p3: p3.value, admissao: admission.value },
+    {
+      dias: days.value,
+      isCustom,
+      p1: p1.value,
+      p2: p2.value,
+      p3: p3.value,
+      admissao: admission.value,
+    },
     thisYear + 1,
   );
 
@@ -156,7 +219,16 @@ form.addEventListener('focusout', (e) => {
 });
 form.addEventListener('keydown', (e) => {
   const t = e.target as HTMLInputElement;
-  if (e.key === 'Enter' && t.matches('input[type=text]')) { formatField(t); touched.add(t.id); clearTimeout(timer); update(); }
+  if (e.key === 'Enter' && t.matches('input[type=text]')) {
+    formatField(t);
+    touched.add(t.id);
+    clearTimeout(timer);
+    update();
+  }
 });
-admission.addEventListener('change', () => { touched.add(admission.id); clearTimeout(timer); update(); });
+admission.addEventListener('change', () => {
+  touched.add(admission.id);
+  clearTimeout(timer);
+  update();
+});
 update();

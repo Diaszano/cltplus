@@ -1,0 +1,11 @@
+dist/
+.astro/
+.worktree/
+.worktrees/
+.claude/
+.code-review-graph/
+.playwright-mcp/
+node_modules/
+bun.lock
+CHANGELOG.md
+docs/

@@ -65,9 +65,7 @@ describe('validateNetSalaryForm', () => {
         item({ inputId: 'g-bad-h', mode: 'hours', raw: 'abc' }),
         item({ inputId: 'g-max-h', mode: 'hours', raw: '745' }),
       ],
-      descontos: [
-        item({ inputId: 'd-pct', mode: 'percent', raw: '101', kind: 'other' }),
-      ],
+      descontos: [item({ inputId: 'd-pct', mode: 'percent', raw: '101', kind: 'other' })],
     });
     expect(res.ok).toBe(false);
     if (!res.ok) {
@@ -246,7 +244,9 @@ describe('validateVacationMonthForm & parseVacationMonthQuery', () => {
 
   test('parseVacationMonthQuery keeps valid params and ignores malformed ones', () => {
     expect(
-      parseVacationMonthQuery('?salario=5525&dias=15&vendidos=5&adicionais=300&dependentes=2&pensao=400&decimo=1'),
+      parseVacationMonthQuery(
+        '?salario=5525&dias=15&vendidos=5&adicionais=300&dependentes=2&pensao=400&decimo=1',
+      ),
     ).toEqual({
       salario: 5525,
       dias: 15,
@@ -258,7 +258,9 @@ describe('validateVacationMonthForm & parseVacationMonthQuery', () => {
     });
 
     expect(
-      parseVacationMonthQuery('?salario=-10&dias=99&vendidos=abc&adicionais=0&dependentes=1.5&pensao=0&decimo=0'),
+      parseVacationMonthQuery(
+        '?salario=-10&dias=99&vendidos=abc&adicionais=0&dependentes=1.5&pensao=0&decimo=0',
+      ),
     ).toEqual({
       salario: undefined,
       dias: undefined,
@@ -277,7 +279,10 @@ describe('validateBestDatesForm', () => {
       { dias: '30', isCustom: false, p1: '', p2: '', p3: '', admissao: '2024-03-10' },
       2027,
     );
-    expect(ok).toEqual({ ok: true, data: { totalDays: 30, split: undefined, admissionDate: '2024-03-10' } });
+    expect(ok).toEqual({
+      ok: true,
+      data: { totalDays: 30, split: undefined, admissionDate: '2024-03-10' },
+    });
 
     const bad = validateBestDatesForm(
       { dias: '4', isCustom: false, p1: '', p2: '', p3: '', admissao: '1940-01-01' },
@@ -303,19 +308,28 @@ describe('validateBestDatesForm', () => {
       { dias: '30', isCustom: true, p1: '15', p2: '15', p3: '', admissao: '' },
       2027,
     );
-    expect(ok2).toEqual({ ok: true, data: { totalDays: 30, split: [15, 15], admissionDate: undefined } });
+    expect(ok2).toEqual({
+      ok: true,
+      data: { totalDays: 30, split: [15, 15], admissionDate: undefined },
+    });
 
     const ok3 = validateBestDatesForm(
       { dias: '30', isCustom: true, p1: '14', p2: '10', p3: '6', admissao: '' },
       2027,
     );
-    expect(ok3).toEqual({ ok: true, data: { totalDays: 30, split: [14, 10, 6], admissionDate: undefined } });
+    expect(ok3).toEqual({
+      ok: true,
+      data: { totalDays: 30, split: [14, 10, 6], admissionDate: undefined },
+    });
 
     const okUnder14 = validateBestDatesForm(
       { dias: '12', isCustom: true, p1: '6', p2: '6', p3: '', admissao: '' },
       2027,
     );
-    expect(okUnder14).toEqual({ ok: true, data: { totalDays: 12, split: [6, 6], admissionDate: undefined } });
+    expect(okUnder14).toEqual({
+      ok: true,
+      data: { totalDays: 12, split: [6, 6], admissionDate: undefined },
+    });
 
     const emptyP1ZeroP2 = validateBestDatesForm(
       { dias: '30', isCustom: true, p1: '', p2: '0', p3: '0', admissao: '' },

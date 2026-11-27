@@ -52,7 +52,8 @@ function evalEarning(e: Item, baseSalary: number): EarningResult {
     } else if (e.kind === 'night') {
       const reduced = e.amount * NIGHT_HOUR_FACTOR;
       value = round2((baseSalary / MONTHLY_HOURS) * NIGHT_RATE * reduced);
-      if (e.amount > 0) detail = `${formatHours(e.amount)}h (${formatHours(round2(reduced))}h reduzidas, 20%)`;
+      if (e.amount > 0)
+        detail = `${formatHours(e.amount)}h (${formatHours(round2(reduced))}h reduzidas, 20%)`;
     } else {
       value = round2((baseSalary / MONTHLY_HOURS) * e.amount);
     }
@@ -66,9 +67,16 @@ function evalEarning(e: Item, baseSalary: number): EarningResult {
   return { name: e.name, value, exempt, inss, detail };
 }
 
-export function calcNetSalary(i: { baseSalary: number; earnings: Item[]; deductions: Item[]; dependents: number; year: number }) {
+export function calcNetSalary(i: {
+  baseSalary: number;
+  earnings: Item[];
+  deductions: Item[];
+  dependents: number;
+  year: number;
+}) {
   const { tables, fallback } = tablesFor(i.year);
-  const val = (it: Item, base: number) => round2(it.mode === 'percent' ? (base * it.amount) / 100 : it.amount);
+  const val = (it: Item, base: number) =>
+    round2(it.mode === 'percent' ? (base * it.amount) / 100 : it.amount);
   const errors: Record<string, string> = {};
 
   const earnings = i.earnings.map((e) => evalEarning(e, i.baseSalary));
@@ -81,20 +89,47 @@ export function calcNetSalary(i: { baseSalary: number; earnings: Item[]; deducti
     let value = val(d, d.kind === 'transport' ? i.baseSalary : gross);
     if (d.kind === 'transport') {
       const cap = round2(i.baseSalary * 0.06);
-      if (value > cap) { value = cap; errors[String(idx)] = VT_ERROR; }
+      if (value > cap) {
+        value = cap;
+        errors[String(idx)] = VT_ERROR;
+      }
     }
     return { name: d.name, value };
   });
 
-  const absences = deductions.reduce((s, d, idx) => (i.deductions[idx].kind === 'absence' ? s + d.value : s), 0);
+  const absences = deductions.reduce(
+    (s, d, idx) => (i.deductions[idx].kind === 'absence' ? s + d.value : s),
+    0,
+  );
   const inssEarnings = earnings.filter((e) => e.inss).reduce((s, e) => s + e.value, 0);
   const inssBase = Math.max(0, round2(i.baseSalary + inssEarnings - absences));
   const irrfBase = Math.max(0, round2(gross - absences));
 
   const inss = calcInss(inssBase, tables);
-  const alimony = deductions.reduce((s, d, idx) => (i.deductions[idx].kind === 'alimony' ? s + d.value : s), 0);
-  const { tax: irrf } = calcIrrf({ taxableIncome: irrfBase, inss, dependents: i.dependents, alimony }, tables);
-  const net = round2(gross + exemptTotal - inss - irrf - deductions.reduce((s, d) => s + d.value, 0));
+  const alimony = deductions.reduce(
+    (s, d, idx) => (i.deductions[idx].kind === 'alimony' ? s + d.value : s),
+    0,
+  );
+  const { tax: irrf } = calcIrrf(
+    { taxableIncome: irrfBase, inss, dependents: i.dependents, alimony },
+    tables,
+  );
+  const net = round2(
+    gross + exemptTotal - inss - irrf - deductions.reduce((s, d) => s + d.value, 0),
+  );
 
-  return { gross, inssBase, irrfBase, exemptTotal, earnings, inss, irrf, deductions, net, tableYear: tables.year, fallback, errors };
+  return {
+    gross,
+    inssBase,
+    irrfBase,
+    exemptTotal,
+    earnings,
+    inss,
+    irrf,
+    deductions,
+    net,
+    tableYear: tables.year,
+    fallback,
+    errors,
+  };
 }

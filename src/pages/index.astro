@@ -3,14 +3,25 @@ import Base from '../layouts/Base.astro';
 import ToolLinks from '../components/ToolLinks.astro';
 import Icon from '../components/Icon.astro';
 ---
-<Base title="CLT+ · Contas da CLT sem complicação" description="Descubra seu salário líquido, quanto vai receber nas férias e a melhor data para tirá-las.">
+
+<Base
+  title="CLT+ · Contas da CLT sem complicação"
+  description="Descubra seu salário líquido, quanto vai receber nas férias e a melhor data para tirá-las."
+>
   <div class="hero">
     <h1 class="hero__title">Contas da CLT sem complicação</h1>
-    <p class="subtitle">Descubra seu salário líquido, quanto vai receber nas férias e a melhor data para tirá-las.</p>
+    <p class="subtitle">
+      Descubra seu salário líquido, quanto vai receber nas férias e a melhor data para tirá-las.
+    </p>
   </div>
   <ToolLinks />
   <div class="home-foot">
-    <p class="note note--pos"><Icon name="lock" size={20} /><span>Tudo é calculado no seu aparelho. Nada do que você digita é enviado para lugar nenhum.</span></p>
+    <p class="note note--pos">
+      <Icon name="lock" size={20} />
+      <span>
+        Tudo é calculado no seu aparelho. Nada do que você digita é enviado para lugar nenhum.
+      </span>
+    </p>
     <p class="soon">Em breve: 13º salário, rescisão e hora extra.</p>
   </div>
 </Base>
