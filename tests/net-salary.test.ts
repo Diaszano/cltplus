@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { calcNetSalary } from '../src/lib/net-salary';
+import { round2 } from '../src/lib/money';
 
 describe('calcNetSalary', () => {
   it('computes net with earnings and deductions', () => {
@@ -29,5 +30,16 @@ describe('calcNetSalary', () => {
     const r = calcNetSalary({ baseSalary: 4500, earnings: [], deductions: [], dependents: 0, year: 2027 });
     expect(r.fallback).toBe(true);
     expect(r.tableYear).toBe(2026);
+  });
+  it('percent deductions apply to gross; earnings % to base', () => {
+    const r = calcNetSalary({ baseSalary: 4500, dependents: 0, year: 2026,
+      earnings: [{ name: 'Comissão', mode: 'value', amount: 800 }, { name: 'Bônus', mode: 'percent', amount: 10 }],
+      deductions: [{ name: 'Sindicato', mode: 'percent', amount: 2 }, { name: 'Vale-transporte', mode: 'percent', amount: 6, kind: 'transport' }] });
+    expect(r.earnings[1].value).toBe(450);
+    expect(r.deductions[0].value).toBe(round2((5750 * 2) / 100));
+    expect(r.deductions[1].value).toBe(270);
+    const s = calcNetSalary({ baseSalary: 4500, dependents: 0, year: 2026,
+      earnings: [{ name: 'Comissão', mode: 'value', amount: 800 }], deductions: [{ name: 'Sindicato', mode: 'percent', amount: 2 }] });
+    expect(s.deductions[0].value).toBe(106);
   });
 });

@@ -58,6 +58,8 @@ type Cand = { start: string; days: number; offStart: string; offEnd: string; off
 
 export function bestVacationPlans(i: {
   year: number; totalDays: number; split?: number[]; workSaturday: boolean; carnival: boolean; admissionDate?: string;
+  /** earliest allowed start (the page passes today + 30 days, art. 135 notice) */
+  minStart?: string;
 }): Plan[] {
   const o = { workSaturday: i.workSaturday, carnival: i.carnival };
   const y0 = `${i.year}-01-01`, y1 = `${i.year}-12-31`;
@@ -77,7 +79,7 @@ export function bestVacationPlans(i: {
 
   const bestByCount = new Map<number, { cands: Cand[]; total: number }>();
   for (const [ws, we] of windows) {
-    const from = ws > y0 ? ws : y0;
+    const from = [ws, y0, i.minStart ?? y0].reduce((a, b) => (a > b ? a : b));
     const cands = new Map<number, Cand[]>();
     for (const len of lengths) {
       const list: Cand[] = [];

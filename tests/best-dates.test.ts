@@ -41,3 +41,9 @@ test('isLegalSplit (art. 134 §1º)', () => {
   for (const parts of [[30], [15, 10, 5], [14, 8, 8]]) expect(isLegalSplit(30, parts)).toBe(true);
   for (const parts of [[10, 10, 10], [3, 27], [20, 20], [5, 5, 5, 15], []]) expect(isLegalSplit(30, parts)).toBe(false);
 });
+
+test('minStart: no period starts before it (art. 135 notice)', () => {
+  const plans = bestVacationPlans({ year: 2027, totalDays: 30, workSaturday: false, carnival: true, minStart: '2027-06-01' });
+  expect(plans.length).toBeGreaterThan(0);
+  plans.forEach(p => p.periods.forEach(x => expect(x.start >= '2027-06-01').toBe(true)));
+});

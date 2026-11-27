@@ -23,3 +23,7 @@ test('parseBRL', () => {
   expect(parseBRL('abc')).toBeNull();
   expect(parseBRL('-10')).toBeNull();
 });
+
+test('formatBRL uses the real minus sign for negatives', () => {
+  expect(formatBRL(-178.19)).toBe('−R$ 178,19');
+});

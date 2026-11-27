@@ -6,7 +6,7 @@ export function round2(x: number): number {
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export function formatBRL(x: number): string {
-  return brl.format(x);
+  return brl.format(x).replace(/^-/, '\u2212');
 }
 
 export function parseBRL(s: string): number | null {
