@@ -35,6 +35,11 @@ const addYears = (iso: string, n: number) => {
   return `${y}-${md === '02-29' && !leap ? '02-28' : md}`;
 };
 
+// art. 134 §1º: 1-3 parts, each >= 5, largest >= 14, sum = totalDays
+export const isLegalSplit = (totalDays: number, parts: number[]) =>
+  parts.length >= 1 && parts.length <= 3 && parts.every(n => Number.isInteger(n) && n >= 5) &&
+  Math.max(...parts) >= 14 && parts.reduce((s, n) => s + n, 0) === totalDays;
+
 function splitsOf(total: number): number[][] {
   const out: number[][] = [];
   if (total >= 14) out.push([total]);
@@ -56,11 +61,9 @@ export function bestVacationPlans(i: {
 }): Plan[] {
   const o = { workSaturday: i.workSaturday, carnival: i.carnival };
   const y0 = `${i.year}-01-01`, y1 = `${i.year}-12-31`;
-  const legal = splitsOf(i.totalDays);
-  // fixed split must be one of the legal splits (art. 134 §1º: 1-3 parts, each >= 5, largest >= 14, sum = totalDays)
   const fixed = i.split && [...i.split].sort((a, b) => b - a);
-  if (fixed && !legal.some(s => s.join() === fixed.join())) return [];
-  const splits = fixed ? [fixed] : legal;
+  if (fixed && !isLegalSplit(i.totalDays, fixed)) return [];
+  const splits = fixed ? [fixed] : splitsOf(i.totalDays);
   const lengths = [...new Set(splits.flat())];
 
   // concessive windows that can hold a start in `year`

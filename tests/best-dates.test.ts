@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { diffDays } from '../src/lib/calendar/dates';
-import { bestVacationPlans, isValidStart, offSpan } from '../src/lib/calendar/best-dates';
+import { bestVacationPlans, isLegalSplit, isValidStart, offSpan } from '../src/lib/calendar/best-dates';
 
 const o = { workSaturday: false, carnival: true };
 
@@ -35,4 +35,9 @@ test('bestVacationPlans', () => {
   expect(fixed[0].periods.map(x => x.days).sort((a, b) => a - b)).toEqual([5, 10, 15]);
   const adm = bestVacationPlans({ year: 2027, totalDays: 30, workSaturday: false, carnival: true, admissionDate: '2026-06-01' });
   adm.forEach(p => p.periods.forEach(x => { expect(x.start >= '2027-06-01').toBe(true); expect(x.end <= '2028-05-31').toBe(true); }));
+});
+
+test('isLegalSplit (art. 134 §1º)', () => {
+  for (const parts of [[30], [15, 10, 5], [14, 8, 8]]) expect(isLegalSplit(30, parts)).toBe(true);
+  for (const parts of [[10, 10, 10], [3, 27], [20, 20], [5, 5, 5, 15], []]) expect(isLegalSplit(30, parts)).toBe(false);
 });

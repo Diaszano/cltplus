@@ -1,4 +1,4 @@
-import { bestVacationPlans, isRestDay, type Plan } from '../lib/calendar/best-dates';
+import { bestVacationPlans, isLegalSplit, isRestDay, type Plan } from '../lib/calendar/best-dates';
 import { holidaysBH } from '../lib/calendar/holidays';
 import { addDays, weekday } from '../lib/calendar/dates';
 import { parseBRL } from '../lib/money';
@@ -64,7 +64,9 @@ function renderCalendar(plan: Plan, opts: { workSaturday: boolean; carnival: boo
 }
 
 function renderPlans(year: number, plans: Plan[] | null, message: string, opts: { workSaturday: boolean; carnival: boolean }) {
-  $('results-title').textContent = `Melhores opções para ${year}`;
+  const title = `Melhores opções para ${year}`;
+  // aria-live: only announce when the year actually changes
+  if ($('results-title').textContent !== title) $('results-title').textContent = title;
   const best = plans?.[0];
   $('best-empty').hidden = !!best;
   $('best-empty').textContent = best ? '' : message;
@@ -119,8 +121,7 @@ function update() {
     const ms = performance.now() - t0;
     if (import.meta.env.DEV && ms > 200) console.debug(`bestVacationPlans took ${ms.toFixed(0)} ms`);
     // [] with a legal split means the admission window rules the year out, not a bad split
-    const legal = parts && parts.length <= 3 && parts.every((n) => n >= 5) && Math.max(...parts) >= 14 && parts.reduce((s, n) => s + n, 0) === total;
-    if (parts && !plans.length && !legal)
+    if (parts && !plans.length && !isLegalSplit(total!, parts))
       splitError = `Divisão inválida: até 3 períodos, um com pelo menos 14 dias, os outros com pelo menos 5, somando ${total} dias.`;
   }
   renderPlans(year, splitError ? null : plans, plans ? (splitError ?? MSG_NONE) : EMPTY, opts);
