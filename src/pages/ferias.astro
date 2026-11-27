@@ -7,6 +7,7 @@ import ResultCard from '../components/ResultCard.astro';
 import StickyResult from '../components/StickyResult.astro';
 import TableNote from '../components/TableNote.astro';
 import ToolLinks from '../components/ToolLinks.astro';
+import { withBase } from '../lib/url';
 ---
 
 <Base
@@ -16,7 +17,7 @@ import ToolLinks from '../components/ToolLinks.astro';
   hasSticky
 >
   <div>
-    <a class="back-link" href="/">
+    <a class="back-link" href={withBase('/')}>
       <Icon name="arrowLeft" size={18} />
       Todas as ferramentas
     </a>
@@ -80,7 +81,7 @@ import ToolLinks from '../components/ToolLinks.astro';
           O abono pecuniário (dias vendidos) é isento de INSS e IR. O 1/3 sobre o abono é isento de
           INSS, mas entra no IR conforme a Receita Federal (SC Cosit 209/2021).
         </Note>
-        <a class="btn" id="month-link" href="/salario-mes-ferias">
+        <a class="btn" id="month-link" href={withBase('/salario-mes-ferias')}>
           Ver como fica meu salário no mês
         </a>
       </ResultCard>

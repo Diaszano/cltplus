@@ -1,5 +1,6 @@
 import { calcVacation } from '../lib/vacation';
 import { formatBRL } from '../lib/money';
+import { withBase } from '../lib/url';
 import { validateVacationForm } from '../lib/validation';
 import {
   formatField,
@@ -41,7 +42,7 @@ function update() {
   });
 
   if (!res.ok) {
-    link.href = '/salario-mes-ferias';
+    link.href = withBase('/salario-mes-ferias');
     const visible = [...res.errors.keys()].some((id) => touched.has(id));
     showResult('resultado', null, !res.errors.has(salary.id) && visible ? MSG_FIX : undefined);
     shown = syncErrors(res.errors, touched, shown);
@@ -57,7 +58,7 @@ function update() {
   params.set('adicionais', String(data.averageExtras));
   if (data.alimony > 0) params.set('pensao', String(data.alimony));
   if (data.advanceThirteenth) params.set('decimo', '1');
-  link.href = `/salario-mes-ferias?${params}`;
+  link.href = withBase(`/salario-mes-ferias?${params}`);
 
   const r = calcVacation({ ...data, year });
   const rate = r.gross > 0 ? ((r.inss / r.gross) * 100).toFixed(1).replace('.', ',') : '0,0';

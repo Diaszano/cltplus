@@ -3,6 +3,7 @@ import '@fontsource-variable/plus-jakarta-sans';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import { tools } from '../lib/tools';
+import { withBase } from '../lib/url';
 interface Props {
   title: string;
   description: string;
@@ -10,7 +11,9 @@ interface Props {
   hasSticky?: boolean;
 }
 const { title, description, current, hasSticky = false } = Astro.props;
-const fullTitle = Astro.url.pathname === '/' ? title : `${title} · CLT+`;
+const normalizedPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const homePath = withBase('/').replace(/\/+$/, '') || '/';
+const fullTitle = normalizedPath === homePath ? title : `${title} · CLT+`;
 ---
 
 <!doctype html>
@@ -20,7 +23,7 @@ const fullTitle = Astro.url.pathname === '/' ? title : `${title} · CLT+`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
     <script is:inline>
       (function () {
         let t = null;
@@ -35,7 +38,7 @@ const fullTitle = Astro.url.pathname === '/' ? title : `${title} · CLT+`;
   </head>
   <body>
     <header class="site-header">
-      <a class="logo" href="/" aria-label="CLT+ início">
+      <a class="logo" href={withBase('/')} aria-label="CLT+ início">
         <span class="logo__mark">
           <Icon name="plus" size={18} />
         </span>
