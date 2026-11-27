@@ -2,13 +2,20 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Field from '../components/Field.astro';
-import Note from '../components/Note.astro';
 import TableNote from '../components/TableNote.astro';
 import ToolLinks from '../components/ToolLinks.astro';
 ---
-<Base title="Salário no mês das férias" description="Entenda quanto e quando cai na conta antes e depois das férias." current="salario-mes-ferias">
+
+<Base
+  title="Salário no mês das férias"
+  description="Entenda quanto e quando cai na conta antes e depois das férias."
+  current="salario-mes-ferias"
+>
   <div>
-    <a class="back-link" href="/"><Icon name="arrowLeft" size={18} />Todas as ferramentas</a>
+    <a class="back-link" href="/">
+      <Icon name="arrowLeft" size={18} />
+      Todas as ferramentas
+    </a>
     <h1 class="page-title">Salário no mês das férias</h1>
     <p class="subtitle">Entenda quanto e quando cai na conta antes e depois das férias.</p>
   </div>
@@ -20,15 +27,71 @@ import ToolLinks from '../components/ToolLinks.astro';
         <Field id="inicio" label="Início das férias" type="date" />
         <Field id="dias" label="Dias" inputmode="numeric" value="30" />
       </div>
-      <Field id="vendidos" label="Dias vendidos" hint="Opcional. Até 1/3 dos dias de férias." inputmode="numeric" value="0" />
-      <Field id="pagamento" label="Dia do pagamento do salário" suffix="º dia útil do mês seguinte" inputmode="numeric" value="5" />
+      <Field
+        id="vendidos"
+        label="Dias vendidos"
+        hint="Opcional. Até 1/3 dos dias de direito (máx. 10 dias para quem tem 30)."
+        inputmode="numeric"
+        value="0"
+        emptyZero
+      />
+      <Field
+        id="adicionais"
+        label="Média de adicionais"
+        prefix="R$"
+        hint="Opcional: média de hora extra, adicional noturno etc."
+        value="0,00"
+        emptyZero
+      />
+      <Field id="dependentes" label="Dependentes" inputmode="numeric" value="0" emptyZero />
+      <Field
+        id="pensao"
+        label="Pensão alimentícia"
+        prefix="R$"
+        hint="Opcional. Ordem judicial sobre as férias: abate da base do IR."
+        value="0,00"
+        emptyZero
+      />
+      <Field
+        id="outros-descontos"
+        label="Descontos fixos do mês"
+        prefix="R$"
+        hint="Opcional: plano de saúde, consignado etc. Cobrados na folha mensal."
+        value="0,00"
+        emptyZero
+      />
+      <Field
+        id="pagamento"
+        label="Dia do pagamento do salário"
+        suffix="º dia útil do mês seguinte"
+        inputmode="numeric"
+        value="5"
+      />
       <label class="switch-row">
-        <span class="switch-row__text">Recebo adiantamento (vale)<small>Parte do salário paga no meio do mês</small></span>
+        <span class="switch-row__text">
+          Adiantar 1ª parcela do 13º
+          <small>50% do salário junto com as férias, sem INSS nem IR nessa parcela</small>
+        </span>
+        <input type="checkbox" id="decimo" />
+        <span class="switch-row__track"></span>
+      </label>
+      <label class="switch-row">
+        <span class="switch-row__text">
+          Trabalho aos sábados
+          <small>Permite começar as férias na quinta-feira (DSR só no domingo)</small>
+        </span>
+        <input type="checkbox" id="sabado" />
+        <span class="switch-row__track"></span>
+      </label>
+      <label class="switch-row">
+        <span class="switch-row__text">
+          Recebo adiantamento (vale)<small>Parte do salário paga no meio do mês</small>
+        </span>
         <input type="checkbox" id="adiantamento" />
         <span class="switch-row__track"></span>
       </label>
       <div class="adv-fields" id="adv-fields" hidden>
-        <Field id="adv-valor" label="Valor do adiantamento" prefix="R$" value="0,00" />
+        <Field id="adv-valor" label="Valor do adiantamento" prefix="R$" value="0,00" emptyZero />
         <Field id="adv-dia" label="Dia do adiantamento" inputmode="numeric" value="15" />
       </div>
     </form>
@@ -41,7 +104,7 @@ import ToolLinks from '../components/ToolLinks.astro';
         <h2>Por que o salário depois das férias vem menor?</h2>
         <p class="soon" id="why-text"></p>
       </section>
-      <TableNote extra="O dia exato do pagamento depende da empresa." />
+      <TableNote extra="O INSS da folha mensal considera férias + saldo da competência (IN RFB 2.110/2022) e usa os dias reais do mês. O dia exato do pagamento depende da empresa." />
     </div>
   </div>
   <section class="other-tools" aria-labelledby="other-tools-title">

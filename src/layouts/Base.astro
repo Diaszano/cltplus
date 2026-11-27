@@ -2,11 +2,17 @@
 import '@fontsource-variable/plus-jakarta-sans';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
-import { tools } from '../components/ToolLinks.astro';
-interface Props { title: string; description: string; current?: 'salario-liquido' | 'ferias' | 'salario-mes-ferias' | 'melhor-data-ferias'; hasSticky?: boolean }
+import { tools } from '../lib/tools';
+interface Props {
+  title: string;
+  description: string;
+  current?: 'salario-liquido' | 'ferias' | 'salario-mes-ferias' | 'melhor-data-ferias';
+  hasSticky?: boolean;
+}
 const { title, description, current, hasSticky = false } = Astro.props;
 const fullTitle = Astro.url.pathname === '/' ? title : `${title} · CLT+`;
 ---
+
 <!doctype html>
 <html lang="pt-BR">
   <head>
@@ -17,9 +23,12 @@ const fullTitle = Astro.url.pathname === '/' ? title : `${title} · CLT+`;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>
       (function () {
-        var t = null;
-        try { t = localStorage.getItem('theme'); } catch (e) {}
-        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        let t = null;
+        try {
+          t = localStorage.getItem('theme');
+        } catch {}
+        if (t !== 'light' && t !== 'dark')
+          t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
       })();
     </script>
@@ -27,24 +36,43 @@ const fullTitle = Astro.url.pathname === '/' ? title : `${title} · CLT+`;
   <body>
     <header class="site-header">
       <a class="logo" href="/" aria-label="CLT+ início">
-        <span class="logo__mark"><Icon name="plus" size={18} /></span>
+        <span class="logo__mark">
+          <Icon name="plus" size={18} />
+        </span>
         <span class="logo__text">CLT+</span>
       </a>
       <nav class="site-nav" aria-label="Ferramentas">
-        {tools.map((t) => <a href={t.href} aria-current={t.key === current ? 'page' : undefined}>{t.nav}</a>)}
+        {tools.map((t) => (
+          <a href={t.href} aria-current={t.key === current ? 'page' : undefined}>
+            {t.nav}
+          </a>
+        ))}
       </nav>
       <span class="site-header__free">Grátis · sem cadastro</span>
-      <button class="theme-btn" id="theme-toggle" type="button" aria-label="Alternar tema claro/escuro">
-        <span class="theme-btn__moon"><Icon name="moon" size={20} /></span>
-        <span class="theme-btn__sun"><Icon name="sun" size={20} /></span>
+      <button
+        class="theme-btn"
+        id="theme-toggle"
+        type="button"
+        aria-label="Alternar tema claro/escuro"
+      >
+        <span class="theme-btn__moon">
+          <Icon name="moon" size={20} />
+        </span>
+        <span class="theme-btn__sun">
+          <Icon name="sun" size={20} />
+        </span>
       </button>
     </header>
-    <main class:list={['page', { 'page--has-sticky': hasSticky }]}><slot /></main>
+    <main class:list={['page', { 'page--has-sticky': hasSticky }]}>
+      <slot />
+    </main>
     <script is:inline>
       document.getElementById('theme-toggle').addEventListener('click', function () {
-        var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
         document.documentElement.dataset.theme = next;
-        try { localStorage.setItem('theme', next); } catch (e) {}
+        try {
+          localStorage.setItem('theme', next);
+        } catch {}
       });
     </script>
   </body>

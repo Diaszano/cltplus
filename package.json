@@ -1,18 +1,44 @@
 {
   "name": "cltplus",
+  "version": "0.0.0-development",
   "type": "module",
   "private": true,
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "test": "TZ=America/Sao_Paulo bun test"
+    "test": "TZ=America/Sao_Paulo bun test",
+    "typecheck": "astro sync && tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:branch": "node scripts/validate-branch.mjs",
+    "prepare": "lefthook install"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
-    "astro": "^7.4.13"
+    "astro": "^7.4.13",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "@eslint/js": "^10.0.1",
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/git": "^11.0.1",
+    "@semantic-release/npm": "^13.2.0",
     "@types/bun": "^1.4.5",
-    "typescript": "^7.0.2"
+    "conventional-changelog-conventionalcommits": "^10.4.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-astro": "^3.2.2",
+    "globals": "^17.14.0",
+    "lefthook": "^2.2.4",
+    "prettier": "^3.10.1",
+    "prettier-plugin-astro": "^1.1.2",
+    "semantic-release": "^25.0.9",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.74.0"
   }
 }

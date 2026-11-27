@@ -1,46 +1,56 @@
 import { calcVacationMonth } from '../lib/vacation-month';
-import { calcVacation } from '../lib/vacation';
-import { formatBRL, parseBRL } from '../lib/money';
-import { addDays, MONTHS, weekday } from '../lib/calendar/dates';
-import { holidaysBH } from '../lib/calendar/holidays';
+import { formatBRL } from '../lib/money';
+import { addDays, MONTHS } from '../lib/calendar/dates';
 import { isValidStart } from '../lib/calendar/best-dates';
-import { num, syncErrors, todayISO, updateTableNote } from './form';
+import { parseVacationMonthQuery, validateVacationMonthForm } from '../lib/validation';
+import { formatField, syncErrors, todayISO, updateTableNote } from './form';
 
 const form = document.getElementById('month-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
-const [salary, start, days, sold, payday, adv, advAmount, advDay] =
-  ['salario', 'inicio', 'dias', 'vendidos', 'pagamento', 'adiantamento', 'adv-valor', 'adv-dia'].map(el);
+const [
+  salary,
+  start,
+  days,
+  sold,
+  extras,
+  deps,
+  alimony,
+  otherDed,
+  payday,
+  thirteenth,
+  saturday,
+  adv,
+  advAmount,
+  advDay,
+] = [
+  'salario',
+  'inicio',
+  'dias',
+  'vendidos',
+  'adicionais',
+  'dependentes',
+  'pensao',
+  'outros-descontos',
+  'pagamento',
+  'decimo',
+  'sabado',
+  'adiantamento',
+  'adv-valor',
+  'adv-dia',
+].map(el);
 const touched = new Set<string>();
 let shown = new Set<string>();
 
-const NO_START = { workSaturday: false, carnival: false };
-const MSG_SALARY = 'Informe o salário bruto para calcular.';
-const MSG_AMOUNT = 'Informe um valor válido, como 150,00.';
-const MSG_INT = 'Informe um número inteiro de dias.';
-const MSG_START = 'Informe a data de início das férias.';
-const MSG_PAYDAY = 'Informe um número de 1 a 10.';
-const MSG_ADVDAY = 'Informe um dia de 1 a 28.';
 const EMPTY = 'Preencha os dados para ver o que cai na conta.';
 
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /** First allowed start at least 30 days ahead (art. 135 notice). */
 function defaultStart(): string {
+  const opts = { workSaturday: saturday.checked, carnival: false };
   let d = addDays(todayISO(), 30);
-  while (!isValidStart(d, NO_START)) d = addDays(d, 1);
+  while (!isValidStart(d, opts)) d = addDays(d, 1);
   return d;
-}
-
-function startError(iso: string): string | null {
-  if (isValidStart(iso, NO_START)) return null;
-  for (const n of [1, 2]) {
-    const d = addDays(iso, n);
-    const name = holidaysBH(+d.slice(0, 4), { carnival: false }).get(d);
-    if (name) return `As férias não podem começar 2 dias antes de um feriado (${name}). Escolha outra data.`;
-  }
-  const wd = weekday(iso);
-  if (wd === 0 || wd === 6 || holidaysBH(+iso.slice(0, 4), { carnival: false }).has(iso)) return 'Escolha um dia útil para começar as férias.';
-  return `As férias não podem começar numa ${wd === 4 ? 'quinta' : 'sexta'}: faltam 2 dias para o fim de semana. Escolha de domingo a quarta.`;
 }
 
 function render(events: { date: string; title: string; amount: number; detail: string }[]) {
@@ -52,88 +62,111 @@ function render(events: { date: string; title: string; amount: number; detail: s
     ol.replaceChildren(li);
     return;
   }
-  ol.replaceChildren(...events.map((e) => {
-    const day = +e.date.slice(8, 10), mi = +e.date.slice(5, 7) - 1;
-    const pos = e.title === 'Pagamento das férias';
-    const li = document.createElement('li');
-    const badge = document.createElement('div');
-    badge.className = 'timeline__badge';
-    badge.setAttribute('aria-hidden', 'true');
-    const b = document.createElement('b'); b.textContent = String(day).padStart(2, '0');
-    const m = document.createElement('span'); m.textContent = MONTHS[mi].slice(0, 3).toUpperCase();
-    badge.append(b, m);
-    const body = document.createElement('div');
-    body.className = 'timeline__body';
-    body.setAttribute('aria-hidden', 'true');
-    const t = document.createElement('span'); t.className = 'timeline__title'; t.textContent = e.title;
-    const a = document.createElement('span'); a.className = pos ? 'timeline__amount pos' : 'timeline__amount'; a.textContent = formatBRL(e.amount);
-    const d = document.createElement('span'); d.className = 'timeline__detail'; d.textContent = e.detail;
-    body.append(t, a, d);
-    const vh = document.createElement('span');
-    vh.className = 'vh';
-    vh.textContent = `${day} de ${MONTHS[mi]}: ${e.title}, ${formatBRL(e.amount)}. ${e.detail}`;
-    li.append(badge, body, vh);
-    return li;
-  }));
+  ol.replaceChildren(
+    ...events.map((e) => {
+      const day = +e.date.slice(8, 10),
+        mi = +e.date.slice(5, 7) - 1;
+      const pos = e.title === 'Pagamento das férias';
+      const li = document.createElement('li');
+      const badge = document.createElement('div');
+      badge.className = 'timeline__badge';
+      badge.setAttribute('aria-hidden', 'true');
+      const b = document.createElement('b');
+      b.textContent = String(day).padStart(2, '0');
+      const m = document.createElement('span');
+      m.textContent = MONTHS[mi].slice(0, 3).toUpperCase();
+      badge.append(b, m);
+      const body = document.createElement('div');
+      body.className = 'timeline__body';
+      body.setAttribute('aria-hidden', 'true');
+      const t = document.createElement('span');
+      t.className = 'timeline__title';
+      t.textContent = e.title;
+      const a = document.createElement('span');
+      a.className = pos ? 'timeline__amount pos' : 'timeline__amount';
+      a.textContent = formatBRL(e.amount);
+      const d = document.createElement('span');
+      d.className = 'timeline__detail';
+      d.textContent = e.detail;
+      body.append(t, a, d);
+      const vh = document.createElement('span');
+      vh.className = 'vh';
+      vh.textContent = `${day} de ${MONTHS[mi]}: ${e.title}, ${formatBRL(e.amount)}. ${e.detail}`;
+      li.append(badge, body, vh);
+      return li;
+    }),
+  );
 }
 
 function update() {
   (document.getElementById('adv-fields') as HTMLElement).hidden = !adv.checked;
-  const errors = new Map<string, string>();
-  const base = parseBRL(salary.value);
-  if (base === null || base <= 0) errors.set(salary.id, MSG_SALARY);
-  if (!start.value) errors.set(start.id, MSG_START);
-  else { const e = startError(start.value); if (e) errors.set(start.id, e); }
-  const d = num(days, true, MSG_INT, errors);
-  const s = num(sold, true, MSG_INT, errors);
-  const p = payday.value.trim() === '' ? null : parseBRL(payday.value);
-  if (p === null || !Number.isInteger(p) || p < 1 || p > 10) errors.set(payday.id, MSG_PAYDAY);
-  let advance: { amount: number; day: number } | undefined;
-  if (adv.checked) {
-    const amt = num(advAmount, false, MSG_AMOUNT, errors);
-    const day = advDay.value.trim() === '' ? null : parseBRL(advDay.value);
-    if (day === null || !Number.isInteger(day) || day < 1 || day > 28) errors.set(advDay.id, MSG_ADVDAY);
-    else if (amt !== null) advance = { amount: amt, day };
-  }
-  if (d !== null && s !== null && !errors.has(salary.id)) {
-    const r = calcVacation({ salary: base!, days: d, soldDays: s, averageExtras: extras, dependents, year: Number(todayISO().slice(0, 4)) });
-    if (r.errors.days) errors.set(days.id, r.errors.days);
-    if (r.errors.soldDays) errors.set(sold.id, r.errors.soldDays);
-  }
+  const res = validateVacationMonthForm({
+    salario: salary.value,
+    inicio: start.value,
+    dias: days.value,
+    vendidos: sold.value,
+    adicionais: extras.value,
+    dependentes: deps.value,
+    pensao: alimony.value,
+    'outros-descontos': otherDed.value,
+    pagamento: payday.value,
+    decimo: thirteenth.checked,
+    sabado: saturday.checked,
+    adiantamento: adv.checked,
+    'adv-valor': advAmount.value,
+    'adv-dia': advDay.value,
+  });
 
   const why = document.getElementById('why-card') as HTMLElement;
-  if (errors.size) {
+  if (!res.ok) {
     render([]);
     why.hidden = true;
-  } else {
-    const r = calcVacationMonth({ salary: base!, start: start.value, days: d!, soldDays: s!, dependents, averageExtras: extras, payday: p!, advance });
-    render(r.events);
-    const vac = r.events.find((e) => e.title === 'Pagamento das férias')!;
-    document.getElementById('why-text')!.textContent =
-      `Os dias de férias já foram pagos adiantado, no dia ${dm(vac.date)}. Por isso os salários dos meses seguintes pagam só os dias em que você trabalhou. O dinheiro não sumiu: ele chegou antes.`;
-    why.hidden = false;
-    updateTableNote(r.tableYear, r.fallback, Number(vac.date.slice(0, 4)));
+    shown = syncErrors(res.errors, touched, shown);
+    return;
   }
 
-  shown = syncErrors(errors, touched, shown);
+  const r = calcVacationMonth(res.data);
+  render(r.events);
+  const vac = r.events.find((e) => e.title === 'Pagamento das férias')!;
+  document.getElementById('why-text')!.textContent =
+    `Os dias de férias já foram pagos adiantado, no dia ${dm(vac.date)}. Por isso os salários dos meses seguintes pagam só os dias em que você trabalhou. O dinheiro não sumiu: ele chegou antes.`;
+  why.hidden = false;
+  updateTableNote(r.tableYear, r.fallback, Number(vac.date.slice(0, 4)));
+  shown = syncErrors(new Map(), touched, shown);
 }
 
-// Prefill from the vacation page (?salario=&dias=&vendidos=&dependentes=&adicionais=) when valid.
-const q = new URLSearchParams(location.search);
-const n = (k: string) => (q.has(k) && q.get(k) !== '' ? Number(q.get(k)) : NaN);
-// no visible fields for these: they only feed the vacation pay and IR
-const dependents = Number.isInteger(n('dependentes')) && n('dependentes') >= 0 ? n('dependentes') : 0;
-const extras = n('adicionais') >= 0 ? n('adicionais') : 0;
-if (n('salario') > 0) salary.value = formatBRL(n('salario')).replace(/^R\$\s*/, '');
-if (Number.isInteger(n('dias')) && n('dias') >= 5 && n('dias') <= 30) days.value = String(n('dias'));
-if (Number.isInteger(n('vendidos')) && n('vendidos') >= 0 && n('vendidos') <= 10) sold.value = String(n('vendidos'));
+// Prefill from the vacation page (?salario=&dias=&vendidos=&dependentes=&adicionais=&pensao=&decimo=) when valid.
+const query = parseVacationMonthQuery(location.search);
+const fmtInput = (v: number) => formatBRL(v).replace(/^R\$\s*/, '');
+if (query.salario !== undefined) salary.value = fmtInput(query.salario);
+if (query.dias !== undefined) days.value = String(query.dias);
+if (query.vendidos !== undefined) sold.value = String(query.vendidos);
+if (query.adicionais !== undefined) extras.value = fmtInput(query.adicionais);
+if (query.dependentes !== undefined) deps.value = String(query.dependentes);
+if (query.pensao !== undefined) alimony.value = fmtInput(query.pensao);
+if (query.decimo) thirteenth.checked = true;
 start.value = defaultStart();
 
 form.addEventListener('submit', (e) => e.preventDefault());
 form.addEventListener('input', update);
 form.addEventListener('focusout', (e) => {
   const t = e.target as HTMLInputElement;
-  if (t.matches('input[type=text]') || t === start) { touched.add(t.id); update(); }
+  if (t.matches('input[type=text]') || t === start) {
+    if (t.matches('input[type=text]')) formatField(t);
+    touched.add(t.id);
+    update();
+  }
 });
-start.addEventListener('change', () => { touched.add(start.id); update(); });
+form.addEventListener('keydown', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (e.key === 'Enter' && t.matches('input[type=text]')) {
+    formatField(t);
+    touched.add(t.id);
+    update();
+  }
+});
+start.addEventListener('change', () => {
+  touched.add(start.id);
+  update();
+});
 update();

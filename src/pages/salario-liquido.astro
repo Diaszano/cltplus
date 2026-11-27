@@ -8,35 +8,164 @@ import StickyResult from '../components/StickyResult.astro';
 import TableNote from '../components/TableNote.astro';
 import ToolLinks from '../components/ToolLinks.astro';
 ---
-<Base title="Salário líquido" description="Veja quanto sobra do seu salário depois dos descontos." current="salario-liquido" hasSticky>
+
+<Base
+  title="Salário líquido"
+  description="Veja quanto sobra do seu salário depois dos descontos."
+  current="salario-liquido"
+  hasSticky
+>
   <div>
-    <a class="back-link" href="/"><Icon name="arrowLeft" size={18} />Todas as ferramentas</a>
+    <a class="back-link" href="/">
+      <Icon name="arrowLeft" size={18} />
+      Todas as ferramentas
+    </a>
     <h1 class="page-title">Salário líquido</h1>
     <p class="subtitle">Veja quanto sobra do seu salário depois dos descontos.</p>
   </div>
   <div class="tool-layout">
     <form class="card tool-form" id="net-form" novalidate>
       <h2>Seus dados</h2>
-      <Field id="salario" label="Salário base (registrado na carteira)" prefix="R$" value="4.500,00" />
-      <ItemList
-        id="ganhos" title="Ganhos extras" hint="Comissão, bônus, hora extra… Em reais ou em % do salário."
-        addLabel="Adicionar ganho" suggestions={['Bônus', 'Hora extra', 'Adic. noturno', 'Outro']}
-        initial={[{ name: 'Comissão', mode: 'value', amount: '800,00', hint: 'Entra no cálculo do INSS e do IR.' }]}
+      <Field
+        id="salario"
+        label="Salário base (registrado na carteira)"
+        prefix="R$"
+        value="4.500,00"
       />
       <ItemList
-        id="descontos" title="Descontos" hint="Informe em reais ou em porcentagem do salário bruto."
-        addLabel="Adicionar desconto" suggestions={[{ name: 'Pensão', kind: 'alimony' }, 'Sindicato', 'Empréstimo', 'Outro']}
-        initial={[
-          { name: 'Vale-transporte', mode: 'percent', amount: '6', kind: 'transport', hint: 'O máximo que a empresa pode descontar é 6%.' },
-          { name: 'Vale-alimentação', mode: 'value', amount: '50,00' },
-          { name: 'Plano de saúde', mode: 'value', amount: '0,00' },
+        id="ganhos"
+        title="Ganhos extras"
+        hint="Comissão, bônus, horas extras, adicional noturno ou auxílios."
+        addLabel="Adicionar ganho"
+        defaultHint="Entra no cálculo do INSS e do IR."
+        suggestions={[
+          {
+            name: 'Comissão',
+            kind: 'other',
+            modes: 'value-percent',
+            defaultMode: 'value',
+            hint: 'Entra no cálculo do INSS e do IR.',
+          },
+          {
+            name: 'Bônus',
+            kind: 'bonus',
+            modes: 'value-percent',
+            defaultMode: 'value',
+            hint: 'Bônus salarial incide INSS e IR. Prêmio por desempenho (art. 457 §4º) é isento de INSS, mas incide IR.',
+          },
+          {
+            name: 'Hora extra',
+            kind: 'overtime',
+            modes: 'hours-value',
+            defaultMode: 'hours',
+            hint: 'Base 220h/mês (44h/sem). Entra no INSS e no IR (pode gerar reflexo no DSR).',
+          },
+          {
+            name: 'Adic. noturno',
+            kind: 'night',
+            modes: 'hours-value',
+            defaultMode: 'hours',
+            hint: 'Horas entre 22h e 5h: 20% com hora reduzida (52m30s), base 220h. Entra no INSS e no IR.',
+          },
+          {
+            name: 'Auxílio energia',
+            kind: 'exempt',
+            modes: 'value-only',
+            defaultMode: 'value',
+            hint: 'Reembolso de teletrabalho (CLT art. 75-D). Isento de INSS e IR.',
+          },
+          {
+            name: 'Auxílio internet',
+            kind: 'exempt',
+            modes: 'value-only',
+            defaultMode: 'value',
+            hint: 'Reembolso de teletrabalho (CLT art. 75-D). Isento de INSS e IR.',
+          },
+          {
+            name: 'Outro',
+            kind: 'other',
+            modes: 'value-percent',
+            defaultMode: 'value',
+            hint: 'Entra no cálculo do INSS e do IR.',
+          },
         ]}
+        initial={[]}
       />
-      <Field id="dependentes" label="Dependentes" hint="Filhos ou outras pessoas que você declara no IR." inputmode="numeric" value="0" />
+      <ItemList
+        id="descontos"
+        title="Descontos"
+        hint="Informe em reais ou em porcentagem. INSS e IR já são calculados automaticamente."
+        addLabel="Adicionar desconto"
+        suggestions={[
+          {
+            name: 'Vale-transporte',
+            kind: 'transport',
+            modes: 'value-percent',
+            defaultMode: 'percent',
+            hint: 'Máximo legal de 6% sobre o salário base (Lei 7.418). Não abate do INSS nem do IR.',
+          },
+          {
+            name: 'Vale-alimentação',
+            kind: 'other',
+            modes: 'value-percent',
+            defaultMode: 'value',
+            hint: 'Até 20% do valor do benefício (PAT). Não abate do INSS nem do IR.',
+          },
+          {
+            name: 'Plano de saúde',
+            kind: 'other',
+            modes: 'value-percent',
+            defaultMode: 'value',
+            hint: 'Exige autorização prévia. Não abate do INSS nem do IR na fonte.',
+          },
+          {
+            name: 'Pensão',
+            kind: 'alimony',
+            modes: 'value-percent',
+            defaultMode: 'value',
+            hint: 'Ordem judicial. Abate da base do IR (não abate do INSS).',
+          },
+          {
+            name: 'Faltas',
+            kind: 'absence',
+            modes: 'value-percent',
+            defaultMode: 'value',
+            hint: 'Faltas e atrasos injustificados reduzem a base do INSS e do IR.',
+          },
+          {
+            name: 'Sindicato',
+            kind: 'other',
+            modes: 'value-percent',
+            defaultMode: 'value',
+            hint: 'Contribuição sindical ou assistencial. Não abate do INSS nem do IR.',
+          },
+          {
+            name: 'Empréstimo',
+            kind: 'other',
+            modes: 'value-percent',
+            defaultMode: 'value',
+            hint: 'Consignado (margem legal de até 35%). Não abate do INSS nem do IR.',
+          },
+          { name: 'Outro', kind: 'other', modes: 'value-percent', defaultMode: 'value', hint: '' },
+        ]}
+        initial={[]}
+      />
+      <Field
+        id="dependentes"
+        label="Dependentes"
+        hint="Filhos ou outras pessoas que você declara no IR."
+        inputmode="numeric"
+        value="0"
+        emptyZero
+      />
     </form>
     <div class="tool-side">
-      <ResultCard id="resultado" label="Você recebe" emptyText="Digite seu salário base para ver quanto sobra depois dos descontos." />
-      <TableNote extra="Seu holerite pode ter outros itens (faltas, benefícios). PLR tem cálculo próprio e não entra aqui." />
+      <ResultCard
+        id="resultado"
+        label="Você recebe"
+        emptyText="Digite seu salário base para ver quanto sobra depois dos descontos."
+      />
+      <TableNote extra="Horas extras e adicional noturno usam divisor de 220h/mês (44h/sem) e podem gerar reflexo no DSR. Auxílio energia e internet são tratados como indenizatórios (isentos de INSS e IR). PLR tem cálculo próprio e não entra aqui." />
     </div>
   </div>
   <section class="other-tools" aria-labelledby="other-tools-title">
