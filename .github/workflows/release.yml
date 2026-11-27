@@ -38,3 +38,27 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
         run: npx semantic-release
+
+      - name: Create branch
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          BRANCH=ci/release-$VERSION
+
+          git checkout -b $BRANCH
+          git push origin $BRANCH
+
+      - name: Create PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+
+          gh pr create \
+            --base main \
+            --head ci/release-$VERSION \
+            --title "chore: release $VERSION" \
+            --body "Automatic release"
+
+          gh pr merge release/$VERSION \
+           --auto \
+           --squash
