@@ -81,6 +81,7 @@ button, input, select { font: inherit; color: inherit; }
 .field__error { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--color-negative); }
 .input { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 10px; font-size: 16px; font-weight: 500; }
 .input span { color: var(--color-muted); }
+.input span:empty { display: none; }
 .input input, input.input, select.input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: 0; font: inherit; }
 input.input, select.input { width: 100%; }
 .input:focus-within, input.input:focus-visible { border-color: var(--color-primary); outline: 2px solid var(--color-primary); outline-offset: 0; box-shadow: var(--halo); }
@@ -105,6 +106,8 @@ input.input, select.input { width: 100%; }
 /* item lists */
 .item-list { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--color-border); }
 .item-list__items { display: flex; flex-direction: column; gap: 14px; }
+.item-list__items:empty { display: none; }
+.segmented--sub > * { min-height: 40px; padding: 0 8px; font-size: 13px; }
 .item__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .item__remove { min-height: 32px; padding: 0 4px; border: 0; background: transparent; font-size: 13px; font-weight: 600; color: var(--color-primary); cursor: pointer; }
 .item__row { display: flex; gap: 8px; }

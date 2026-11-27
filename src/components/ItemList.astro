@@ -1,15 +1,25 @@
 ---
 import Icon from './Icon.astro';
 import ItemRow from './ItemRow.astro';
-type Suggestion = string | { name: string; kind?: string };
+type ModeSet = 'value-percent' | 'hours-value' | 'value-only';
+type Suggestion = string | { name: string; kind?: string; modes?: ModeSet; defaultMode?: 'value' | 'percent' | 'hours'; hint?: string };
 interface Props {
-  id: string; title: string; hint: string; addLabel: string; suggestions: Suggestion[];
-  initial: { name: string; mode: 'value' | 'percent'; amount: string; kind?: string; hint?: string }[];
+  id: string;
+  title: string;
+  hint: string;
+  addLabel: string;
+  suggestions: Suggestion[];
+  initial?: { name: string; mode: 'value' | 'percent' | 'hours'; amount: string; kind?: string; hint?: string; modes?: ModeSet }[];
+  defaultHint?: string;
 }
-const { id, title, hint, addLabel, suggestions, initial } = Astro.props;
-const chips = suggestions.map((s) => (typeof s === 'string' ? { name: s, kind: 'other' } : { kind: 'other', ...s }));
+const { id, title, hint, addLabel, suggestions, initial = [], defaultHint = '' } = Astro.props;
+const chips = suggestions.map((s) =>
+  typeof s === 'string'
+    ? { name: s, kind: 'other', modes: 'value-percent' as ModeSet, defaultMode: 'value' as const, hint: '' }
+    : { kind: 'other', modes: 'value-percent' as ModeSet, defaultMode: 'value' as const, hint: '', ...s },
+);
 ---
-<div class="item-list" id={id} data-item-list role="group" aria-labelledby={`${id}-title`} data-next={initial.length}>
+<div class="item-list" id={id} data-item-list role="group" aria-labelledby={`${id}-title`} data-next={initial.length} data-default-hint={defaultHint}>
   <div>
     <h3 class="field__label" id={`${id}-title`}>{title}</h3>
     <p class="field__hint">{hint}</p>
@@ -19,7 +29,18 @@ const chips = suggestions.map((s) => (typeof s === 'string' ? { name: s, kind: '
   </ul>
   <button type="button" class="btn btn--soft" data-add><Icon name="plus" size={18} />{addLabel}</button>
   <div class="chips">
-    {chips.map((c) => <button type="button" class="chip" data-suggest={c.name} data-kind={c.kind} aria-label={`Adicionar ${c.name}`}>{c.name}</button>)}
+    {chips.map((c) => (
+      <button
+        type="button"
+        class="chip"
+        data-suggest={c.name}
+        data-kind={c.kind}
+        data-modes={c.modes}
+        data-default-mode={c.defaultMode}
+        data-hint={c.hint}
+        aria-label={`Adicionar ${c.name}`}
+      >{c.name}</button>
+    ))}
   </div>
   <template data-item-template><ItemRow inputId="__ID__" name="" mode="value" amount="" /></template>
 </div>

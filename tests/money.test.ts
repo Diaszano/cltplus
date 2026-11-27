@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { formatBRL, parseBRL, round2 } from '../src/lib/money';
+import { formatBRL, parseBRL, parseHours, round2 } from '../src/lib/money';
 
 test('round2', () => {
   expect(round2(121.575)).toBe(121.58);
@@ -26,4 +26,16 @@ test('parseBRL', () => {
 
 test('formatBRL uses the real minus sign for negatives', () => {
   expect(formatBRL(-178.19)).toBe('−R$ 178,19');
+});
+
+test('parseHours', () => {
+  expect(parseHours('10')).toBe(10);
+  expect(parseHours('10,5')).toBe(10.5);
+  expect(parseHours('10.25')).toBe(10.25);
+  expect(parseHours('10:30')).toBe(10.5);
+  expect(parseHours('0:15')).toBe(0.25);
+  expect(parseHours('')).toBeNull();
+  expect(parseHours('10:60')).toBeNull();
+  expect(parseHours('-2')).toBeNull();
+  expect(parseHours('abc')).toBeNull();
 });

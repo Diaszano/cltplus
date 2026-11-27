@@ -92,18 +92,56 @@ export function uniqueName(existing: string[], base: string): string {
   return `${base} ${n}`;
 }
 
-export type RawItem = { inputId: string; name: string; mode: 'value' | 'percent'; raw: string; kind: string };
+export type RawItem = {
+  inputId: string;
+  name: string;
+  mode: 'value' | 'percent' | 'hours';
+  raw: string;
+  kind: string;
+  overtimeRate?: 50 | 100;
+  bonusType?: 'salarial' | 'premio';
+};
 
 /** Reads the rows of the ItemList with this id. */
 export function readItems(listId: string): RawItem[] {
   return [...document.querySelectorAll<HTMLElement>(`#${listId} [data-item]`)].map((li) => {
     const input = li.querySelector<HTMLInputElement>('.input input')!;
-    const mode = li.querySelector<HTMLInputElement>('input[type=radio]:checked')?.value === 'percent' ? 'percent' : 'value';
-    return { inputId: input.id, name: li.querySelector('[data-item-name]')!.textContent ?? '', mode, raw: input.value, kind: li.dataset.kind ?? 'other' };
+    const checked = li.querySelector<HTMLInputElement>('[data-mode-group] input[type=radio]:checked')?.value;
+    const mode: RawItem['mode'] =
+      li.dataset.modes === 'value-only'
+        ? 'value'
+        : checked === 'percent' || checked === 'hours'
+          ? checked
+          : 'value';
+    const kind = li.dataset.kind ?? 'other';
+    const otVal = li.querySelector<HTMLInputElement>('[data-overtime-opts] input[type=radio]:checked')?.value;
+    const bonusVal = li.querySelector<HTMLInputElement>('[data-bonus-opts] input[type=radio]:checked')?.value;
+    return {
+      inputId: input.id,
+      name: li.querySelector('[data-item-name]')!.textContent ?? '',
+      mode,
+      raw: input.value,
+      kind,
+      overtimeRate: kind === 'overtime' ? (otVal === '100' ? 100 : 50) : undefined,
+      bonusType: kind === 'bonus' ? (bonusVal === 'premio' ? 'premio' : 'salarial') : undefined,
+    };
   });
 }
 
-/** Wires add / remove / R$-% toggle for every ItemList. Changes fire an `input` event on the list so pages recalculate. */
+function syncRowUI(li: HTMLElement): void {
+  const checked = li.querySelector<HTMLInputElement>('[data-mode-group] input[type=radio]:checked')?.value;
+  const mode = li.dataset.modes === 'value-only' ? 'value' : checked ?? 'value';
+  const kind = li.dataset.kind ?? 'other';
+  li.querySelector('[data-prefix]')!.textContent = mode === 'value' ? 'R$' : mode === 'percent' ? '%' : '';
+  li.querySelector('[data-suffix]')!.textContent = mode === 'hours' ? 'h' : '';
+  li.querySelector<HTMLInputElement>('.input input')!.placeholder = mode === 'hours' ? 'Ex.: 10 ou 10,5' : '';
+  const otOpts = li.querySelector<HTMLElement>('[data-overtime-opts]');
+  if (otOpts) otOpts.hidden = !(kind === 'overtime' && mode === 'hours');
+  const bonusOpts = li.querySelector<HTMLElement>('[data-bonus-opts]');
+  if (bonusOpts) bonusOpts.hidden = kind !== 'bonus';
+}
+
+/** Wires add / remove / mode toggle for every ItemList. Changes fire an `input` event on the list so pages recalculate. */
 export function initItemLists(): void {
   document.querySelectorAll<HTMLElement>('[data-item-list]').forEach((list) => {
     if (list.dataset.ready) return;
@@ -113,26 +151,59 @@ export function initItemLists(): void {
     const addBtn = list.querySelector<HTMLButtonElement>('[data-add]')!;
     const changed = () => list.dispatchEvent(new Event('input', { bubbles: true }));
 
-    const add = (base: string, kind: string) => {
+    const add = (base: string, opts: { kind: string; modes: string; defaultMode: string; hint: string }) => {
       const names = [...items.querySelectorAll('[data-item-name]')].map((el) => el.textContent ?? '');
       const name = uniqueName(names, base);
       const n = Number(list.dataset.next);
       list.dataset.next = String(n + 1);
+      const id = `${list.id}-${n}`;
       const wrap = document.createElement('ul');
-      wrap.innerHTML = tpl.innerHTML.replaceAll('__ID__', `${list.id}-${n}`);
+      wrap.innerHTML = tpl.innerHTML.replaceAll('__ID__', id);
       const li = wrap.firstElementChild as HTMLElement;
-      li.dataset.kind = kind;
+      li.dataset.kind = opts.kind;
+      li.dataset.modes = opts.modes;
       li.querySelector('[data-item-name]')!.textContent = name;
       li.querySelector('[data-remove]')!.setAttribute('aria-label', `Remover ${name}`);
-      li.querySelector('[role=radiogroup]')!.setAttribute('aria-label', `Tipo de valor: ${name}`);
+
+      const modeGroup = li.querySelector<HTMLElement>('[data-mode-group]')!;
+      modeGroup.setAttribute('aria-label', `Tipo de valor: ${name}`);
+      modeGroup.hidden = opts.modes === 'value-only';
+      const optAInput = li.querySelector<HTMLInputElement>('[data-opt-a] input')!;
+      const optALabel = li.querySelector<HTMLElement>('[data-opt-a] [data-opt-label]')!;
+      const optBInput = li.querySelector<HTMLInputElement>('[data-opt-b] input')!;
+      const optBLabel = li.querySelector<HTMLElement>('[data-opt-b] [data-opt-label]')!;
+      if (opts.modes === 'hours-value') {
+        optAInput.value = 'hours'; optALabel.textContent = 'h';
+        optBInput.value = 'value'; optBLabel.textContent = 'R$';
+      } else {
+        optAInput.value = 'value'; optALabel.textContent = 'R$';
+        optBInput.value = 'percent'; optBLabel.textContent = '%';
+      }
+      optAInput.checked = opts.defaultMode === optAInput.value || opts.modes === 'value-only';
+      optBInput.checked = opts.defaultMode === optBInput.value && opts.modes !== 'value-only';
+
+      li.querySelector('[data-overtime-opts]')?.setAttribute('aria-label', `Percentual da hora extra: ${name}`);
+      li.querySelector('[data-bonus-opts]')?.setAttribute('aria-label', `Tipo de bônus: ${name}`);
+
+      const msg = li.querySelector<HTMLElement>(`#${id}-msg`)!;
+      msg.textContent = opts.hint;
+      msg.dataset.hint = opts.hint;
+
+      syncRowUI(li);
       items.append(li);
       li.querySelector<HTMLInputElement>('.input input')!.focus();
       changed();
     };
 
-    addBtn.addEventListener('click', () => add('Outro', 'other'));
+    addBtn.addEventListener('click', () =>
+      add('Outro', { kind: 'other', modes: 'value-percent', defaultMode: 'value', hint: list.dataset.defaultHint ?? '' }));
     list.querySelectorAll<HTMLElement>('[data-suggest]').forEach((chip) =>
-      chip.addEventListener('click', () => add(chip.dataset.suggest!, chip.dataset.kind ?? 'other')));
+      chip.addEventListener('click', () => add(chip.dataset.suggest!, {
+        kind: chip.dataset.kind ?? 'other',
+        modes: chip.dataset.modes ?? 'value-percent',
+        defaultMode: chip.dataset.defaultMode ?? 'value',
+        hint: chip.dataset.hint ?? '',
+      })));
     items.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest('[data-remove]');
       if (!btn) return;
@@ -143,7 +214,7 @@ export function initItemLists(): void {
     items.addEventListener('change', (e) => {
       const radio = e.target as HTMLInputElement;
       if (radio.type !== 'radio') return;
-      radio.closest('[data-item]')!.querySelector('[data-prefix]')!.textContent = radio.value === 'percent' ? '%' : 'R$';
+      syncRowUI(radio.closest('[data-item]')!);
       changed();
     });
   });

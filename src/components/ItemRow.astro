@@ -1,22 +1,41 @@
 ---
 // One row of ItemList. Also rendered inside ItemList's <template> with placeholder values.
-interface Props { inputId: string; name: string; mode: 'value' | 'percent'; amount: string; kind?: string; hint?: string }
-const { inputId, name, mode, amount, kind = 'other', hint = '' } = Astro.props;
+interface Props {
+  inputId: string;
+  name: string;
+  mode: 'value' | 'percent' | 'hours';
+  amount: string;
+  kind?: string;
+  hint?: string;
+  modes?: 'value-percent' | 'hours-value' | 'value-only';
+}
+const { inputId, name, mode, amount, kind = 'other', hint = '', modes = 'value-percent' } = Astro.props;
+const optA = modes === 'hours-value' ? { value: 'hours', label: 'h' } : { value: 'value', label: 'R$' };
+const optB = modes === 'hours-value' ? { value: 'value', label: 'R$' } : { value: 'percent', label: '%' };
 ---
-<li class="field item" data-item data-kind={kind}>
+<li class="field item" data-item data-kind={kind} data-modes={modes}>
   <div class="item__head">
     <label class="field__label" for={inputId} data-item-name>{name}</label>
     <button type="button" class="item__remove" data-remove aria-label={`Remover ${name}`}>Remover</button>
   </div>
   <div class="item__row">
-    <div class="segmented" role="radiogroup" aria-label={`Tipo de valor: ${name}`}>
-      <label><input type="radio" name={`${inputId}-mode`} value="value" checked={mode === 'value'} />R$</label>
-      <label><input type="radio" name={`${inputId}-mode`} value="percent" checked={mode === 'percent'} />%</label>
+    <div class="segmented" role="radiogroup" aria-label={`Tipo de valor: ${name}`} data-mode-group hidden={modes === 'value-only'}>
+      <label data-opt-a><input type="radio" name={`${inputId}-mode`} value={optA.value} checked={mode === optA.value || modes === 'value-only'} /><span data-opt-label>{optA.label}</span></label>
+      <label data-opt-b><input type="radio" name={`${inputId}-mode`} value={optB.value} checked={mode === optB.value && modes !== 'value-only'} /><span data-opt-label>{optB.label}</span></label>
     </div>
     <div class="input">
-      <span aria-hidden="true" data-prefix>{mode === 'percent' ? '%' : 'R$'}</span>
-      <input id={inputId} type="text" inputmode="decimal" autocomplete="off" value={amount} aria-describedby={`${inputId}-msg`} />
+      <span aria-hidden="true" data-prefix>{mode === 'value' ? 'R$' : mode === 'percent' ? '%' : ''}</span>
+      <input id={inputId} type="text" inputmode="decimal" autocomplete="off" value={amount} placeholder={mode === 'hours' ? 'Ex.: 10 ou 10,5' : ''} aria-describedby={`${inputId}-msg`} />
+      <span aria-hidden="true" data-suffix>{mode === 'hours' ? 'h' : ''}</span>
     </div>
+  </div>
+  <div class="segmented segmented--sub" role="radiogroup" aria-label={`Percentual da hora extra: ${name}`} data-overtime-opts hidden={!(kind === 'overtime' && mode === 'hours')}>
+    <label><input type="radio" name={`${inputId}-ot`} value="50" checked />50% (dias úteis)</label>
+    <label><input type="radio" name={`${inputId}-ot`} value="100" />100% (dom./feriado)</label>
+  </div>
+  <div class="segmented segmented--sub" role="radiogroup" aria-label={`Tipo de bônus: ${name}`} data-bonus-opts hidden={kind !== 'bonus'}>
+    <label><input type="radio" name={`${inputId}-bonus`} value="salarial" checked />Salarial (INSS + IR)</label>
+    <label><input type="radio" name={`${inputId}-bonus`} value="premio" />Prêmio (só IR)</label>
   </div>
   <p id={`${inputId}-msg`} class="field__hint" data-hint={hint}>{hint}</p>
 </li>

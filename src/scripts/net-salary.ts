@@ -1,5 +1,5 @@
 import { calcNetSalary, type Item } from '../lib/net-salary';
-import { formatBRL, parseBRL } from '../lib/money';
+import { formatBRL, parseBRL, parseHours } from '../lib/money';
 import { readItems, showResult, signedBRL, syncErrors, todayISO, updateTableNote, type ResultRow } from './form';
 
 const form = document.getElementById('net-form') as HTMLFormElement;
@@ -10,14 +10,25 @@ let shown = new Set<string>();
 
 const MSG_SALARY = 'Informe o salário base para calcular.';
 const MSG_AMOUNT = 'Informe um valor válido, como 150,00.';
+const MSG_HOURS = 'Informe as horas, como 10, 10,5 ou 10:30.';
 const MSG_DEPENDENTS = 'Informe um número inteiro, como 0, 1 ou 2.';
 const MSG_FIX = 'Corrija os campos marcados para ver o resultado.';
 
 function toItems(listId: string, errors: Map<string, string>) {
   return readItems(listId).map((r) => {
-    const amount = r.raw.trim() === '' ? 0 : parseBRL(r.raw);
-    if (amount === null) errors.set(r.inputId, MSG_AMOUNT);
-    return { inputId: r.inputId, item: { name: r.name, mode: r.mode, amount: amount ?? 0, kind: r.kind as Item['kind'] } };
+    const amount = r.raw.trim() === '' ? 0 : (r.mode === 'hours' ? parseHours(r.raw) : parseBRL(r.raw));
+    if (amount === null) errors.set(r.inputId, r.mode === 'hours' ? MSG_HOURS : MSG_AMOUNT);
+    return {
+      inputId: r.inputId,
+      item: {
+        name: r.name,
+        mode: r.mode,
+        amount: amount ?? 0,
+        kind: r.kind as Item['kind'],
+        overtimeRate: r.overtimeRate,
+        bonusType: r.bonusType,
+      },
+    };
   });
 }
 
@@ -41,20 +52,28 @@ function update() {
       dependents: dep!, year,
     });
     Object.entries(r.errors).forEach(([idx, msg]) => errors.set(deductions[Number(idx)].inputId, msg));
-    const rate = ((r.inss / r.gross) * 100).toFixed(1).replace('.', ',');
+    const rate = r.inssBase > 0 ? ((r.inss / r.inssBase) * 100).toFixed(1).replace('.', ',') : '0,0';
     const rule = `regra de ${r.tableYear}`;
-    const irSub = r.gross <= 5000 ? `Isento até R$ 5.000 (${rule})`
-      : r.gross <= 7350 ? (r.irrf === 0 ? `Zerado pela redução da ${rule}` : `Já com a redução da ${rule}`) : undefined;
+    const irSub = r.irrfBase <= 5000 ? `Isento até R$ 5.000 (${rule})`
+      : r.irrfBase <= 7350 ? (r.irrf === 0 ? `Zerado pela redução da ${rule}` : `Já com a redução da ${rule}`) : undefined;
+    const taxableEarnings = r.earnings.filter((e) => !e.exempt);
+    const exemptEarnings = r.earnings.filter((e) => e.exempt);
+    const deductionSub = (kind?: Item['kind']) =>
+      kind === 'alimony' ? 'Abate da base do IR' : kind === 'absence' ? 'Reduz base do INSS e do IR' : undefined;
     const rows: ResultRow[] = [
       { label: 'Salário base', value: formatBRL(base!) },
-      ...r.earnings.map((e) => ({ label: e.name, value: signedBRL(e.value, '+'), tone: 'pos' as const })),
-      { label: 'Total bruto', value: formatBRL(r.gross), strong: true },
-      { label: 'INSS', value: signedBRL(r.inss, '-'), sub: `Alíquota efetiva ${rate}%` },
+      ...taxableEarnings.map((e) => ({ label: e.name, value: signedBRL(e.value, '+'), sub: e.detail, tone: 'pos' as const })),
+      { label: 'Total bruto', value: formatBRL(r.gross), strong: true, sub: r.exemptTotal > 0 ? 'Base tributável (sem auxílios isentos)' : undefined },
+      { label: 'INSS', value: signedBRL(r.inss, '-'), sub: r.inssBase !== r.gross ? `Alíquota efetiva ${rate}% sobre ${formatBRL(r.inssBase)}` : `Alíquota efetiva ${rate}%` },
       { label: 'Imposto de Renda', value: signedBRL(r.irrf, '-'), sub: irSub },
-      ...r.deductions.map((d) => ({ label: d.name, value: signedBRL(d.value, '-'), tone: 'neg' as const })),
+      ...r.deductions.map((d, idx) => ({ label: d.name, value: signedBRL(d.value, '-'), sub: deductionSub(deductions[idx].item.kind), tone: 'neg' as const })),
+      ...exemptEarnings.map((e) => ({ label: e.name, value: signedBRL(e.value, '+'), sub: e.detail, tone: 'pos' as const })),
       { label: 'Salário líquido', value: formatBRL(r.net), strong: true, tone: 'pos' },
     ];
-    showResult('resultado', r.net, `por mês, de ${formatBRL(r.gross)} bruto`, rows);
+    const resultSub = r.exemptTotal > 0
+      ? `por mês (${formatBRL(r.gross)} bruto + ${formatBRL(r.exemptTotal)} em auxílios)`
+      : `por mês, de ${formatBRL(r.gross)} bruto`;
+    showResult('resultado', r.net, resultSub, rows);
     updateTableNote(r.tableYear, r.fallback, year);
   }
 

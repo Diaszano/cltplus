@@ -14,3 +14,11 @@ export function parseBRL(s: string): number | null {
   if (!/^\d+(\.\d{3})*(,\d+)?$/.test(t)) return null;
   return Number(t.replace(/\./g, '').replace(',', '.'));
 }
+
+export function parseHours(s: string): number | null {
+  const t = s.trim();
+  const hm = /^(\d+):([0-5]\d)$/.exec(t);
+  if (hm) return Number(hm[1]) + Number(hm[2]) / 60;
+  if (/^\d+([.,]\d+)?$/.test(t)) return Number(t.replace(',', '.'));
+  return null;
+}
