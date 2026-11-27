@@ -35,14 +35,27 @@ const addYears = (iso: string, n: number) => {
   return `${y}-${md === '02-29' && !leap ? '02-28' : md}`;
 };
 
-// art. 134 §1º: 1-3 parts, each >= 5, largest >= 14, sum = totalDays
-export const isLegalSplit = (totalDays: number, parts: number[]) =>
-  parts.length >= 1 && parts.length <= 3 && parts.every(n => Number.isInteger(n) && n >= 5) &&
-  Math.max(...parts) >= 14 && parts.reduce((s, n) => s + n, 0) === totalDays;
+// art. 134 §1º: 1-3 parts, each >= 5, largest >= 14 when totalDays >= 14; remaining balance 5..13 allows 1-2 parts >= 5
+export const isLegalSplit = (totalDays: number, parts: number[]) => {
+  if (!Number.isInteger(totalDays) || totalDays < 5 || totalDays > 30) return false;
+  if (!parts.length || !parts.every((n) => Number.isInteger(n) && n >= 5)) return false;
+  if (parts.reduce((s, n) => s + n, 0) !== totalDays) return false;
+  if (totalDays >= 14) return parts.length <= 3 && Math.max(...parts) >= 14;
+  return parts.length <= 2;
+};
 
 function splitsOf(total: number): number[][] {
   const out: number[][] = [];
-  if (total >= 14) out.push([total]);
+  if (total < 5) return out;
+  if (total < 14) {
+    out.push([total]);
+    for (let a = Math.ceil(total / 2); a <= total - 5; a++) {
+      const b = total - a;
+      if (b >= 5 && b <= a) out.push([a, b]);
+    }
+    return out;
+  }
+  out.push([total]);
   for (let a = 14; a <= total - 5; a++) {
     const b = total - a;
     if (b <= a) out.push([a, b]);

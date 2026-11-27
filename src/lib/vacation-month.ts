@@ -12,15 +12,33 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export type TimelineEvent = { date: string; title: string; amount: number; detail: string };
 
 export function calcVacationMonth(i: {
-  salary: number; start: string; days: number; soldDays: number; dependents: number; averageExtras?: number; payday: number;
+  salary: number;
+  start: string;
+  days: number;
+  soldDays: number;
+  dependents: number;
+  averageExtras?: number;
+  alimony?: number;
+  advanceThirteenth?: boolean;
+  otherDeductions?: number;
+  payday: number;
   advance?: { amount: number; day: number };
 }): { events: TimelineEvent[]; tableYear: number; fallback: boolean } {
   const events: TimelineEvent[] = [];
 
   let pay = addDays(i.start, -2);
   while (weekday(pay) === 0 || weekday(pay) === 6 || holiday(pay)) pay = addDays(pay, -1);
-  const v = calcVacation({ salary: i.salary, days: i.days, soldDays: i.soldDays, averageExtras: i.averageExtras ?? 0, dependents: i.dependents, year: +pay.slice(0, 4) });
-  events.push({ date: pay, title: 'Pagamento das férias', amount: round2(v.totalNet), detail: `${i.days} dias + 1/3, já com descontos` });
+  const payYear = +pay.slice(0, 4);
+  const v = calcVacation({
+    salary: i.salary,
+    days: i.days,
+    soldDays: i.soldDays,
+    averageExtras: i.averageExtras ?? 0,
+    dependents: i.dependents,
+    alimony: i.alimony ?? 0,
+    advanceThirteenth: i.advanceThirteenth ?? false,
+    year: payYear,
+  });
 
   const end = addDays(i.start, i.days - 1);
   const nthBusinessDay = (y: number, m: number, n: number) => {
@@ -30,30 +48,73 @@ export function calcVacationMonth(i: {
     }
   };
 
-  // iterate months touched by [start, end]
+  // Build competence slices for every calendar month touched by [start, end]
+  const rawSlices: { y: number; m: number; dim: number; vacDays: number; worked: number }[] = [];
   let y = +i.start.slice(0, 4), m = +i.start.slice(5, 7);
   const endKey = +end.slice(0, 4) * 12 + +end.slice(5, 7);
   for (; y * 12 + m <= endKey; m === 12 ? (y++, m = 1) : m++) {
+    const dim = daysInMonth(y, m);
     const first = `${y}-${pad(m)}-01`;
-    const last = `${y}-${pad(m)}-${pad(daysInMonth(y, m))}`;
+    const last = `${y}-${pad(m)}-${pad(dim)}`;
     const from = diffDays(first, i.start) > 0 ? i.start : first;
     const to = diffDays(last, end) < 0 ? end : last;
     const vacDays = diffDays(from, to) + 1;
-    const worked = Math.max(0, 30 - vacDays);
-
-    const advDate = i.advance ? `${y}-${pad(m)}-${pad(i.advance.day)}` : null;
-    const advPaid = advDate !== null && i.advance!.amount > 0 && (diffDays(advDate, i.start) > 0 || diffDays(advDate, end) < 0);
-    if (advPaid) events.push({ date: advDate!, title: `Adiantamento de ${MONTHS[m - 1]}`, amount: round2(i.advance!.amount), detail: 'Parte do salário paga no meio do mês' });
-
-    // shortcut: INSS só sobre o saldo, sem juntar com as férias da competência. Trocar pela regra da competência quando houver validação com um holerite real.
-    // average extras only change the vacation pay; the saldo is salary/30 per day
-    const saldo = (i.salary / 30) * worked;
-    const t = tablesFor(y).tables;
-    const inss = calcInss(saldo, t);
-    const { tax: irrf } = calcIrrf({ taxableIncome: saldo, inss, dependents: i.dependents, alimony: 0 }, t);
-    const net = saldo - inss - irrf - (advPaid ? i.advance!.amount : 0);
-    const [ny, nm] = m === 12 ? [y + 1, 1] : [y, m + 1];
-    events.push({ date: nthBusinessDay(ny, nm, i.payday), title: `Salário de ${MONTHS[m - 1]}`, amount: round2(net), detail: `${worked} dias de salário, menos INSS e IR` });
+    rawSlices.push({ y, m, dim, vacDays, worked: Math.max(0, dim - vacDays) });
   }
+
+  let sumPrevVacGross = 0;
+  const slices = rawSlices.map((s, idx) => {
+    const vacGross = idx === rawSlices.length - 1
+      ? round2(v.gross - sumPrevVacGross)
+      : round2(v.gross * (s.vacDays / i.days));
+    sumPrevVacGross = round2(sumPrevVacGross + vacGross);
+    const t = tablesFor(s.y).tables;
+    const vacInss = calcInss(vacGross, t);
+    return { ...s, vacGross, vacInss, t };
+  });
+
+  // IN RFB 2.110/2022 + IN RFB 1.500/2014 art. 29: INSS por competência, IRRF em separado no pagamento
+  const receiptInss = round2(slices.reduce((s, x) => s + x.vacInss, 0));
+  const payTables = tablesFor(payYear).tables;
+  const receiptIrrf = calcIrrf(
+    { taxableIncome: v.irrfBase, inss: receiptInss, dependents: i.dependents, alimony: v.alimony },
+    payTables,
+  ).tax;
+  const receiptNet = round2(v.gross + v.allowance + v.allowanceThird + v.thirteenthAdvance - receiptInss - receiptIrrf - v.alimony);
+  const receiptDetail = `${i.days} dias + 1/3${i.soldDays > 0 ? ` + ${i.soldDays}d abono` : ''}${v.thirteenthAdvance > 0 ? ' + 1ª parc. 13º' : ''}, já com descontos`;
+  events.push({ date: pay, title: 'Pagamento das férias', amount: receiptNet, detail: receiptDetail });
+
+  for (const s of slices) {
+    const saldo = s.worked > 0 ? round2((i.salary / s.dim) * s.worked) : 0;
+    const compTotalInss = calcInss(round2(s.vacGross + saldo), s.t);
+    const saldoInss = Math.max(0, round2(compTotalInss - s.vacInss));
+    const irrf = saldo > 0
+      ? calcIrrf({ taxableIncome: saldo, inss: saldoInss, dependents: i.dependents, alimony: 0 }, s.t).tax
+      : 0;
+    const netBeforeAdv = round2(saldo - saldoInss - irrf);
+
+    const advDate = i.advance ? `${s.y}-${pad(s.m)}-${pad(Math.min(i.advance.day, s.dim))}` : null;
+    const advOutsideVac = advDate !== null && (diffDays(advDate, i.start) > 0 || diffDays(advDate, end) < 0);
+    const advEffective = (advOutsideVac && i.advance && i.advance.amount > 0 && s.worked > 0)
+      ? Math.min(i.advance.amount, Math.max(0, netBeforeAdv))
+      : 0;
+    if (advEffective > 0) {
+      events.push({
+        date: advDate!,
+        title: `Adiantamento de ${MONTHS[s.m - 1]}`,
+        amount: round2(advEffective),
+        detail: advEffective < i.advance!.amount ? 'Limitado ao saldo de salário do mês' : 'Parte do salário paga no meio do mês',
+      });
+    }
+
+    const other = round2(i.otherDeductions ?? 0);
+    const net = round2(netBeforeAdv - advEffective - other);
+    const [ny, nm] = s.m === 12 ? [s.y + 1, 1] : [s.y, s.m + 1];
+    const detail = s.worked === 0
+      ? (other > 0 ? 'Sem dias trabalhados; descontos fixos ficam negativos no mês' : 'Mês inteiro de férias (já pago adiantado)')
+      : `${s.worked}/${s.dim} dias trabalhados · INSS da competência, IR${advEffective > 0 ? ', vale' : ''}${other > 0 ? ', descontos fixos' : ''}`;
+    events.push({ date: nthBusinessDay(ny, nm, i.payday), title: `Salário de ${MONTHS[s.m - 1]}`, amount: net, detail });
+  }
+
   return { events: events.sort((a, b) => a.date.localeCompare(b.date)), tableYear: v.tableYear, fallback: v.fallback };
 }

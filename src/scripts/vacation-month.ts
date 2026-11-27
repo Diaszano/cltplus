@@ -8,15 +8,15 @@ import { num, syncErrors, todayISO, updateTableNote } from './form';
 
 const form = document.getElementById('month-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
-const [salary, start, days, sold, payday, adv, advAmount, advDay] =
-  ['salario', 'inicio', 'dias', 'vendidos', 'pagamento', 'adiantamento', 'adv-valor', 'adv-dia'].map(el);
+const [salary, start, days, sold, extras, deps, alimony, otherDed, payday, thirteenth, saturday, adv, advAmount, advDay] =
+  ['salario', 'inicio', 'dias', 'vendidos', 'adicionais', 'dependentes', 'pensao', 'outros-descontos', 'pagamento', 'decimo', 'sabado', 'adiantamento', 'adv-valor', 'adv-dia'].map(el);
 const touched = new Set<string>();
 let shown = new Set<string>();
 
-const NO_START = { workSaturday: false, carnival: false };
 const MSG_SALARY = 'Informe o salário bruto para calcular.';
 const MSG_AMOUNT = 'Informe um valor válido, como 150,00.';
 const MSG_INT = 'Informe um número inteiro de dias.';
+const MSG_DEPENDENTS = 'Informe um número inteiro, como 0, 1 ou 2.';
 const MSG_START = 'Informe a data de início das férias.';
 const MSG_PAYDAY = 'Informe um número de 1 a 10.';
 const MSG_ADVDAY = 'Informe um dia de 1 a 28.';
@@ -26,21 +26,28 @@ const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /** First allowed start at least 30 days ahead (art. 135 notice). */
 function defaultStart(): string {
+  const opts = { workSaturday: saturday.checked, carnival: false };
   let d = addDays(todayISO(), 30);
-  while (!isValidStart(d, NO_START)) d = addDays(d, 1);
+  while (!isValidStart(d, opts)) d = addDays(d, 1);
   return d;
 }
 
 function startError(iso: string): string | null {
-  if (isValidStart(iso, NO_START)) return null;
+  const opts = { workSaturday: saturday.checked, carnival: false };
+  if (isValidStart(iso, opts)) return null;
   for (const n of [1, 2]) {
     const d = addDays(iso, n);
     const name = holidaysBH(+d.slice(0, 4), { carnival: false }).get(d);
     if (name) return `As férias não podem começar 2 dias antes de um feriado (${name}). Escolha outra data.`;
   }
   const wd = weekday(iso);
-  if (wd === 0 || wd === 6 || holidaysBH(+iso.slice(0, 4), { carnival: false }).has(iso)) return 'Escolha um dia útil para começar as férias.';
-  return `As férias não podem começar numa ${wd === 4 ? 'quinta' : 'sexta'}: faltam 2 dias para o fim de semana. Escolha de domingo a quarta.`;
+  if (wd === 0 || (wd === 6 && !opts.workSaturday) || holidaysBH(+iso.slice(0, 4), { carnival: false }).has(iso)) {
+    return 'Escolha um dia útil para começar as férias.';
+  }
+  if (opts.workSaturday) {
+    return 'As férias não podem começar numa sexta ou sábado: faltam 2 dias para o domingo (DSR). Escolha de segunda a quinta.';
+  }
+  return `As férias não podem começar numa ${wd === 4 ? 'quinta' : 'sexta'}: faltam 2 dias para o fim de semana. Escolha de segunda a quarta.`;
 }
 
 function render(events: { date: string; title: string; amount: number; detail: string }[]) {
@@ -86,6 +93,10 @@ function update() {
   else { const e = startError(start.value); if (e) errors.set(start.id, e); }
   const d = num(days, true, MSG_INT, errors);
   const s = num(sold, true, MSG_INT, errors);
+  const x = num(extras, false, MSG_AMOUNT, errors);
+  const dep = num(deps, true, MSG_DEPENDENTS, errors);
+  const alim = num(alimony, false, MSG_AMOUNT, errors);
+  const other = num(otherDed, false, MSG_AMOUNT, errors);
   const p = payday.value.trim() === '' ? null : parseBRL(payday.value);
   if (p === null || !Number.isInteger(p) || p < 1 || p > 10) errors.set(payday.id, MSG_PAYDAY);
   let advance: { amount: number; day: number } | undefined;
@@ -96,7 +107,16 @@ function update() {
     else if (amt !== null) advance = { amount: amt, day };
   }
   if (d !== null && s !== null && !errors.has(salary.id)) {
-    const r = calcVacation({ salary: base!, days: d, soldDays: s, averageExtras: extras, dependents, year: Number(todayISO().slice(0, 4)) });
+    const r = calcVacation({
+      salary: base!,
+      days: d,
+      soldDays: s,
+      averageExtras: x ?? 0,
+      dependents: dep ?? 0,
+      alimony: alim ?? 0,
+      advanceThirteenth: thirteenth.checked,
+      year: Number(todayISO().slice(0, 4)),
+    });
     if (r.errors.days) errors.set(days.id, r.errors.days);
     if (r.errors.soldDays) errors.set(sold.id, r.errors.soldDays);
   }
@@ -106,7 +126,19 @@ function update() {
     render([]);
     why.hidden = true;
   } else {
-    const r = calcVacationMonth({ salary: base!, start: start.value, days: d!, soldDays: s!, dependents, averageExtras: extras, payday: p!, advance });
+    const r = calcVacationMonth({
+      salary: base!,
+      start: start.value,
+      days: d!,
+      soldDays: s!,
+      dependents: dep!,
+      averageExtras: x!,
+      alimony: alim!,
+      advanceThirteenth: thirteenth.checked,
+      otherDeductions: other!,
+      payday: p!,
+      advance,
+    });
     render(r.events);
     const vac = r.events.find((e) => e.title === 'Pagamento das férias')!;
     document.getElementById('why-text')!.textContent =
@@ -118,15 +150,17 @@ function update() {
   shown = syncErrors(errors, touched, shown);
 }
 
-// Prefill from the vacation page (?salario=&dias=&vendidos=&dependentes=&adicionais=) when valid.
+// Prefill from the vacation page (?salario=&dias=&vendidos=&dependentes=&adicionais=&pensao=&decimo=) when valid.
 const q = new URLSearchParams(location.search);
 const n = (k: string) => (q.has(k) && q.get(k) !== '' ? Number(q.get(k)) : NaN);
-// no visible fields for these: they only feed the vacation pay and IR
-const dependents = Number.isInteger(n('dependentes')) && n('dependentes') >= 0 ? n('dependentes') : 0;
-const extras = n('adicionais') >= 0 ? n('adicionais') : 0;
-if (n('salario') > 0) salary.value = formatBRL(n('salario')).replace(/^R\$\s*/, '');
+const fmtInput = (v: number) => formatBRL(v).replace(/^R\$\s*/, '');
+if (n('salario') > 0) salary.value = fmtInput(n('salario'));
 if (Number.isInteger(n('dias')) && n('dias') >= 5 && n('dias') <= 30) days.value = String(n('dias'));
 if (Number.isInteger(n('vendidos')) && n('vendidos') >= 0 && n('vendidos') <= 10) sold.value = String(n('vendidos'));
+if (n('adicionais') >= 0) extras.value = fmtInput(n('adicionais'));
+if (Number.isInteger(n('dependentes')) && n('dependentes') >= 0) deps.value = String(n('dependentes'));
+if (n('pensao') > 0) alimony.value = fmtInput(n('pensao'));
+if (q.get('decimo') === '1') thirteenth.checked = true;
 start.value = defaultStart();
 
 form.addEventListener('submit', (e) => e.preventDefault());

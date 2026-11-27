@@ -82,7 +82,9 @@ function renderPlans(year: number, plans: Plan[] | null, message: string, opts: 
   gain.classList.toggle('is-zero', best.gain <= 0);
   $('best-total').textContent = `${best.totalOff} dias de folga`;
   const used = best.periods.reduce((s, x) => s + x.days, 0);
-  $('best-sub').textContent = `usando ${used} dias de férias, em ${plural(best.periods.length, 'período', 'períodos')}`;
+  $('best-sub').textContent = used < 14
+    ? `usando ${used} dias de férias (saldo restante — exige outro período de 14+ dias no mesmo ciclo), em ${plural(best.periods.length, 'período', 'períodos')}`
+    : `usando ${used} dias de férias, em ${plural(best.periods.length, 'período', 'períodos')}`;
   $('best-periods').replaceChildren(...best.periods.map((p) => {
     const li = mk('li', 'period');
     const row = mk('div', 'period__row');
@@ -129,7 +131,9 @@ function update() {
     if (import.meta.env.DEV && ms > 200) console.debug(`bestVacationPlans took ${ms.toFixed(0)} ms`);
     // [] with a legal split means the admission window rules the year out, not a bad split
     if (parts && !plans.length && !isLegalSplit(total!, parts))
-      splitError = `Divisão inválida: até 3 períodos, um com pelo menos 14 dias, os outros com pelo menos 5, somando ${total} dias.`;
+      splitError = total! < 14
+        ? `Divisão inválida: para saldo menor que 14 dias, use até 2 períodos de pelo menos 5 dias, somando ${total} dias.`
+        : `Divisão inválida: até 3 períodos, um com pelo menos 14 dias, os outros com pelo menos 5, somando ${total} dias.`;
   }
   renderPlans(year, splitError ? null : plans, plans ? (splitError ?? MSG_NONE) : EMPTY, opts);
   setFieldError('split', splitError);

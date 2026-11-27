@@ -47,3 +47,18 @@ test('minStart: no period starts before it (art. 135 notice)', () => {
   expect(plans.length).toBeGreaterThan(0);
   plans.forEach(p => p.periods.forEach(x => expect(x.start >= '2027-06-01').toBe(true)));
 });
+
+test('remaining balance < 14 days (5..13) supports 1 or 2 periods >= 5', () => {
+  expect(isLegalSplit(10, [10])).toBe(true);
+  expect(isLegalSplit(10, [5, 5])).toBe(true);
+  expect(isLegalSplit(10, [4, 6])).toBe(false);
+  expect(isLegalSplit(15, [5, 5, 5])).toBe(false);
+
+  const plans = bestVacationPlans({ year: 2027, totalDays: 10, workSaturday: false, carnival: true });
+  expect(plans.length).toBeGreaterThan(0);
+  plans.forEach(p => {
+    expect(p.periods.reduce((s, x) => s + x.days, 0)).toBe(10);
+    expect(p.periods.length).toBeLessThanOrEqual(2);
+    p.periods.forEach(x => expect(x.days).toBeGreaterThanOrEqual(5));
+  });
+});
