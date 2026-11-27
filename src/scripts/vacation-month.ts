@@ -1,10 +1,10 @@
 import { calcVacationMonth } from '../lib/vacation-month';
 import { calcVacation } from '../lib/vacation';
 import { formatBRL, parseBRL } from '../lib/money';
-import { addDays, weekday } from '../lib/calendar/dates';
+import { addDays, MONTHS, weekday } from '../lib/calendar/dates';
 import { holidaysBH } from '../lib/calendar/holidays';
 import { isValidStart } from '../lib/calendar/best-dates';
-import { setFieldError, updateTableNote } from './form';
+import { num, syncErrors, todayISO, updateTableNote } from './form';
 
 const form = document.getElementById('month-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -13,7 +13,6 @@ const [salary, start, days, sold, payday, adv, advAmount, advDay] =
 const touched = new Set<string>();
 let shown = new Set<string>();
 
-const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const NO_START = { workSaturday: false, carnival: false };
 const MSG_SALARY = 'Informe o salário bruto para calcular.';
 const MSG_AMOUNT = 'Informe um valor válido, como 150,00.';
@@ -23,14 +22,12 @@ const MSG_PAYDAY = 'Informe um número de 1 a 10.';
 const MSG_ADVDAY = 'Informe um dia de 1 a 28.';
 const EMPTY = 'Preencha os dados para ver o que cai na conta.';
 
-const isoOf = (d: Date) => d.toISOString().slice(0, 10);
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
+/** First allowed start at least 30 days ahead (art. 135 notice). */
 function defaultStart(): string {
-  const today = isoOf(new Date());
-  if (today < '2027-07-13') return '2027-07-13';
-  let d = addDays(today, 30);
-  while (weekday(d) !== 2) d = addDays(d, 1);
+  let d = addDays(todayISO(), 30);
+  while (!isValidStart(d, NO_START)) d = addDays(d, 1);
   return d;
 }
 
@@ -44,13 +41,6 @@ function startError(iso: string): string | null {
   const wd = weekday(iso);
   if (wd === 0 || wd === 6 || holidaysBH(+iso.slice(0, 4), { carnival: false }).has(iso)) return 'Escolha um dia útil para começar as férias.';
   return `As férias não podem começar numa ${wd === 4 ? 'quinta' : 'sexta'}: faltam 2 dias para o fim de semana. Escolha de domingo a quarta.`;
-}
-
-/** Empty counts as 0; otherwise a finite integer/number >= 0. */
-function num(input: HTMLInputElement, integer: boolean, msg: string, errors: Map<string, string>): number | null {
-  const v = input.value.trim() === '' ? 0 : parseBRL(input.value);
-  if (v === null || v < 0 || (integer && !Number.isInteger(v))) { errors.set(input.id, msg); return null; }
-  return v;
 }
 
 function render(events: { date: string; title: string; amount: number; detail: string }[]) {
@@ -88,7 +78,6 @@ function render(events: { date: string; title: string; amount: number; detail: s
 }
 
 function update() {
-  const year = new Date().getUTCFullYear();
   (document.getElementById('adv-fields') as HTMLElement).hidden = !adv.checked;
   const errors = new Map<string, string>();
   const base = parseBRL(salary.value);
@@ -107,7 +96,7 @@ function update() {
     else if (amt !== null) advance = { amount: amt, day };
   }
   if (d !== null && s !== null && !errors.has(salary.id)) {
-    const r = calcVacation({ salary: base!, days: d, soldDays: s, averageExtras: 0, dependents: 0, year });
+    const r = calcVacation({ salary: base!, days: d, soldDays: s, averageExtras: extras, dependents, year: Number(todayISO().slice(0, 4)) });
     if (r.errors.days) errors.set(days.id, r.errors.days);
     if (r.errors.soldDays) errors.set(sold.id, r.errors.soldDays);
   }
@@ -117,25 +106,24 @@ function update() {
     render([]);
     why.hidden = true;
   } else {
-    const r = calcVacationMonth({ salary: base!, start: start.value, days: d!, soldDays: s!, dependents: 0, payday: p!, advance });
+    const r = calcVacationMonth({ salary: base!, start: start.value, days: d!, soldDays: s!, dependents, averageExtras: extras, payday: p!, advance });
     render(r.events);
     const vac = r.events.find((e) => e.title === 'Pagamento das férias')!;
     document.getElementById('why-text')!.textContent =
       `Os dias de férias já foram pagos adiantado, no dia ${dm(vac.date)}. Por isso os salários dos meses seguintes pagam só os dias em que você trabalhou. O dinheiro não sumiu: ele chegou antes.`;
     why.hidden = false;
-    const t = calcVacation({ salary: base!, days: d!, soldDays: s!, averageExtras: 0, dependents: 0, year });
-    updateTableNote(t.tableYear, t.fallback, year);
+    updateTableNote(r.tableYear, r.fallback, Number(vac.date.slice(0, 4)));
   }
 
-  const next = new Set([...errors.keys()].filter((id) => touched.has(id)));
-  shown.forEach((id) => { if (!next.has(id)) setFieldError(id, null); });
-  next.forEach((id) => setFieldError(id, errors.get(id)!));
-  shown = next;
+  shown = syncErrors(errors, touched, shown);
 }
 
-// Prefill from the vacation page (?salario=&dias=&vendidos=) when valid.
+// Prefill from the vacation page (?salario=&dias=&vendidos=&dependentes=&adicionais=) when valid.
 const q = new URLSearchParams(location.search);
 const n = (k: string) => (q.has(k) && q.get(k) !== '' ? Number(q.get(k)) : NaN);
+// no visible fields for these: they only feed the vacation pay and IR
+const dependents = Number.isInteger(n('dependentes')) && n('dependentes') >= 0 ? n('dependentes') : 0;
+const extras = n('adicionais') >= 0 ? n('adicionais') : 0;
 if (n('salario') > 0) salary.value = formatBRL(n('salario')).replace(/^R\$\s*/, '');
 if (Number.isInteger(n('dias')) && n('dias') >= 5 && n('dias') <= 30) days.value = String(n('dias'));
 if (Number.isInteger(n('vendidos')) && n('vendidos') >= 0 && n('vendidos') <= 10) sold.value = String(n('vendidos'));

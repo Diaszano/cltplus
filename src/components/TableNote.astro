@@ -2,8 +2,9 @@
 // "Valores estimados…" note; the client fills year/fallback via updateTableNote() in scripts/form.ts.
 import Note from './Note.astro';
 import { tablesFor } from '../lib/tables';
+import { todayISO } from '../scripts/form';
 interface Props { extra?: string }
 const { extra } = Astro.props;
-const { tables } = tablesFor(new Date().getUTCFullYear());
+const { tables } = tablesFor(Number(todayISO().slice(0, 4)));
 ---
 <Note variant="warn">Valores estimados. Tabelas vigentes: <span data-table-year>{tables.year}</span>.<span data-table-fallback hidden></span>{extra && ` ${extra}`}</Note>

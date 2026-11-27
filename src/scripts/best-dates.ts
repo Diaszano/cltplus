@@ -1,8 +1,8 @@
 import { bestVacationPlans, isLegalSplit, isRestDay, type Plan } from '../lib/calendar/best-dates';
 import { holidaysBH } from '../lib/calendar/holidays';
-import { addDays, weekday } from '../lib/calendar/dates';
+import { addDays, MONTHS, weekday } from '../lib/calendar/dates';
 import { parseBRL } from '../lib/money';
-import { setFieldError } from './form';
+import { setFieldError, syncErrors, todayISO } from './form';
 
 const form = document.getElementById('best-form') as HTMLFormElement;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -12,9 +12,9 @@ const touched = new Set<string>();
 let shown = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const MSG_DAYS = 'As férias precisam ter de 5 a 30 dias.';
 const MSG_INT = 'Informe um número inteiro de dias.';
+const MSG_MIN = 'Informe pelo menos 5 dias ou deixe vazio.';
 const MSG_NONE = 'Não há datas possíveis com esses dados. Confira a data de admissão.';
 const EMPTY = 'Preencha os dados para ver as melhores datas.';
 
@@ -53,11 +53,15 @@ function renderCalendar(plan: Plan, opts: { workSaturday: boolean; carnival: boo
     const name = `${+d.slice(8, 10)} de ${MONTHS[+d.slice(5, 7) - 1]}`;
     const inOff = d >= p.offStart && d <= p.offEnd;
     const holiday = holidaysBH(+d.slice(0, 4), { carnival: opts.carnival }).get(d);
-    const li = mk('li', '', String(+d.slice(8, 10)));
-    if (d >= p.start && d <= p.end) { li.className = 'is-vac'; li.setAttribute('aria-label', `${name}, férias`); }
-    else if (inOff && holiday) { li.className = 'is-hol'; li.setAttribute('aria-label', `${name}, ${holiday}, folga`); }
-    else if (inOff && isRestDay(d, opts)) { li.className = 'is-wkd'; li.setAttribute('aria-label', `${name}, fim de semana, folga`); }
-    else li.setAttribute('aria-label', name);
+    const num = mk('span', '', String(+d.slice(8, 10)));
+    num.setAttribute('aria-hidden', 'true');
+    let cls = '', label = name;
+    if (d >= p.start && d <= p.end) { cls = 'is-vac'; label = `${name}, férias`; }
+    else if (inOff && holiday) { cls = 'is-hol'; label = `${name}, ${holiday}, folga`; }
+    else if (inOff && isRestDay(d, opts)) { cls = 'is-wkd'; label = `${name}, fim de semana, folga`; }
+    // a .vh span (not aria-label on a plain li) so VoiceOver reads the full label
+    const li = mk('li', cls);
+    li.append(num, mk('span', 'vh', label));
     cells.push(li);
   }
   cal.querySelector('[data-cal-days]')!.replaceChildren(...cells);
@@ -93,7 +97,8 @@ function renderPlans(year: number, plans: Plan[] | null, message: string, opts: 
     const left = mk('div', 'option__main');
     left.append(
       mk('span', 'option__title', `Opção ${k + 2} · ${plural(plan.periods.length, 'período', 'períodos')}`),
-      mk('span', 'option__sub', plan.periods.length === 1 ? 'Mais simples de pedir ao RH' : `${plan.periods.map((p) => p.days).join(' + ')} dias de férias`),
+      mk('span', 'option__sub', plan.periods.length === 1 ? 'Mais simples de pedir ao RH'
+        : `${plan.periods.map((p) => `${dm(p.start)} a ${dm(p.end)}`).join(' · ')} (${plan.periods.map((p) => p.days).join(' + ')} dias de férias)`),
     );
     const right = mk('div', 'option__side');
     right.append(mk('span', 'option__total', `${plan.totalOff} dias`), mk('span', plan.gain > 0 ? 'option__gain' : 'option__gain is-zero', gainText(plan.gain, 'de folga')));
@@ -110,14 +115,16 @@ function update() {
   const errors = new Map<string, string>();
   const total = int(days, MSG_DAYS, errors);
   if (total !== null && (total < 5 || total > 30)) errors.set(days.id, MSG_DAYS);
-  const split = isCustom ? [int(p1, MSG_INT, errors), int(p2, MSG_INT, errors), int(p3, MSG_INT, errors, 0)] : undefined;
+  const split = isCustom ? [int(p1, MSG_INT, errors), int(p2, MSG_INT, errors, 0), int(p3, MSG_INT, errors, 0)] : undefined;
+  [p1, p2].forEach((inp, k) => { if (split?.[k] === 0 && inp.value.trim() !== '') errors.set(inp.id, MSG_MIN); });
 
   let plans: Plan[] | null = null;
   let splitError: string | null = null;
   if (!errors.size) {
     const parts = split?.filter((n) => n !== 0) as number[] | undefined;
     const t0 = performance.now();
-    plans = bestVacationPlans({ year, totalDays: total!, split: parts, workSaturday: opts.workSaturday, carnival: opts.carnival, admissionDate: admission.value || undefined });
+    // art. 135: vacations are announced 30 days ahead, so nothing before today + 30
+    plans = bestVacationPlans({ year, totalDays: total!, split: parts, workSaturday: opts.workSaturday, carnival: opts.carnival, admissionDate: admission.value || undefined, minStart: addDays(todayISO(), 30) });
     const ms = performance.now() - t0;
     if (import.meta.env.DEV && ms > 200) console.debug(`bestVacationPlans took ${ms.toFixed(0)} ms`);
     // [] with a legal split means the admission window rules the year out, not a bad split
@@ -127,10 +134,7 @@ function update() {
   renderPlans(year, splitError ? null : plans, plans ? (splitError ?? MSG_NONE) : EMPTY, opts);
   setFieldError('split', splitError);
 
-  const next = new Set([...errors.keys()].filter((id) => touched.has(id)));
-  shown.forEach((id) => { if (!next.has(id)) setFieldError(id, null); });
-  next.forEach((id) => setFieldError(id, errors.get(id)!));
-  shown = next;
+  shown = syncErrors(errors, touched, shown);
 }
 
 // the split message describes each period input too

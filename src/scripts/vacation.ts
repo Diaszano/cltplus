@@ -1,6 +1,6 @@
 import { calcVacation } from '../lib/vacation';
 import { formatBRL, parseBRL } from '../lib/money';
-import { setFieldError, showResult, signedBRL, updateTableNote, type ResultRow } from './form';
+import { num, showResult, signedBRL, syncErrors, todayISO, updateTableNote, type ResultRow } from './form';
 
 const form = document.getElementById('vac-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -15,15 +15,8 @@ const MSG_INT = 'Informe um número inteiro de dias.';
 const MSG_DEPENDENTS = 'Informe um número inteiro, como 0, 1 ou 2.';
 const MSG_FIX = 'Corrija os campos marcados para ver o resultado.';
 
-/** Empty counts as 0; otherwise a finite number >= 0 (parseBRL already rejects junk). */
-function num(input: HTMLInputElement, integer: boolean, msg: string, errors: Map<string, string>): number | null {
-  const v = input.value.trim() === '' ? 0 : parseBRL(input.value);
-  if (v === null || v < 0 || (integer && !Number.isInteger(v))) { errors.set(input.id, msg); return null; }
-  return v;
-}
-
 function update() {
-  const year = new Date().getUTCFullYear();
+  const year = Number(todayISO().slice(0, 4));
   const errors = new Map<string, string>();
   const base = parseBRL(salary.value);
   if (base === null || base <= 0) errors.set(salary.id, MSG_SALARY);
@@ -36,6 +29,8 @@ function update() {
   if (!errors.has(salary.id)) params.set('salario', String(base));
   if (d !== null) params.set('dias', String(d));
   if (s !== null) params.set('vendidos', String(s));
+  if (dep !== null) params.set('dependentes', String(dep));
+  if (x !== null) params.set('adicionais', String(x));
   link.href = '/salario-mes-ferias' + (errors.size ? '' : `?${params}`);
 
   if (errors.size) {
@@ -65,10 +60,7 @@ function update() {
     }
   }
 
-  const next = new Set([...errors.keys()].filter((id) => touched.has(id)));
-  shown.forEach((id) => { if (!next.has(id)) setFieldError(id, null); });
-  next.forEach((id) => setFieldError(id, errors.get(id)!));
-  shown = next;
+  shown = syncErrors(errors, touched, shown);
 }
 
 form.addEventListener('submit', (e) => e.preventDefault());

@@ -1,6 +1,6 @@
 import { calcNetSalary, type Item } from '../lib/net-salary';
 import { formatBRL, parseBRL } from '../lib/money';
-import { readItems, setFieldError, showResult, signedBRL, updateTableNote, type ResultRow } from './form';
+import { readItems, showResult, signedBRL, syncErrors, todayISO, updateTableNote, type ResultRow } from './form';
 
 const form = document.getElementById('net-form') as HTMLFormElement;
 const salaryInput = document.getElementById('salario') as HTMLInputElement;
@@ -22,7 +22,7 @@ function toItems(listId: string, errors: Map<string, string>) {
 }
 
 function update() {
-  const year = new Date().getUTCFullYear();
+  const year = Number(todayISO().slice(0, 4));
   const errors = new Map<string, string>();
   const base = parseBRL(salaryInput.value);
   if (base === null || base <= 0) errors.set(salaryInput.id, MSG_SALARY);
@@ -42,7 +42,9 @@ function update() {
     });
     Object.entries(r.errors).forEach(([idx, msg]) => errors.set(deductions[Number(idx)].inputId, msg));
     const rate = ((r.inss / r.gross) * 100).toFixed(1).replace('.', ',');
-    const irSub = r.irrf === 0 ? 'Isento até R$ 5.000 (regra de 2026)' : r.gross <= 7350 ? 'Já com a redução da regra de 2026' : undefined;
+    const rule = `regra de ${r.tableYear}`;
+    const irSub = r.gross <= 5000 ? `Isento até R$ 5.000 (${rule})`
+      : r.gross <= 7350 ? (r.irrf === 0 ? `Zerado pela redução da ${rule}` : `Já com a redução da ${rule}`) : undefined;
     const rows: ResultRow[] = [
       { label: 'Salário base', value: formatBRL(base!) },
       ...r.earnings.map((e) => ({ label: e.name, value: signedBRL(e.value, '+'), tone: 'pos' as const })),
@@ -56,11 +58,7 @@ function update() {
     updateTableNote(r.tableYear, r.fallback, year);
   }
 
-  // Errors appear only after the field was left once (blur), then follow the input live.
-  const next = new Set([...errors.keys()].filter((id) => touched.has(id)));
-  shown.forEach((id) => { if (!next.has(id)) setFieldError(id, null); });
-  next.forEach((id) => setFieldError(id, errors.get(id)!));
-  shown = next;
+  shown = syncErrors(errors, touched, shown);
 }
 
 form.addEventListener('submit', (e) => e.preventDefault());

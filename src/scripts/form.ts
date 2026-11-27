@@ -1,4 +1,24 @@
-import { formatBRL } from '../lib/money';
+import { formatBRL, parseBRL } from '../lib/money';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** The visitor's LOCAL date as YYYY-MM-DD (toISOString would give the UTC day). */
+export const todayISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** Empty counts as 0; otherwise a number >= 0 (whole when `integer`), else sets `msg` on the field and returns null. */
+export function num(input: HTMLInputElement, integer: boolean, msg: string, errors: Map<string, string>): number | null {
+  const v = input.value.trim() === '' ? 0 : parseBRL(input.value);
+  if (v === null || v < 0 || (integer && !Number.isInteger(v))) { errors.set(input.id, msg); return null; }
+  return v;
+}
+
+/** Errors appear only after the field was left once (blur), then follow the input live. Returns the new shown set. */
+export function syncErrors(errors: Map<string, string>, touched: Set<string>, shown: Set<string>): Set<string> {
+  const next = new Set([...errors.keys()].filter((id) => touched.has(id)));
+  shown.forEach((id) => { if (!next.has(id)) setFieldError(id, null); });
+  next.forEach((id) => setFieldError(id, errors.get(id)!));
+  return next;
+}
 
 // Lucide circle-alert, same paths as Icon.astro
 const ALERT_ICON = '<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
