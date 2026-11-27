@@ -11,18 +11,20 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      LEFTHOOK: 0
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
+          ref: main
           fetch-depth: 0
-          persist-credentials: false
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Setup Mise
@@ -32,34 +34,63 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Run safety gate (tests & build)
-        run: bun test && bun run build
+        run: bun run test && bun run build
 
       - name: Semantic Release
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          LEFTHOOK: 0
         run: npx semantic-release
 
-      - name: Create branch
+      - name: Check for release changes
+        id: release_check
         run: |
-          VERSION=$(node -p "require('./package.json').version")
-          BRANCH=ci/release-$VERSION
+          if [ -n "$(git status --porcelain -- CHANGELOG.md package.json)" ]; then
+            VERSION=$(node -p "require('./package.json').version")
+            SAFE_VERSION=$(echo "$VERSION" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
+            BRANCH="ci/release-${SAFE_VERSION}"
+            {
+              echo "released=true"
+              echo "version=${VERSION}"
+              echo "branch=${BRANCH}"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
 
-          git checkout -b $BRANCH
-          git push origin $BRANCH
+      - name: Create release branch
+        if: steps.release_check.outputs.released == 'true'
+        run: |
+          VERSION="${{ steps.release_check.outputs.version }}"
+          BRANCH="${{ steps.release_check.outputs.branch }}"
 
-      - name: Create PR
+          bunx prettier --write package.json
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$BRANCH"
+          for file in CHANGELOG.md package.json; do
+            if [ -f "$file" ]; then
+              git add -- "$file"
+            fi
+          done
+          git commit -m "chore(release): ${VERSION}"
+          git push --force-with-lease origin "$BRANCH"
+
+      - name: Create and merge release PR
+        if: steps.release_check.outputs.released == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          VERSION=$(node -p "require('./package.json').version")
+          VERSION="${{ steps.release_check.outputs.version }}"
+          BRANCH="${{ steps.release_check.outputs.branch }}"
 
-          gh pr create \
-            --base main \
-            --head ci/release-$VERSION \
-            --title "chore: release $VERSION" \
-            --body "Automatic release"
+          if ! gh pr view "$BRANCH" >/dev/null 2>&1; then
+            gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore(release): ${VERSION}" \
+              --body "Automated release PR updating \`package.json\` and \`CHANGELOG.md\` for v${VERSION}."
+          fi
 
-          gh pr merge release/$VERSION \
-           --auto \
-           --squash
+          gh pr merge "$BRANCH" --auto --squash || gh pr merge "$BRANCH" --squash
