@@ -4,7 +4,7 @@ import { formatBRL, parseBRL } from '../lib/money';
 import { addDays, MONTHS, weekday } from '../lib/calendar/dates';
 import { holidaysBH } from '../lib/calendar/holidays';
 import { isValidStart } from '../lib/calendar/best-dates';
-import { num, syncErrors, todayISO, updateTableNote } from './form';
+import { formatField, num, syncErrors, todayISO, updateTableNote } from './form';
 
 const form = document.getElementById('month-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -167,7 +167,15 @@ form.addEventListener('submit', (e) => e.preventDefault());
 form.addEventListener('input', update);
 form.addEventListener('focusout', (e) => {
   const t = e.target as HTMLInputElement;
-  if (t.matches('input[type=text]') || t === start) { touched.add(t.id); update(); }
+  if (t.matches('input[type=text]') || t === start) {
+    if (t.matches('input[type=text]')) formatField(t);
+    touched.add(t.id);
+    update();
+  }
+});
+form.addEventListener('keydown', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (e.key === 'Enter' && t.matches('input[type=text]')) { formatField(t); touched.add(t.id); update(); }
 });
 start.addEventListener('change', () => { touched.add(start.id); update(); });
 update();

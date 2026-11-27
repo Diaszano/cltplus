@@ -25,7 +25,7 @@ const optB = modes === 'hours-value' ? { value: 'value', label: 'R$' } : { value
     </div>
     <div class="input">
       <span aria-hidden="true" data-prefix>{mode === 'value' ? 'R$' : mode === 'percent' ? '%' : ''}</span>
-      <input id={inputId} type="text" inputmode="decimal" autocomplete="off" value={amount} placeholder={mode === 'hours' ? 'Ex.: 10 ou 10,5' : ''} aria-describedby={`${inputId}-msg`} />
+      <input id={inputId} type="text" inputmode="decimal" autocomplete="off" value={amount} data-format={mode === 'hours' ? 'hours' : mode === 'percent' ? 'percent' : 'money'} placeholder={mode === 'hours' ? 'Ex.: 10 ou 10,5' : ''} aria-describedby={`${inputId}-msg`} />
       <span aria-hidden="true" data-suffix>{mode === 'hours' ? 'h' : ''}</span>
     </div>
   </div>

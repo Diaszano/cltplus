@@ -48,7 +48,7 @@ import ToolLinks from '../components/ToolLinks.astro';
         ]}
         initial={[]}
       />
-      <Field id="dependentes" label="Dependentes" hint="Filhos ou outras pessoas que você declara no IR." inputmode="numeric" value="0" />
+      <Field id="dependentes" label="Dependentes" hint="Filhos ou outras pessoas que você declara no IR." inputmode="numeric" value="0" emptyZero />
     </form>
     <div class="tool-side">
       <ResultCard id="resultado" label="Você recebe" emptyText="Digite seu salário base para ver quanto sobra depois dos descontos." />

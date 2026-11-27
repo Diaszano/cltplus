@@ -2,7 +2,7 @@ import { bestVacationPlans, isLegalSplit, isRestDay, type Plan } from '../lib/ca
 import { holidaysBH } from '../lib/calendar/holidays';
 import { addDays, MONTHS, weekday } from '../lib/calendar/dates';
 import { parseBRL } from '../lib/money';
-import { setFieldError, syncErrors, todayISO } from './form';
+import { formatField, setFieldError, syncErrors, todayISO } from './form';
 
 const form = document.getElementById('best-form') as HTMLFormElement;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -15,6 +15,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const MSG_DAYS = 'As férias precisam ter de 5 a 30 dias.';
 const MSG_INT = 'Informe um número inteiro de dias.';
 const MSG_MIN = 'Informe pelo menos 5 dias ou deixe vazio.';
+const MSG_ADMISSION = 'Informe uma data de admissão válida.';
 const MSG_NONE = 'Não há datas possíveis com esses dados. Confira a data de admissão.';
 const EMPTY = 'Preencha os dados para ver as melhores datas.';
 
@@ -119,6 +120,12 @@ function update() {
   if (total !== null && (total < 5 || total > 30)) errors.set(days.id, MSG_DAYS);
   const split = isCustom ? [int(p1, MSG_INT, errors), int(p2, MSG_INT, errors, 0), int(p3, MSG_INT, errors, 0)] : undefined;
   [p1, p2].forEach((inp, k) => { if (split?.[k] === 0 && inp.value.trim() !== '') errors.set(inp.id, MSG_MIN); });
+  if (admission.value) {
+    const admYear = Number(admission.value.slice(0, 4));
+    if (!Number.isInteger(admYear) || admYear < 1950 || admYear > thisYear + 1) {
+      errors.set(admission.id, MSG_ADMISSION);
+    }
+  }
 
   let plans: Plan[] | null = null;
   let splitError: string | null = null;
@@ -153,6 +160,16 @@ form.addEventListener('input', (e) => {
 });
 form.addEventListener('focusout', (e) => {
   const t = e.target as HTMLInputElement;
-  if (t.matches('input[type=text]')) { touched.add(t.id); clearTimeout(timer); update(); }
+  if (t.matches('input[type=text]') || t === admission) {
+    if (t.matches('input[type=text]')) formatField(t);
+    touched.add(t.id);
+    clearTimeout(timer);
+    update();
+  }
 });
+form.addEventListener('keydown', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (e.key === 'Enter' && t.matches('input[type=text]')) { formatField(t); touched.add(t.id); clearTimeout(timer); update(); }
+});
+admission.addEventListener('change', () => { touched.add(admission.id); clearTimeout(timer); update(); });
 update();

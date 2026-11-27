@@ -1,6 +1,6 @@
 import { calcNetSalary, type Item } from '../lib/net-salary';
 import { formatBRL, parseBRL, parseHours } from '../lib/money';
-import { readItems, showResult, signedBRL, syncErrors, todayISO, updateTableNote, type ResultRow } from './form';
+import { formatField, readItems, showResult, signedBRL, syncErrors, todayISO, updateTableNote, type ResultRow } from './form';
 
 const form = document.getElementById('net-form') as HTMLFormElement;
 const salaryInput = document.getElementById('salario') as HTMLInputElement;
@@ -11,6 +11,8 @@ let shown = new Set<string>();
 const MSG_SALARY = 'Informe o salário base para calcular.';
 const MSG_AMOUNT = 'Informe um valor válido, como 150,00.';
 const MSG_HOURS = 'Informe as horas, como 10, 10,5 ou 10:30.';
+const MSG_HOURS_MAX = 'Informe até 744 horas no mês.';
+const MSG_PERCENT_MAX = 'Informe uma porcentagem de 0 a 100%.';
 const MSG_DEPENDENTS = 'Informe um número inteiro, como 0, 1 ou 2.';
 const MSG_FIX = 'Corrija os campos marcados para ver o resultado.';
 
@@ -18,6 +20,10 @@ function toItems(listId: string, errors: Map<string, string>) {
   return readItems(listId).map((r) => {
     const amount = r.raw.trim() === '' ? 0 : (r.mode === 'hours' ? parseHours(r.raw) : parseBRL(r.raw));
     if (amount === null) errors.set(r.inputId, r.mode === 'hours' ? MSG_HOURS : MSG_AMOUNT);
+    else if (r.mode === 'hours' && amount > 744) errors.set(r.inputId, MSG_HOURS_MAX);
+    else if (listId === 'descontos' && r.mode === 'percent' && r.kind !== 'transport' && amount > 100) {
+      errors.set(r.inputId, MSG_PERCENT_MAX);
+    }
     return {
       inputId: r.inputId,
       item: {
@@ -84,6 +90,10 @@ form.addEventListener('submit', (e) => e.preventDefault());
 form.addEventListener('input', update);
 form.addEventListener('focusout', (e) => {
   const t = e.target as HTMLInputElement;
-  if (t.matches('input[type=text]')) { touched.add(t.id); update(); }
+  if (t.matches('input[type=text]')) { formatField(t); touched.add(t.id); update(); }
+});
+form.addEventListener('keydown', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (e.key === 'Enter' && t.matches('input[type=text]')) { formatField(t); touched.add(t.id); update(); }
 });
 update();

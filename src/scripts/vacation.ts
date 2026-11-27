@@ -1,6 +1,6 @@
 import { calcVacation } from '../lib/vacation';
 import { formatBRL, parseBRL } from '../lib/money';
-import { num, showResult, signedBRL, syncErrors, todayISO, updateTableNote, type ResultRow } from './form';
+import { formatField, num, showResult, signedBRL, syncErrors, todayISO, updateTableNote, type ResultRow } from './form';
 
 const form = document.getElementById('vac-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -91,6 +91,10 @@ form.addEventListener('submit', (e) => e.preventDefault());
 form.addEventListener('input', update);
 form.addEventListener('focusout', (e) => {
   const t = e.target as HTMLInputElement;
-  if (t.matches('input[type=text]')) { touched.add(t.id); update(); }
+  if (t.matches('input[type=text]')) { formatField(t); touched.add(t.id); update(); }
+});
+form.addEventListener('keydown', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (e.key === 'Enter' && t.matches('input[type=text]')) { formatField(t); touched.add(t.id); update(); }
 });
 update();

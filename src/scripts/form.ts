@@ -1,4 +1,11 @@
-import { formatBRL, parseBRL } from '../lib/money';
+import { formatBRL, formatInputValue, parseBRL, type InputFormat } from '../lib/money';
+
+export function formatField(input: HTMLInputElement): void {
+  const format = input.dataset.format as InputFormat | undefined;
+  if (!format) return;
+  const emptyMode = input.dataset.emptyZero === 'true' ? 'zero' : 'keep';
+  input.value = formatInputValue(input.value, format, emptyMode);
+}
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -134,7 +141,9 @@ function syncRowUI(li: HTMLElement): void {
   const kind = li.dataset.kind ?? 'other';
   li.querySelector('[data-prefix]')!.textContent = mode === 'value' ? 'R$' : mode === 'percent' ? '%' : '';
   li.querySelector('[data-suffix]')!.textContent = mode === 'hours' ? 'h' : '';
-  li.querySelector<HTMLInputElement>('.input input')!.placeholder = mode === 'hours' ? 'Ex.: 10 ou 10,5' : '';
+  const input = li.querySelector<HTMLInputElement>('.input input')!;
+  input.dataset.format = mode === 'hours' ? 'hours' : mode === 'percent' ? 'percent' : 'money';
+  input.placeholder = mode === 'hours' ? 'Ex.: 10 ou 10,5' : '';
   const otOpts = li.querySelector<HTMLElement>('[data-overtime-opts]');
   if (otOpts) otOpts.hidden = !(kind === 'overtime' && mode === 'hours');
   const bonusOpts = li.querySelector<HTMLElement>('[data-bonus-opts]');
@@ -214,7 +223,10 @@ export function initItemLists(): void {
     items.addEventListener('change', (e) => {
       const radio = e.target as HTMLInputElement;
       if (radio.type !== 'radio') return;
-      syncRowUI(radio.closest('[data-item]')!);
+      const li = radio.closest('[data-item]')! as HTMLElement;
+      syncRowUI(li);
+      const inp = li.querySelector<HTMLInputElement>('.input input');
+      if (inp && inp.value.trim() !== '') formatField(inp);
       changed();
     });
   });
