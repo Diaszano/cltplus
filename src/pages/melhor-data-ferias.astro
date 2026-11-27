@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Field from '../components/Field.astro';
+import Note from '../components/Note.astro';
+import MiniCalendar from '../components/MiniCalendar.astro';
+import ToolLinks from '../components/ToolLinks.astro';
+---
+<Base title="Melhor data para férias" description="Junte feriados de BH e fins de semana para descansar mais com os mesmos dias de férias." current="melhor-data-ferias">
+  <div>
+    <a class="back-link" href="/"><Icon name="arrowLeft" size={18} />Todas as ferramentas</a>
+    <h1 class="page-title">Melhor data para férias</h1>
+    <p class="subtitle">Junte feriados de BH e fins de semana para descansar mais com os mesmos dias de férias.</p>
+  </div>
+  <div class="tool-layout">
+    <form class="card tool-form" id="best-form" novalidate>
+      <h2>Seus dados</h2>
+      <div class="field-row">
+        <div class="field">
+          <span class="field__label" id="ano-label">Ano</span>
+          <!-- years are filled by the script from the visitor's local date -->
+          <div class="segmented" role="radiogroup" aria-labelledby="ano-label">
+            <label><input type="radio" name="ano" id="ano-0" /><span></span></label>
+            <label><input type="radio" name="ano" id="ano-1" /><span></span></label>
+          </div>
+        </div>
+        <Field id="dias" label="Dias de férias" inputmode="numeric" value="30" />
+      </div>
+      <div class="field">
+        <span class="field__label" id="divisao-label">Divisão</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="divisao-label">
+          <label><input type="radio" name="divisao" value="auto" checked />O site sugere</label>
+          <label><input type="radio" name="divisao" value="custom" id="divisao-custom" />Eu escolho</label>
+        </div>
+      </div>
+      <div class="field split" id="split" role="group" aria-labelledby="divisao-label" hidden>
+        <div class="split__fields">
+          <Field id="p1" label="1º período" inputmode="numeric" value="15" />
+          <Field id="p2" label="2º período" inputmode="numeric" value="10" />
+          <Field id="p3" label="3º período" inputmode="numeric" value="5" />
+        </div>
+        <p id="split-msg" class="field__hint" data-hint=""></p>
+      </div>
+      <label class="switch-row">
+        <span class="switch-row__text">Minha empresa folga no Carnaval<small>Carnaval não é feriado por lei</small></span>
+        <input type="checkbox" id="carnaval" checked />
+        <span class="switch-row__track"></span>
+      </label>
+      <label class="switch-row">
+        <span class="switch-row__text">Trabalho aos sábados</span>
+        <input type="checkbox" id="sabado" />
+        <span class="switch-row__track"></span>
+      </label>
+      <Field id="admissao" label="Data de admissão (opcional)" type="date" hint="Com ela, só sugerimos datas que a empresa pode liberar." />
+    </form>
+    <div class="tool-side">
+      <h2 class="results-title" id="results-title" aria-live="polite"></h2>
+      <section class="card best-card" id="best-card" aria-labelledby="best-badge">
+        <p class="best-card__empty" id="best-empty" hidden></p>
+        <div class="best-card__body" id="best-body">
+        <div class="best-card__top">
+          <span class="badge" id="best-badge">Melhor opção</span>
+          <span class="gain-pill" id="best-gain"></span>
+        </div>
+        <p class="best-card__total" id="best-total"></p>
+        <p class="best-card__sub" id="best-sub"></p>
+        <ul class="periods" id="best-periods"></ul>
+        <MiniCalendar id="best-cal" />
+        </div>
+      </section>
+      <ul class="options" id="options"></ul>
+      <Note variant="warn">As férias não podem começar nos 2 dias antes de um feriado ou do fim de semana. Por isso o site só sugere datas permitidas. Sem a data de admissão, confirme com o RH se o período está liberado.</Note>
+    </div>
+  </div>
+  <section class="other-tools" aria-labelledby="other-tools-title">
+    <h2 id="other-tools-title">Outras ferramentas</h2>
+    <ToolLinks variant="list" exclude="melhor-data-ferias" />
+  </section>
+</Base>
+<script>
+  import '../scripts/best-dates';
+</script>

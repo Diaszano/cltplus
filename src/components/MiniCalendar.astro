@@ -1,0 +1,17 @@
+---
+// Shell of the mini calendar; scripts/best-dates.ts fills the title and the day cells.
+interface Props { id: string }
+const { id } = Astro.props;
+---
+<div class="mini-cal" id={id}>
+  <h3 class="mini-cal__title" data-cal-title></h3>
+  <div class="mini-cal__grid mini-cal__weekdays" aria-hidden="true">
+    {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d) => <span>{d}</span>)}
+  </div>
+  <ul class="mini-cal__grid" data-cal-days></ul>
+  <ul class="mini-cal__legend">
+    <li><span class="mini-cal__swatch is-vac"></span>Férias</li>
+    <li><span class="mini-cal__swatch is-hol"></span>Feriado</li>
+    <li><span class="mini-cal__swatch is-wkd"></span>Fim de semana colado</li>
+  </ul>
+</div>
