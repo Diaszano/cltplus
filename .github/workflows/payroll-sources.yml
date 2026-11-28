@@ -1,0 +1,91 @@
+name: Consultar fontes oficiais da folha
+
+on:
+  schedule:
+    - cron: '23 12 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payroll-sources
+  cancel-in-progress: false
+
+jobs:
+  payroll-tables:
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: ci/update-payroll-tables
+      TABLES: src/lib/tables/generated.json
+      LEFTHOOK: '0'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PAYROLL_UPDATES_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: jdx/mise-action@v5
+      - run: bun install --frozen-lockfile
+
+      - name: Consultar INSS e Receita Federal
+        run: bun scripts/check-payroll-sources.ts --write
+
+      - name: Validar a proposta
+        run: |
+          bun run test
+          bun run typecheck
+          bun run build
+
+      - name: Abrir ou atualizar o pull request
+        env:
+          GH_TOKEN: ${{ secrets.PAYROLL_UPDATES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          number=$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if git diff --quiet -- "$TABLES"; then
+            if [ -n "$number" ]; then
+              gh pr close "$number" --comment 'As fontes conferem novamente com as tabelas publicadas.'
+            fi
+            exit 0
+          fi
+
+          remote_ref="refs/heads/$BRANCH"
+          git ls-remote --heads origin "$remote_ref" > "$RUNNER_TEMP/payroll-branch"
+          remote_sha=$(cut -f 1 "$RUNNER_TEMP/payroll-branch")
+          if [ -n "$remote_sha" ]; then
+            git fetch --no-tags origin "$remote_ref"
+          fi
+
+          if [ -n "$remote_sha" ] && git diff --quiet "$remote_sha" -- "$TABLES"; then
+            if [ -n "$number" ]; then exit 0; fi
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -- "$TABLES"
+            git commit -m 'chore: update official payroll tables'
+            git push "--force-with-lease=$remote_ref:$remote_sha" origin "HEAD:$remote_ref"
+          fi
+
+          if [ -z "$number" ]; then
+            {
+              echo 'Atualização de faixas, deduções ou vigências publicada pelas fontes oficiais.'
+              echo
+              echo '- [Tabela de contribuição do INSS](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal)'
+              echo '- Os links anuais da Receita Federal constam nas entradas de IRRF da alteração.'
+              echo
+              echo 'A suíte de testes, a checagem TypeScript e o build passaram neste workflow.'
+            } > "$RUNNER_TEMP/payroll-pr.md"
+            gh pr create --base main --head "$BRANCH" --title 'chore: atualizar tabelas oficiais da folha' --body-file "$RUNNER_TEMP/payroll-pr.md"
+          fi
+
+  clt-articles:
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Conferir os artigos da CLT citados pelo guia
+        run: bun scripts/check-payroll-sources.ts --article
