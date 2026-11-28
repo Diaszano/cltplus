@@ -1,5 +1,8 @@
+import { initTaxPeriod, missingTaxRules, readTaxPeriod, showTaxSources } from './tax-period';
+import { payrollGuideHref, type PayrollGuideId } from '../lib/payroll-guide';
+import { initPayslipComparison } from './payslip';
 import { calcNetSalary, MONTHLY_HOURS, type Item } from '../lib/net-salary';
-import { formatBRL } from '../lib/money';
+import { formatBRL, round2 } from '../lib/money';
 import { validateNetSalaryForm } from '../lib/validation';
 import {
   formatField,
@@ -8,7 +11,6 @@ import {
   showResult,
   signedBRL,
   syncErrors,
-  todayISO,
   updateTableNote,
   type RawItem,
   type ResultRow,
@@ -35,6 +37,8 @@ try {
     if (parsed.descontos) restoreItemList('descontos', parsed.descontos);
   }
 } catch {}
+const comparison = initPayslipComparison();
+initTaxPeriod(form);
 const scheduleCtrl = initScheduleField(() => update());
 initFormPersistence(form, 'cltplus:form:salario-liquido:v1');
 
@@ -45,7 +49,10 @@ function update() {
       JSON.stringify({ ganhos: readItems('ganhos'), descontos: readItems('descontos') }),
     );
   } catch {}
-  const year = Number(todayISO().slice(0, 4));
+  const period = readTaxPeriod(form);
+  const year = Number(period.paidOn.slice(0, 4));
+  showTaxSources(period.competence, period.paidOn);
+  comparison.hide();
   const res = validateNetSalaryForm({
     salario: salaryInput.value,
     dependentes: depInput.value,
@@ -69,6 +76,7 @@ function update() {
       deductions: deductions.map((d) => d.item),
       dependents,
       year,
+      period,
       monthlyHours: monthlyHours ?? MONTHLY_HOURS,
     });
     Object.entries(r.errors).forEach(([idx, msg]) =>
@@ -76,15 +84,14 @@ function update() {
     );
     const rate =
       r.inssBase > 0 ? ((r.inss / r.inssBase) * 100).toFixed(1).replace('.', ',') : '0,0';
-    const rule = `regra de ${r.tableYear}`;
-    const irSub =
-      r.irrfBase <= 5000
-        ? `Isento até R$ 5.000 (${rule})`
-        : r.irrfBase <= 7350
-          ? r.irrf === 0
-            ? `Zerado pela redução da ${rule}`
-            : `Já com a redução da ${rule}`
-          : undefined;
+    updateTableNote(r.tableYear, r.fallback, year);
+    if (r.fallback) {
+      showResult('resultado', null, missingTaxRules);
+      shown = syncErrors(errors, touched, shown);
+      return;
+    }
+    const ir = r.irrfTrace;
+    const irSub = ir.method === 'legal' ? 'Deduções legais' : 'Desconto simplificado';
     const taxableEarnings = r.earnings.filter((e) => !e.exempt);
     const exemptEarnings = r.earnings.filter((e) => e.exempt);
     const deductionSub = (it: Item) => {
@@ -120,16 +127,36 @@ function update() {
       {
         label: 'INSS',
         value: signedBRL(r.inss, '-'),
+        guideHref: payrollGuideHref('inss'),
+        calculation: r.inssTrace.brackets.map(({ base, rate, tax }) => {
+          const adjustment = round2(tax - round2(base * rate));
+          const note = adjustment ? ` (ajuste de arredondamento de ${formatBRL(adjustment)})` : '';
+          return `${(rate * 100).toLocaleString('pt-BR')}% sobre ${formatBRL(base)}. Contribuição de ${formatBRL(tax)}${note}.`;
+        }),
         sub:
           r.inssBase !== r.gross
             ? `Alíquota efetiva ${rate}% sobre ${formatBRL(r.inssBase)}`
             : `Alíquota efetiva ${rate}%`,
       },
-      { label: 'Imposto de Renda', value: signedBRL(r.irrf, '-'), sub: irSub },
+      {
+        label: 'Imposto de Renda',
+        value: signedBRL(r.irrf, '-'),
+        sub: irSub,
+        guideHref: payrollGuideHref('irrf'),
+        calculation: [
+          `Rendimento tributável de ${formatBRL(r.irrfBase)}.`,
+          `Base com deduções legais de ${formatBRL(ir.legalBase)}.`,
+          `Base com desconto simplificado de ${formatBRL(ir.simplifiedBase)}.`,
+          `Alíquota da faixa de ${(ir.rate * 100).toLocaleString('pt-BR')}% e parcela a deduzir de ${formatBRL(ir.bracketDeduction)}.`,
+          `Imposto antes da redução de ${formatBRL(ir.beforeReduction)}.`,
+          `Redução aplicada de ${formatBRL(ir.reduction)}.`,
+        ],
+      },
       ...r.deductions.map((d, idx) => ({
         label: d.name,
         value: signedBRL(d.value, '-'),
         sub: deductionSub(deductions[idx].item),
+        guideHref: deductionGuide(deductions[idx].item),
         tone: 'neg' as const,
       })),
       ...exemptEarnings.map((e) => ({
@@ -145,10 +172,30 @@ function update() {
         ? `por mês (${formatBRL(r.gross)} bruto + ${formatBRL(r.exemptTotal)} em auxílios)`
         : `por mês, de ${formatBRL(r.gross)} bruto`;
     showResult('resultado', r.net, resultSub, rows);
-    updateTableNote(r.tableYear, r.fallback, year);
+    comparison.render([
+      { id: 'inss', name: 'INSS', value: r.inss, href: payrollGuideHref('inss') },
+      { id: 'irrf', name: 'Imposto de Renda', value: r.irrf, href: payrollGuideHref('irrf') },
+      ...r.deductions.map((d, index) => ({
+        ...d,
+        id: deductions[index].inputId,
+        href: deductionGuide(deductions[index].item),
+      })),
+    ]);
   }
 
   shown = syncErrors(errors, touched, shown);
+}
+
+const deductionGuides: Partial<Record<NonNullable<Item['kind']>, PayrollGuideId>> = {
+  transport: 'vale-transporte',
+  meal: 'vale-alimentacao',
+  absence: 'faltas',
+  alimony: 'pensao',
+};
+
+function deductionGuide(item: Item) {
+  const id = item.kind && deductionGuides[item.kind];
+  return id ? payrollGuideHref(id) : undefined;
 }
 
 form.addEventListener('submit', (e) => e.preventDefault());

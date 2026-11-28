@@ -63,6 +63,8 @@ export type ResultRow = {
   sub?: string;
   tone?: 'pos' | 'neg';
   strong?: boolean;
+  calculation?: string[];
+  guideHref?: string;
 };
 
 /** Updates a ResultCard (and its StickyResult, if any). `value` null shows the empty state. */
@@ -99,18 +101,40 @@ function rowEl(r: ResultRow): HTMLElement {
   const dd = document.createElement('dd');
   dd.textContent = r.value;
   if (r.tone) dd.className = r.tone;
+  if (r.calculation?.length || r.guideHref) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Como foi calculado?';
+    details.append(summary);
+    for (const step of r.calculation ?? []) {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = step;
+      details.append(paragraph);
+    }
+    if (r.guideHref) {
+      const link = document.createElement('a');
+      link.href = r.guideHref;
+      link.textContent = 'Ver regra e fonte';
+      details.append(link);
+    }
+    dt.append(details);
+  }
   div.append(dt, dd);
   return div;
 }
 
 /** Fills every TableNote on the page with the table year used, plus the fallback sentence when needed. */
-export function updateTableNote(tableYear: number, fallback: boolean, requestedYear: number): void {
+export function updateTableNote(
+  tableYear: number,
+  fallback: boolean,
+  _requestedYear: number,
+): void {
   document.querySelectorAll('[data-table-year]').forEach((el) => {
     el.textContent = String(tableYear);
   });
   document.querySelectorAll<HTMLElement>('[data-table-fallback]').forEach((el) => {
     el.hidden = !fallback;
-    el.textContent = ` Tabela de ${requestedYear} ainda não publicada; usando a de ${tableYear}.`;
+    el.textContent = ' Sem cobertura oficial para o período informado.';
   });
 }
 
@@ -136,6 +160,7 @@ export function readItems(listId: string): RawItem[] {
           ? checked
           : 'value';
     const kind = li.dataset.kind ?? 'other';
+    const mealBase = li.querySelector<HTMLSelectElement>('[data-meal-base]')?.value;
     const otVal = li.querySelector<HTMLInputElement>(
       '[data-overtime-opts] input[type=radio]:checked',
     )?.value;
@@ -148,6 +173,14 @@ export function readItems(listId: string): RawItem[] {
       mode,
       raw: input.value,
       kind,
+      mealBase:
+        kind === 'meal-review' && (mealBase === 'gross' || mealBase === 'pat')
+          ? mealBase
+          : undefined,
+      benefitCost:
+        kind === 'meal' || kind === 'meal-review'
+          ? li.querySelector<HTMLInputElement>('[data-benefit-cost]')?.value
+          : undefined,
       overtimeRate: kind === 'overtime' ? (otVal === '100' ? 100 : 50) : undefined,
       bonusType: kind === 'bonus' ? (bonusVal === 'premio' ? 'premio' : 'salarial') : undefined,
     };
@@ -178,6 +211,14 @@ function syncRowUI(li: HTMLElement): void {
   if (otOpts) otOpts.hidden = !(kind === 'overtime' && mode === 'hours');
   const bonusOpts = li.querySelector<HTMLElement>('[data-bonus-opts]');
   if (bonusOpts) bonusOpts.hidden = kind !== 'bonus';
+  const benefitCostField = li.querySelector<HTMLElement>('[data-benefit-cost-field]');
+  const mealBaseField = li.querySelector<HTMLElement>('[data-meal-base-field]');
+  const mealBase = li.querySelector<HTMLSelectElement>('[data-meal-base]')?.value;
+  if (mealBaseField) mealBaseField.hidden = kind !== 'meal-review' || mode !== 'percent';
+  if (benefitCostField) {
+    const usesPat = kind === 'meal' || (kind === 'meal-review' && mealBase === 'pat');
+    benefitCostField.hidden = mode !== 'percent' || !usesPat;
+  }
 }
 
 /** Wires add / remove / mode toggle for every ItemList. Changes fire an `input` event on the list so pages recalculate. */
@@ -278,6 +319,11 @@ export function initItemLists(): void {
     });
     items.addEventListener('change', (e) => {
       const radio = e.target as HTMLInputElement;
+      if (radio.matches('[data-meal-base]')) {
+        syncRowUI(radio.closest<HTMLElement>('[data-item]')!);
+        changed();
+        return;
+      }
       if (radio.type !== 'radio') return;
       const li = radio.closest('[data-item]')! as HTMLElement;
       syncRowUI(li);
@@ -286,6 +332,17 @@ export function initItemLists(): void {
       changed();
     });
   });
+}
+
+export function restoreDeductionKind(row: RawItem): string {
+  if (
+    row.kind === 'other' &&
+    row.mode === 'percent' &&
+    /^Vale-alimentação(?: \d+)?$/.test(row.name.trim())
+  ) {
+    return 'meal-review';
+  }
+  return row.kind;
 }
 
 /** Restores saved dynamic rows into an ItemList by matching suggestion chips (or "Outro"). */
@@ -297,9 +354,11 @@ export function restoreItemList(listId: string, saved: RawItem[]): void {
   if (!itemsEl || !tpl) return;
 
   for (const row of saved) {
-    const chip = [...list.querySelectorAll<HTMLElement>('[data-suggest]')].find(
-      (c) => c.dataset.suggest === row.name || c.dataset.kind === row.kind,
-    );
+    const savedKind = listId === 'descontos' ? restoreDeductionKind(row) : row.kind;
+    const chips = [...list.querySelectorAll<HTMLElement>('[data-suggest]')];
+    const chip =
+      chips.find((c) => c.dataset.suggest === row.name.trim()) ??
+      chips.find((c) => c.dataset.kind === (savedKind === 'meal-review' ? 'meal' : savedKind));
     const n = Number(list.dataset.next);
     list.dataset.next = String(n + 1);
     const id = `${list.id}-${n}`;
@@ -308,8 +367,9 @@ export function restoreItemList(listId: string, saved: RawItem[]): void {
     const li = wrap.firstElementChild as HTMLElement;
 
     const modes = chip?.dataset.modes ?? (row.mode === 'hours' ? 'hours-value' : 'value-percent');
-    const kind = row.kind || chip?.dataset.kind || 'other';
-    const hint = chip?.dataset.hint ?? list.dataset.defaultHint ?? '';
+    const kind = savedKind || chip?.dataset.kind || 'other';
+    const hint =
+      kind === 'meal-review' ? '' : (chip?.dataset.hint ?? list.dataset.defaultHint ?? '');
     li.dataset.kind = kind;
     li.dataset.modes = modes;
     li.querySelector('[data-item-name]')!.textContent = row.name;
@@ -357,6 +417,12 @@ export function restoreItemList(listId: string, saved: RawItem[]): void {
     msg.textContent = hint;
     msg.dataset.hint = hint;
     li.querySelector<HTMLInputElement>('.input input')!.value = row.raw ?? '';
+    const costInput = li.querySelector<HTMLInputElement>('[data-benefit-cost]');
+    if ((kind === 'meal' || kind === 'meal-review') && costInput) {
+      costInput.value = row.benefitCost ?? '';
+    }
+    const mealBase = li.querySelector<HTMLSelectElement>('[data-meal-base]');
+    if (kind === 'meal-review' && mealBase) mealBase.value = row.mealBase ?? '';
     syncRowUI(li);
     itemsEl.append(li);
   }

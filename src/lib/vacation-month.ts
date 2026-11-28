@@ -1,15 +1,20 @@
 import { addDays, daysInMonth, diffDays, MONTHS, weekday } from './calendar/dates';
-import { holidaysBH } from './calendar/holidays';
+import { holidayOn, type CalendarOptions } from './calendar/holidays';
 import { calcInss } from './inss';
 import { calcIrrf } from './irrf';
 import { round2 } from './money';
-import { tablesFor } from './tables';
+import { rulesFor, tablesForPeriod, type TaxPeriod } from './tables';
 import { calcVacation } from './vacation';
 
-const holiday = (iso: string) => holidaysBH(+iso.slice(0, 4), { carnival: false }).has(iso);
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export type TimelineEvent = { date: string; title: string; amount: number; detail: string };
+export type TimelineEvent = {
+  date: string;
+  title: string;
+  amount: number;
+  detail: string;
+  unavailable?: boolean;
+};
 
 export function calcVacationMonth(i: {
   salary: number;
@@ -24,12 +29,24 @@ export function calcVacationMonth(i: {
   payday: number;
   paydayType?: 'business' | 'calendar';
   advance?: { amount: number; day: number };
-}): { events: TimelineEvent[]; tableYear: number; fallback: boolean } {
+  calendar?: CalendarOptions;
+}): { events: TimelineEvent[]; tableYear: number; fallback: boolean; periods: TaxPeriod[] } {
   const events: TimelineEvent[] = [];
+  const holiday = (iso: string) => holidayOn(iso, i.calendar ?? { carnival: false });
+  const explain = (holidays: Set<string>) =>
+    holidays.size ? ` · Data ajustada por: ${[...holidays].join(', ')}` : '';
 
   let pay = addDays(i.start, -2);
-  while (weekday(pay) === 0 || weekday(pay) === 6 || holiday(pay)) pay = addDays(pay, -1);
+  const vacationHolidays = new Set<string>();
+  while (true) {
+    const day = weekday(pay);
+    const name = holiday(pay);
+    if (day !== 0 && day !== 6 && !name) break;
+    if (day !== 0 && day !== 6 && name) vacationHolidays.add(name);
+    pay = addDays(pay, -1);
+  }
   const payYear = +pay.slice(0, 4);
+  const periods: TaxPeriod[] = [{ competence: i.start.slice(0, 7), paidOn: pay }];
   const v = calcVacation({
     salary: i.salary,
     days: i.days,
@@ -39,18 +56,26 @@ export function calcVacationMonth(i: {
     alimony: i.alimony ?? 0,
     advanceThirteenth: i.advanceThirteenth ?? false,
     year: payYear,
+    period: periods[0],
   });
 
   const end = addDays(i.start, i.days - 1);
   const nthBusinessDay = (y: number, m: number, n: number) => {
     let d = `${y}-${pad(m)}-01`;
+    const holidays = new Set<string>();
     for (let c = 0; ; d = addDays(d, 1)) {
-      if (weekday(d) !== 0 && !holiday(d) && ++c === n) return d;
+      if (weekday(d) === 0) continue;
+      const name = holiday(d);
+      if (name) holidays.add(name);
+      else if (++c === n) return { date: d, holidays };
     }
   };
   const paydayDate = (y: number, m: number) =>
     i.paydayType === 'calendar'
-      ? `${y}-${pad(m)}-${pad(Math.min(i.payday, daysInMonth(y, m)))}`
+      ? {
+          date: `${y}-${pad(m)}-${pad(Math.min(i.payday, daysInMonth(y, m)))}`,
+          holidays: new Set<string>(),
+        }
       : nthBusinessDay(y, m, i.payday);
 
   // Build competence slices for every calendar month touched by [start, end]
@@ -75,19 +100,33 @@ export function calcVacationMonth(i: {
         ? round2(v.gross - sumPrevVacGross)
         : round2(v.gross * (s.vacDays / i.days));
     sumPrevVacGross = round2(sumPrevVacGross + vacGross);
-    const t = tablesFor(s.y).tables;
+    const [nextYear, nextMonth] = s.m === 12 ? [s.y + 1, 1] : [s.y, s.m + 1];
+    const payment = paydayDate(nextYear, nextMonth);
+    const period = { competence: `${s.y}-${pad(s.m)}`, paidOn: payment.date };
+    const rules = tablesForPeriod(s.y, period);
+    periods.push(period);
+    const t = rules.tables;
     const saldo = s.worked > 0 ? round2((i.salary / s.dim) * s.worked) : 0;
     const compTotalInss = calcInss(round2(vacGross + saldo), t);
-    return { ...s, vacGross, t, saldo, compTotalInss };
+    return {
+      ...s,
+      vacGross,
+      t,
+      saldo,
+      compTotalInss,
+      payment,
+      fallback: !rules.rules?.inss || (saldo > 0 && !rules.rules?.irrf),
+    };
   });
 
   // Recibo de férias: INSS sobre o bruto total das férias (bate com /ferias e holerite real)
-  const receiptDetail = `${i.days} dias + 1/3${i.soldDays > 0 ? ` + ${i.soldDays}d abono` : ''}${v.thirteenthAdvance > 0 ? ' + 1ª parc. 13º' : ''}, já com descontos`;
+  const receiptDetail = `${i.days} dias + 1/3${i.soldDays > 0 ? ` + ${i.soldDays}d abono` : ''}${v.thirteenthAdvance > 0 ? ' + 1ª parc. 13º' : ''}, com retenção estimada no recibo`;
   events.push({
     date: pay,
     title: 'Pagamento das férias',
     amount: round2(v.totalNet),
-    detail: receiptDetail,
+    unavailable: v.fallback,
+    detail: receiptDetail + explain(vacationHolidays),
   });
 
   // Rateio do INSS já retido no recibo entre as competências (limitado ao INSS devido em cada mês)
@@ -122,7 +161,9 @@ export function calcVacationMonth(i: {
     uncapped = nextUncapped;
   }
 
+  const inssCovered = periods.every(({ competence }) => rulesFor(competence, pay).inss !== null);
   slices.forEach((s, idx) => {
+    const unavailable = s.worked > 0 && (s.fallback || v.fallback || !inssCovered);
     const saldoInss = Math.max(0, round2(s.compTotalInss - credits[idx]));
     const irrf =
       s.saldo > 0
@@ -145,6 +186,7 @@ export function calcVacationMonth(i: {
         date: advDate!,
         title: `Adiantamento de ${MONTHS[s.m - 1]}`,
         amount: round2(advEffective),
+        unavailable,
         detail:
           advEffective < i.advance!.amount
             ? 'Limitado ao saldo de salário do mês'
@@ -154,24 +196,26 @@ export function calcVacationMonth(i: {
 
     const other = round2(i.otherDeductions ?? 0);
     const net = round2(netBeforeAdv - advEffective - other);
-    const [ny, nm] = s.m === 12 ? [s.y + 1, 1] : [s.y, s.m + 1];
     const detail =
       s.worked === 0
         ? other > 0
           ? 'Sem dias trabalhados; descontos fixos ficam negativos no mês'
           : 'Mês inteiro de férias (já pago adiantado)'
         : `${s.worked}/${s.dim} dias trabalhados · INSS da competência, IR${advEffective > 0 ? ', vale' : ''}${other > 0 ? ', descontos fixos' : ''}`;
+    const payment = s.payment;
     events.push({
-      date: paydayDate(ny, nm),
+      date: payment.date,
       title: `Salário de ${MONTHS[s.m - 1]}`,
       amount: net,
-      detail,
+      unavailable,
+      detail: detail + explain(payment.holidays),
     });
   });
 
   return {
     events: events.sort((a, b) => a.date.localeCompare(b.date)),
     tableYear: v.tableYear,
-    fallback: v.fallback,
+    fallback: v.fallback || slices.some((s) => s.fallback),
+    periods,
   };
 }

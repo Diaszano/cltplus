@@ -1,3 +1,4 @@
+import type { TaxPeriod } from './tables';
 import { round2 } from './money';
 import { calcNetSalary, NIGHT_HOUR_FACTOR, NIGHT_RATE } from './net-salary';
 
@@ -9,6 +10,7 @@ export type HourlyRateInput = {
   extras?: number;
   simulatedHours?: number;
   year: number;
+  period?: TaxPeriod;
 };
 
 export type HourlyRateResult = {
@@ -35,6 +37,7 @@ export function calcHourlyRate(i: HourlyRateInput): HourlyRateResult {
     deductions: [],
     dependents: i.dependents,
     year: i.year,
+    period: i.period,
     monthlyHours: i.monthlyHours,
   });
 

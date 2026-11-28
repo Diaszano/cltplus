@@ -13,5 +13,6 @@ const { tables } = tablesFor(Number(todayISO().slice(0, 4)));
 <Note variant="warn">
   Valores estimados. Tabelas vigentes: <span data-table-year>{tables.year}</span>.
   <span data-table-fallback hidden></span>
+  <span data-tax-sources></span>
   {extra && ` ${extra}`}
 </Note>

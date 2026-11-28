@@ -1,3 +1,4 @@
+import { initTaxPeriod, missingTaxRules, readTaxPeriod, showTaxSources } from './tax-period';
 import { calcOvertime } from '../lib/overtime';
 import { formatBRL } from '../lib/money';
 import { validateOvertimeForm } from '../lib/validation';
@@ -6,7 +7,6 @@ import {
   showResult,
   signedBRL,
   syncErrors,
-  todayISO,
   updateTableNote,
   type ResultRow,
 } from './form';
@@ -51,7 +51,6 @@ const scheduleCtrl = initScheduleField(() => update());
 
 function update() {
   dsrFields.hidden = !includeDsr.checked;
-  const year = Number(todayISO().slice(0, 4));
 
   const res = validateOvertimeForm({
     salario: salary.value,
@@ -73,7 +72,15 @@ function update() {
   }
 
   const data = res.data;
-  const r = calcOvertime({ ...data, year });
+  const period = readTaxPeriod(form);
+  const year = Number(period.paidOn.slice(0, 4));
+  showTaxSources(period.competence, period.paidOn);
+  const r = calcOvertime({ ...data, year, period });
+  updateTableNote(r.tableYear, r.fallback, year);
+  if (r.fallback) {
+    showResult('resultado', null, missingTaxRules);
+    return;
+  }
 
   const rows: ResultRow[] = [];
   if (r.overtime50 > 0) {
@@ -130,10 +137,10 @@ function update() {
 
   const sub = `Hora normal: ${formatBRL(r.hourlyRate)} (base ${data.monthlyHours}h)`;
   showResult('resultado', r.net, sub, rows);
-  updateTableNote(r.tableYear, r.fallback, year);
   shown = syncErrors(new Map(), touched, shown);
 }
 
+initTaxPeriod(form);
 form.addEventListener('submit', (e) => e.preventDefault());
 form.addEventListener('input', update);
 form.addEventListener('change', update);

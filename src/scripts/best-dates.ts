@@ -6,7 +6,7 @@ import {
   type Period,
   type Plan,
 } from '../lib/calendar/best-dates';
-import { holidaysForCity, type HolidayCity } from '../lib/calendar/holidays';
+import { holidayOn, type CalendarOptions, type HolidayCity } from '../lib/calendar/holidays';
 import { addDays, diffDays, MONTHS, weekday } from '../lib/calendar/dates';
 import { calcVacationMonth } from '../lib/vacation-month';
 import { formatBRL, parseBRL } from '../lib/money';
@@ -55,6 +55,7 @@ const [
   'sim-pagamento',
   'sim-decimo',
 ].map((id) => $<HTMLInputElement>(id));
+const corpusChristi = $<HTMLInputElement>('corpus-christi');
 const citySelect = $<HTMLSelectElement>('cidade');
 const pickerEl = $('custom-picker');
 const pickerActions = $('picker-actions');
@@ -70,6 +71,12 @@ let previewPlan: Plan | null = null;
 const MSG_NONE = 'Não há datas possíveis com esses dados. Confira a data de admissão.';
 const EMPTY = 'Preencha os dados para ver as melhores datas.';
 const STORAGE_KEY = 'cltplus:best-dates:v1';
+
+const calendarOptions = (): CalendarOptions & { city: HolidayCity } => ({
+  city: (citySelect.value || 'bh') as HolidayCity,
+  carnival: carnival.checked,
+  corpusChristi: corpusChristi.checked,
+});
 
 type SavedState = {
   year?: string;
@@ -121,6 +128,9 @@ function saveState() {
       salario: simSalary.value,
       dependentes: simDeps.value,
       pagamento: simPayday.value,
+      cidade: citySelect.value,
+      carnaval: carnival.checked,
+      'corpus-christi': corpusChristi.checked,
       sabado: saturday.checked,
       admissao: admission.value,
     });
@@ -184,6 +194,12 @@ function restoreState() {
   if (typeof profile.dependentes === 'string') simDeps.value = profile.dependentes;
   if (typeof profile.pagamento === 'string') simPayday.value = profile.pagamento;
   if (typeof profile.sabado === 'boolean') saturday.checked = profile.sabado;
+  if (profile.cidade && [...citySelect.options].some((o) => o.value === profile.cidade)) {
+    citySelect.value = profile.cidade;
+  }
+  if (typeof profile.carnaval === 'boolean') carnival.checked = profile.carnaval;
+  if (typeof profile['corpus-christi'] === 'boolean')
+    corpusChristi.checked = profile['corpus-christi'];
   if (typeof profile.admissao === 'string') admission.value = profile.admissao;
 }
 
@@ -208,7 +224,7 @@ const thisYear = now.getFullYear();
 
 function renderCalendar(
   plan: Plan,
-  opts: { workSaturday: boolean; carnival: boolean; city: HolidayCity },
+  opts: CalendarOptions & { workSaturday: boolean; city: HolidayCity },
   periodIndex = 0,
 ) {
   const idx = Math.min(periodIndex, plan.periods.length - 1);
@@ -242,7 +258,7 @@ function renderCalendar(
   for (let d = first; d <= last; d = addDays(d, 1)) {
     const name = `${+d.slice(8, 10)} de ${MONTHS[+d.slice(5, 7) - 1]}`;
     const inOff = d >= p.offStart && d <= p.offEnd;
-    const holiday = holidaysForCity(+d.slice(0, 4), opts.city, { carnival: opts.carnival }).get(d);
+    const holiday = holidayOn(d, opts);
     const num = mk('span', '', String(+d.slice(8, 10)));
     num.setAttribute('aria-hidden', 'true');
     let cls = '',
@@ -267,7 +283,7 @@ function renderCalendar(
 function showPlanInCard(
   plan: Plan,
   badgeText: string,
-  opts: { workSaturday: boolean; carnival: boolean; city: HolidayCity },
+  opts: CalendarOptions & { workSaturday: boolean; city: HolidayCity },
 ) {
   $('best-badge').textContent = badgeText;
   const gain = $('best-gain');
@@ -358,6 +374,7 @@ function renderSalaryMonths(plan: Plan | null) {
         dependents: deps,
         payday,
         advanceThirteenth: simDecimo.checked,
+        calendar: calendarOptions(),
       });
       const ol = mk('ol', 'timeline');
       ol.replaceChildren(
@@ -397,7 +414,7 @@ function renderSalaryMonths(plan: Plan | null) {
 function renderCustomFlow(
   year: number,
   split: number[],
-  opts: { workSaturday: boolean; carnival: boolean; city: HolidayCity },
+  opts: CalendarOptions & { workSaturday: boolean; city: HolidayCity },
   admissionDate: string | undefined,
   minStart: string,
 ) {
@@ -413,6 +430,7 @@ function renderCustomFlow(
       periods: [{ id: inp.id, days: split[idx], start: val }],
       workSaturday: opts.workSaturday,
       carnival: opts.carnival,
+      corpusChristi: opts.corpusChristi,
       city: opts.city,
     });
     if (!single.ok) {
@@ -494,6 +512,7 @@ function renderCustomFlow(
       })),
       workSaturday: opts.workSaturday,
       carnival: opts.carnival,
+      corpusChristi: opts.corpusChristi,
       city: opts.city,
       admissionDate,
       minStart,
@@ -528,6 +547,7 @@ function renderCustomFlow(
       split,
       workSaturday: opts.workSaturday,
       carnival: opts.carnival,
+      corpusChristi: opts.corpusChristi,
       city: opts.city,
       admissionDate,
       minStart,
@@ -579,6 +599,7 @@ function renderCustomFlow(
     totalDays: targetDays,
     workSaturday: opts.workSaturday,
     carnival: opts.carnival,
+    corpusChristi: opts.corpusChristi,
     city: opts.city,
     admissionDate,
     minStart,
@@ -697,7 +718,7 @@ function renderAutoPlans(
   plans: Plan[] | null,
   allDates: Plan[],
   message: string,
-  opts: { workSaturday: boolean; carnival: boolean; city: HolidayCity },
+  opts: CalendarOptions & { workSaturday: boolean; city: HolidayCity },
 ) {
   pickerEl.hidden = true;
   pickerActions.hidden = true;
@@ -804,8 +825,7 @@ function update() {
   $('split').hidden = !isCustom;
   saveState();
   const year = Number((year1.checked ? year1 : year0).value);
-  const city = (citySelect?.value || 'bh') as HolidayCity;
-  const opts = { workSaturday: saturday.checked, carnival: carnival.checked, city };
+  const opts = { workSaturday: saturday.checked, ...calendarOptions() };
   const res = validateBestDatesForm(
     {
       dias: days.value,
@@ -841,6 +861,7 @@ function update() {
     split: res.data.split,
     workSaturday: opts.workSaturday,
     carnival: opts.carnival,
+    corpusChristi: opts.corpusChristi,
     city: opts.city,
     admissionDate: res.data.admissionDate,
     minStart,

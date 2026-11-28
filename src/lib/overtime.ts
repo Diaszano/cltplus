@@ -2,7 +2,7 @@ import { calcInss } from './inss';
 import { calcIrrf } from './irrf';
 import { round2 } from './money';
 import { MONTHLY_HOURS, NIGHT_HOUR_FACTOR, NIGHT_RATE } from './net-salary';
-import { tablesFor } from './tables';
+import { tablesForPeriod, type TaxPeriod } from './tables';
 
 export function calcOvertime(i: {
   salary: number;
@@ -15,8 +15,9 @@ export function calcOvertime(i: {
   restDays?: number;
   dependents: number;
   year: number;
+  period?: TaxPeriod;
 }) {
-  const { tables, fallback } = tablesFor(i.year);
+  const { tables, fallback } = tablesForPeriod(i.year, i.period);
   const monthlyHours = i.monthlyHours ?? MONTHLY_HOURS;
   const businessDays = i.businessDays ?? 25;
   const restDays = i.restDays ?? 5;

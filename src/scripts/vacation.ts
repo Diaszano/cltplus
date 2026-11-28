@@ -1,3 +1,4 @@
+import { initTaxPeriod, missingTaxRules, readTaxPeriod, showTaxSources } from './tax-period';
 import { calcVacation } from '../lib/vacation';
 import { formatBRL } from '../lib/money';
 import { withBase } from '../lib/url';
@@ -7,7 +8,6 @@ import {
   showResult,
   signedBRL,
   syncErrors,
-  todayISO,
   updateTableNote,
   type ResultRow,
 } from './form';
@@ -31,7 +31,6 @@ let shown = new Set<string>();
 const MSG_FIX = 'Corrija os campos marcados para ver o resultado.';
 
 function update() {
-  const year = Number(todayISO().slice(0, 4));
   const res = validateVacationForm({
     salario: salary.value,
     dias: days.value,
@@ -61,15 +60,20 @@ function update() {
   if (data.advanceThirteenth) params.set('decimo', '1');
   link.href = withBase(`/salario-mes-ferias?${params}`);
 
-  const r = calcVacation({ ...data, year });
+  const period = readTaxPeriod(form);
+  const year = Number(period.paidOn.slice(0, 4));
+  showTaxSources(period.competence, period.paidOn);
+  const r = calcVacation({ ...data, year, period });
+  updateTableNote(r.tableYear, r.fallback, year);
+  if (r.fallback) {
+    showResult('resultado', null, missingTaxRules);
+    return;
+  }
+
   const rate = r.gross > 0 ? ((r.inss / r.gross) * 100).toFixed(1).replace('.', ',') : '0,0';
-  const rule = `regra de ${r.tableYear}`;
-  const irSub =
-    r.irrfBase <= 5000
-      ? `Isento até R$ 5.000 (${rule}) · separado do salário`
-      : r.irrfBase <= 7350
-        ? `${r.irrf === 0 ? 'Zerado pela redução' : 'Com redução'} da ${rule} · separado do salário`
-        : `Calculado separado do salário (${r.irrfMethod === 'simplified' ? 'desconto simplificado' : 'deduções legais'})`;
+  const method = r.irrfMethod === 'simplified' ? 'desconto simplificado' : 'deduções legais';
+  const reduction = r.irrfReduction > 0 ? ` · redução de ${formatBRL(r.irrfReduction)}` : '';
+  const irSub = `Calculado separado do salário (${method})${reduction}`;
   const rows: ResultRow[] = [
     { label: `Férias (${data.days} dias)`, value: formatBRL(r.vacationPay) },
     { label: '1/3 constitucional', value: formatBRL(r.third) },
@@ -108,11 +112,11 @@ function update() {
     });
   rows.push({ label: 'Férias líquidas', value: formatBRL(r.totalNet), strong: true, tone: 'pos' });
   showResult('resultado', r.totalNet, 'até 2 dias antes de começar as férias', rows);
-  updateTableNote(r.tableYear, r.fallback, year);
 
   shown = syncErrors(new Map(), touched, shown);
 }
 
+initTaxPeriod(form);
 form.addEventListener('submit', (e) => e.preventDefault());
 form.addEventListener('input', update);
 form.addEventListener('focusout', (e) => {

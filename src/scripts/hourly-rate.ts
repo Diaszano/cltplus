@@ -1,14 +1,8 @@
+import { initTaxPeriod, missingTaxRules, readTaxPeriod, showTaxSources } from './tax-period';
 import { calcHourlyRate } from '../lib/hourly-rate';
 import { formatBRL, parseBRL, parseHours } from '../lib/money';
 import { MSG_DEPENDENTS, MSG_HOURS, MSG_HOURS_MAX, MSG_VACATION_SALARY } from '../lib/validation';
-import {
-  formatField,
-  showResult,
-  syncErrors,
-  todayISO,
-  updateTableNote,
-  type ResultRow,
-} from './form';
+import { formatField, showResult, syncErrors, updateTableNote, type ResultRow } from './form';
 import { initScheduleField } from './schedule';
 import { initFormPersistence, restoreForm } from './persist';
 
@@ -66,8 +60,10 @@ function update() {
   const monthlyHours = scheduleCtrl.getMonthlyHoursNumber();
   const parsedDay = parseHours(hoursDayInput.value);
   const hoursPerDay = parsedDay !== null && parsedDay > 0 ? parsedDay : 8;
-  const year = Number(todayISO().slice(0, 4));
 
+  const period = readTaxPeriod(form);
+  const year = Number(period.paidOn.slice(0, 4));
+  showTaxSources(period.competence, period.paidOn);
   const r = calcHourlyRate({
     salary: salary!,
     monthlyHours,
@@ -76,7 +72,13 @@ function update() {
     extras: extras!,
     simulatedHours: simulatedHours!,
     year,
+    period,
   });
+  updateTableNote(r.tableYear, r.fallback, year);
+  if (r.fallback) {
+    showResult('resultado', null, missingTaxRules);
+    return;
+  }
 
   const rows: ResultRow[] = [
     { label: 'Hora bruta (base CLT)', value: formatBRL(r.grossHour) },
@@ -122,10 +124,10 @@ function update() {
 
   const sub = `${formatBRL(r.netHour)} líquidos por hora · base ${monthlyHours}h/mês`;
   showResult('resultado', r.grossHour, sub, rows);
-  updateTableNote(r.tableYear, r.fallback, year);
   shown = syncErrors(new Map(), touched, shown);
 }
 
+initTaxPeriod(form);
 form.addEventListener('submit', (e) => e.preventDefault());
 form.addEventListener('input', update);
 form.addEventListener('change', update);

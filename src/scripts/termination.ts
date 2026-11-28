@@ -1,3 +1,4 @@
+import { missingTaxRules, showTaxSources } from './tax-period';
 import { calcTermination, type NoticeType, type TerminationReason } from '../lib/termination';
 import { formatBRL } from '../lib/money';
 import { validateTerminationForm } from '../lib/validation';
@@ -107,7 +108,16 @@ function update() {
   }
 
   const data = res.data;
-  const r = calcTermination(data);
+  const paidOn =
+    form.querySelector<HTMLInputElement>('#tax-payment')?.value || data.terminationDate;
+  const r = calcTermination({ ...data, paidOn });
+  showTaxSources(data.terminationDate.slice(0, 7), paidOn);
+  if (r.fallback) {
+    showResult('resultado', null, missingTaxRules);
+    renderFgtsRows([]);
+    shown = syncErrors(new Map(), touched, shown);
+    return;
+  }
   const year = Number(data.terminationDate.slice(0, 4));
 
   const rows: ResultRow[] = [

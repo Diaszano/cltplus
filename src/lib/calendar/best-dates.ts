@@ -1,5 +1,5 @@
 import { addDays, diffDays, weekday } from './dates';
-import { holidaysForCity, type HolidayCity } from './holidays';
+import { holidayOn, type CalendarOptions } from './holidays';
 
 export type Period = {
   start: string;
@@ -11,23 +11,11 @@ export type Period = {
   reason: string;
 };
 export type Plan = { periods: Period[]; totalOff: number; gain: number };
-type Opts = { workSaturday: boolean; carnival: boolean; city?: HolidayCity };
-
-const memo = new Map<string, Map<string, string>>();
-const holidaysOf = (iso: string, carnival: boolean, city: HolidayCity = 'bh') => {
-  const year = Number(iso.slice(0, 4));
-  const key = `${year}|${city}|${carnival}`;
-  if (!memo.has(key)) memo.set(key, holidaysForCity(year, city, { carnival }));
-  return memo.get(key)!;
-};
+type Opts = CalendarOptions & { workSaturday: boolean };
 
 export function isRestDay(iso: string, o: Opts): boolean {
   const wd = weekday(iso);
-  return (
-    wd === 0 ||
-    (wd === 6 && !o.workSaturday) ||
-    holidaysOf(iso, o.carnival, o.city ?? 'bh').has(iso)
-  );
+  return wd === 0 || (wd === 6 && !o.workSaturday) || Boolean(holidayOn(iso, o));
 }
 
 // art. 134 §3º: não pode começar nos dois dias que antecedem feriado ou descanso semanal
@@ -91,19 +79,24 @@ type Cand = {
   e: number;
 };
 
-export function bestVacationPlans(i: {
-  year: number;
-  totalDays: number;
-  split?: number[];
-  workSaturday: boolean;
-  carnival: boolean;
-  city?: HolidayCity;
-  admissionDate?: string;
-  /** earliest allowed start (the page passes today + 30 days, art. 135 notice) */
-  minStart?: string;
-}): Plan[] {
+export function bestVacationPlans(
+  i: {
+    year: number;
+    totalDays: number;
+    split?: number[];
+    workSaturday: boolean;
+    admissionDate?: string;
+    /** earliest allowed start (the page passes today + 30 days, art. 135 notice) */
+    minStart?: string;
+  } & CalendarOptions,
+): Plan[] {
   const city = i.city ?? 'bh';
-  const o: Opts = { workSaturday: i.workSaturday, carnival: i.carnival, city };
+  const o: Opts = {
+    workSaturday: i.workSaturday,
+    carnival: i.carnival,
+    city,
+    corpusChristi: i.corpusChristi,
+  };
   const y0 = `${i.year}-01-01`,
     y1 = `${i.year}-12-31`;
   const fixed = i.split && [...i.split].sort((a, b) => b - a);
@@ -195,7 +188,7 @@ export function bestVacationPlans(i: {
           offStart: c.offStart,
           offEnd: c.offEnd,
           offDays: c.offDays,
-          reason: reasonOf(c, o.carnival, city),
+          reason: reasonOf(c, o),
         }));
       return {
         periods,
@@ -206,27 +199,32 @@ export function bestVacationPlans(i: {
     .sort((a, b) => b.totalOff - a.totalOff || a.periods.length - b.periods.length);
 }
 
-function reasonOf(c: Cand, carnival: boolean, city: HolidayCity): string {
+function reasonOf(c: Cand, o: Opts): string {
   for (let d = c.offStart; d <= c.offEnd; d = addDays(d, 1)) {
-    const name = holidaysOf(d, carnival, city).get(d);
+    const name = holidayOn(d, o);
     if (name) return `emenda com ${name}`;
   }
   return '';
 }
 
 /** Returns every valid vacation start date in `year` for the main period length, sorted best-to-worst. */
-export function allVacationDates(i: {
-  year: number;
-  totalDays: number;
-  split?: number[];
-  workSaturday: boolean;
-  carnival: boolean;
-  city?: HolidayCity;
-  admissionDate?: string;
-  minStart?: string;
-}): Plan[] {
+export function allVacationDates(
+  i: {
+    year: number;
+    totalDays: number;
+    split?: number[];
+    workSaturday: boolean;
+    admissionDate?: string;
+    minStart?: string;
+  } & CalendarOptions,
+): Plan[] {
   const city = i.city ?? 'bh';
-  const o: Opts = { workSaturday: i.workSaturday, carnival: i.carnival, city };
+  const o: Opts = {
+    workSaturday: i.workSaturday,
+    carnival: i.carnival,
+    city,
+    corpusChristi: i.corpusChristi,
+  };
   const periodDays = i.split?.[0] ?? i.totalDays;
   if (periodDays < 5 || periodDays > 30) return [];
   const y0 = `${i.year}-01-01`,
@@ -270,7 +268,7 @@ export function allVacationDates(i: {
             offStart: sp.offStart,
             offEnd: sp.offEnd,
             offDays: sp.offDays,
-            reason: reasonOf(cand, o.carnival, city),
+            reason: reasonOf(cand, o),
           },
         ],
         totalOff: sp.offDays,
@@ -294,17 +292,13 @@ export type CustomPeriodsResult =
 function customStartError(iso: string, o: Opts): string {
   for (const n of [1, 2]) {
     const d = addDays(iso, n);
-    const name = holidaysOf(d, o.carnival, o.city ?? 'bh').get(d);
+    const name = holidayOn(d, o);
     if (name) {
       return `Não pode começar 2 dias antes de um feriado (${name}).`;
     }
   }
   const wd = weekday(iso);
-  if (
-    wd === 0 ||
-    (wd === 6 && !o.workSaturday) ||
-    holidaysOf(iso, o.carnival, o.city ?? 'bh').has(iso)
-  ) {
+  if (wd === 0 || (wd === 6 && !o.workSaturday) || Boolean(holidayOn(iso, o))) {
     return 'Escolha um dia útil para começar as férias.';
   }
   if (o.workSaturday) {
@@ -314,17 +308,22 @@ function customStartError(iso: string, o: Opts): string {
 }
 
 /** Evaluates 1–3 user-chosen vacation periods (with optional custom start dates), filling any blank start with the best non-overlapping date in `year`. */
-export function evaluateCustomPeriods(i: {
-  year: number;
-  periods: { id: string; days: number; start?: string }[];
-  workSaturday: boolean;
-  carnival: boolean;
-  city?: HolidayCity;
-  admissionDate?: string;
-  minStart?: string;
-}): CustomPeriodsResult {
+export function evaluateCustomPeriods(
+  i: {
+    year: number;
+    periods: { id: string; days: number; start?: string }[];
+    workSaturday: boolean;
+    admissionDate?: string;
+    minStart?: string;
+  } & CalendarOptions,
+): CustomPeriodsResult {
   const city = i.city ?? 'bh';
-  const o: Opts = { workSaturday: i.workSaturday, carnival: i.carnival, city };
+  const o: Opts = {
+    workSaturday: i.workSaturday,
+    carnival: i.carnival,
+    city,
+    corpusChristi: i.corpusChristi,
+  };
   const fieldErrors: Record<string, string> = {};
 
   const fixed: { id: string; cand: Cand }[] = [];
@@ -382,6 +381,7 @@ export function evaluateCustomPeriods(i: {
       totalDays: op.days,
       workSaturday: i.workSaturday,
       carnival: i.carnival,
+      corpusChristi: i.corpusChristi,
       city,
       admissionDate: i.admissionDate,
       minStart: i.minStart,
@@ -422,7 +422,7 @@ export function evaluateCustomPeriods(i: {
       offStart: c.offStart,
       offEnd: c.offEnd,
       offDays: c.offDays,
-      reason: reasonOf(c, o.carnival, city),
+      reason: reasonOf(c, o),
     }));
 
   const totalOff = periods.reduce((s, p) => s + p.offDays, 0);

@@ -1,4 +1,5 @@
 ---
+import TaxPeriodFields from '../components/TaxPeriodFields.astro';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Field from '../components/Field.astro';
@@ -28,6 +29,7 @@ import { withBase } from '../lib/url';
   <div class="tool-layout">
     <form class="card tool-form" id="net-form" novalidate>
       <h2>Seus dados</h2>
+      <TaxPeriodFields />
       <Field
         id="salario"
         label="Salário base (registrado na carteira)"
@@ -109,10 +111,10 @@ import { withBase } from '../lib/url';
           },
           {
             name: 'Vale-alimentação',
-            kind: 'other',
+            kind: 'meal',
             modes: 'value-percent',
             defaultMode: 'value',
-            hint: 'Até 20% do valor do benefício (PAT). Não abate do INSS nem do IR.',
+            hint: 'Informe o desconto do holerite em reais. Para simular pelo PAT, use até 20% do custo direto do benefício.',
           },
           {
             name: 'Plano de saúde',
@@ -168,6 +170,14 @@ import { withBase } from '../lib/url';
         label="Você recebe"
         emptyText="Digite seu salário base para ver quanto sobra depois dos descontos."
       />
+      <details class="card" id="compare-payslip" hidden>
+        <summary>Conferir meu holerite</summary>
+        <p>
+          Informe os descontos que constam no holerite. A diferença é o valor informado menos o
+          simulado.
+        </p>
+        <div data-payslip-lines></div>
+      </details>
       <TableNote extra="Horas extras, adicional noturno e faltas por hora usam o divisor da escala informada e podem gerar reflexo no DSR. Auxílio energia e internet são tratados como indenizatórios (isentos de INSS e IR). PLR tem cálculo próprio e não entra aqui." />
     </div>
   </div>
