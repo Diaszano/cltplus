@@ -22,6 +22,7 @@ export function calcVacationMonth(i: {
   advanceThirteenth?: boolean;
   otherDeductions?: number;
   payday: number;
+  paydayType?: 'business' | 'calendar';
   advance?: { amount: number; day: number };
 }): { events: TimelineEvent[]; tableYear: number; fallback: boolean } {
   const events: TimelineEvent[] = [];
@@ -47,6 +48,10 @@ export function calcVacationMonth(i: {
       if (weekday(d) !== 0 && !holiday(d) && ++c === n) return d;
     }
   };
+  const paydayDate = (y: number, m: number) =>
+    i.paydayType === 'calendar'
+      ? `${y}-${pad(m)}-${pad(Math.min(i.payday, daysInMonth(y, m)))}`
+      : nthBusinessDay(y, m, i.payday);
 
   // Build competence slices for every calendar month touched by [start, end]
   const rawSlices: { y: number; m: number; dim: number; vacDays: number; worked: number }[] = [];
@@ -157,7 +162,7 @@ export function calcVacationMonth(i: {
           : 'Mês inteiro de férias (já pago adiantado)'
         : `${s.worked}/${s.dim} dias trabalhados · INSS da competência, IR${advEffective > 0 ? ', vale' : ''}${other > 0 ? ', descontos fixos' : ''}`;
     events.push({
-      date: nthBusinessDay(ny, nm, i.payday),
+      date: paydayDate(ny, nm),
       title: `Salário de ${MONTHS[s.m - 1]}`,
       amount: net,
       detail,

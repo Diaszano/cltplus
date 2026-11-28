@@ -1,27 +1,23 @@
 ---
 import Base from '../layouts/Base.astro';
 import ToolLinks from '../components/ToolLinks.astro';
-import Icon from '../components/Icon.astro';
 ---
 
 <Base
   title="CLT+ · Contas da CLT sem complicação"
   description="Calcule salário líquido, 13º salário, férias, hora extra e rescisão com as regras da CLT e tabelas de 2026."
 >
-  <div class="hero">
+  <section class="hero">
     <h1 class="hero__title">Contas da CLT sem complicação</h1>
     <p class="subtitle">
       Calcule salário líquido, 13º salário, férias, hora extra e rescisão com os impostos
       atualizados.
     </p>
-  </div>
+    <ul class="hero__facts" aria-label="Características do CLT+">
+      <li>Tabelas 2026</li>
+      <li>100% no seu aparelho</li>
+      <li>Sem cadastro</li>
+    </ul>
+  </section>
   <ToolLinks />
-  <div class="home-foot">
-    <p class="note note--pos">
-      <Icon name="lock" size={20} />
-      <span>
-        Tudo é calculado no seu aparelho. Nada do que você digita é enviado para lugar nenhum.
-      </span>
-    </p>
-  </div>
 </Base>

@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "name": "CLT+",
+  "palette": "Catppuccin (Latte default light, Macchiato default dark, Frappé, Mocha)",
+  "fonts": {
+    "sans": "Schibsted Grotesk Variable",
+    "mono": "JetBrains Mono Variable"
+  },
+  "tokens": {
+    "latte": {
+      "bg": "#eff1f5",
+      "surface": "#ffffff",
+      "surfaceAlt": "#e6e9ef",
+      "text": "#4c4f69",
+      "muted": "#5c5f77",
+      "border": "#ccd0da",
+      "primary": "#1e66f5",
+      "positive": "#2d7a22",
+      "negative": "#d20f39"
+    },
+    "frappe": {
+      "bg": "#303446",
+      "surface": "#292c3c",
+      "surfaceAlt": "#414559",
+      "text": "#c6d0f5",
+      "muted": "#a5adce",
+      "border": "#414559",
+      "primary": "#8caaee",
+      "positive": "#a6d189",
+      "negative": "#e78284"
+    },
+    "macchiato": {
+      "bg": "#24273a",
+      "surface": "#1e2030",
+      "surfaceAlt": "#363a4f",
+      "text": "#cad3f5",
+      "muted": "#a5adcb",
+      "border": "#363a4f",
+      "primary": "#8aadf4",
+      "positive": "#a6da95",
+      "negative": "#ed8796"
+    },
+    "mocha": {
+      "bg": "#1e1e2e",
+      "surface": "#181825",
+      "surfaceAlt": "#313244",
+      "text": "#cdd6f4",
+      "muted": "#a6adc8",
+      "border": "#313244",
+      "primary": "#89b4fa",
+      "positive": "#a6e3a1",
+      "negative": "#f38ba8"
+    }
+  }
+}

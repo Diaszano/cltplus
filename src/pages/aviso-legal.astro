@@ -1,0 +1,148 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { withBase } from '../lib/url';
+---
+
+<Base
+  title="Aviso legal e LGPD"
+  description="Termos de uso, isenção de responsabilidade, caráter estimativo dos cálculos e política de privacidade (LGPD) do CLT+."
+>
+  <div class="legal-page">
+    <div>
+      <a class="back-link" href={withBase('/')}>
+        <Icon name="arrowLeft" size={18} />
+        Todas as ferramentas
+      </a>
+      <h1 class="page-title">Aviso legal e LGPD</h1>
+      <p class="subtitle">
+        Transparência sobre o caráter estimativo dos cálculos, isenção de responsabilidade e como
+        seus dados são tratados no navegador.
+      </p>
+    </div>
+
+    <article class="card legal-doc">
+      <section class="legal-doc__section">
+        <h2>1. Valores meramente estimativos</h2>
+        <p>
+          Todas as simulações exibidas no <strong>CLT+</strong> (salário líquido, 13º salário,
+          férias, salário no mês das férias, melhor data para férias, hora extra, valor da hora
+          trabalhada e rescisão) têm caráter{' '}
+          <strong>exclusivamente informativo e educacional</strong>.
+        </p>
+        <p>
+          Os valores apresentados são <strong>estimativas</strong> calculadas com base nas regras
+          gerais da Consolidação das Leis do Trabalho (CLT) e nas tabelas públicas vigentes de 2026.
+          O resultado real no seu contracheque, recibo ou Termo de Rescisão (TRCT) pode variar por
+          diversos fatores, incluindo:
+        </p>
+        <ul>
+          <li>convenções coletivas, acordos sindicais ou políticas internas da empresa;</li>
+          <li>critérios de arredondamento da folha de pagamento e médias variáveis;</li>
+          <li>descontos, benefícios, pensões ou regras específicas do seu contrato;</li>
+          <li>alterações legislativas, portarias ou interpretações judiciais posteriores.</li>
+        </ul>
+      </section>
+
+      <section class="legal-doc__section">
+        <h2>2. Isenção total de responsabilidade</h2>
+        <p>
+          O <strong>CLT+</strong> e seus autores/mantenedores disponibilizam esta ferramenta
+          gratuitamente, <strong>"no estado em que se encontra"</strong>, sem qualquer garantia de
+          exatidão absoluta, completude ou adequação a casos individuais.
+        </p>
+        <ul>
+          <li>
+            Este site{' '}
+            <strong>não presta consultoria jurídica, trabalhista, contábil ou financeira</strong>.
+          </li>
+          <li>
+            O CLT+ <strong>não possui vínculo</strong> com o Governo Federal, Ministério do Trabalho
+            e Emprego (MTE), Receita Federal, INSS ou qualquer órgão público.
+          </li>
+          <li>
+            O usuário reconhece que utiliza as simulações por sua própria conta e risco. Os
+            responsáveis pelo site <strong>não se responsabilizam</strong> por quaisquer perdas,
+            danos, decisões financeiras, acordos, divergências de folha ou prejuízos decorrentes do
+            uso ou da interpretação dos resultados gerados aqui.
+          </li>
+        </ul>
+        <p>
+          Para conferência oficial, dúvidas contratuais ou tomada de decisão, consulte sempre o
+          departamento pessoal (RH) da sua empresa, um contador ou um advogado trabalhista.
+        </p>
+      </section>
+
+      <section class="legal-doc__section">
+        <h2>3. Privacidade e LGPD (Lei nº 13.709/2018)</h2>
+        <p>
+          O CLT+ foi projetado com arquitetura <strong>100% local (client-side)</strong>:
+        </p>
+        <ul>
+          <li>
+            <strong>Nenhum dado digitado é enviado para servidores:</strong> salários, dependentes,
+            datas de admissão, descontos e simulações são processados exclusivamente na memória do
+            seu navegador.
+          </li>
+          <li>
+            <strong>Sem cadastro, sem rastreamento e sem anúncios:</strong> não utilizamos cookies
+            de rastreamento, ferramentas de analytics de terceiros nem carregamento externo de
+            fontes.
+          </li>
+          <li>
+            <strong>
+              Armazenamento local (<code>localStorage</code>):
+            </strong>{' '}
+            para sua comodidade, o site salva apenas no seu aparelho o tema visual escolhido e os
+            valores preenchidos nas calculadoras, evitando que você perca a simulação ao atualizar
+            ou sair da página.
+          </li>
+          <li>
+            <strong>Hospedagem estática:</strong> o site é servido como arquivos estáticos (GitHub
+            Pages), cuja infraestrutura de rede pode registrar logs técnicos padrão de acesso (como
+            endereço IP e cabeçalhos HTTP) conforme a política do provedor de hospedagem.
+          </li>
+        </ul>
+      </section>
+
+      <section class="legal-doc__section">
+        <h2>4. Controle dos seus dados no navegador</h2>
+        <p>
+          Você pode apagar a qualquer momento todos os dados de simulações salvos localmente pelo
+          CLT+ neste navegador:
+        </p>
+        <div class="legal-doc__actions">
+          <button type="button" class="btn btn--soft" id="clear-local-data">
+            Apagar dados salvos neste navegador
+          </button>
+          <p class="field__hint" id="clear-local-msg" aria-live="polite"></p>
+        </div>
+      </section>
+    </article>
+  </div>
+</Base>
+<script is:inline>
+  (function () {
+    const btn = document.getElementById('clear-local-data');
+    const msg = document.getElementById('clear-local-msg');
+    if (!btn || !msg) return;
+    btn.addEventListener('click', function () {
+      let removed = 0;
+      try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('cltplus:')) keys.push(k);
+        }
+        keys.forEach((k) => {
+          localStorage.removeItem(k);
+          removed++;
+        });
+      } catch {}
+      msg.textContent =
+        removed > 0
+          ? `Pronto: ${removed} registro(s) de simulação foram apagados deste navegador.`
+          : 'Nenhum dado de simulação estava salvo neste navegador.';
+    });
+  })();
+</script>

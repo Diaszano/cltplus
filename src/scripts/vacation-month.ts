@@ -4,6 +4,7 @@ import { addDays, MONTHS } from '../lib/calendar/dates';
 import { isValidStart } from '../lib/calendar/best-dates';
 import { parseVacationMonthQuery, validateVacationMonthForm } from '../lib/validation';
 import { formatField, syncErrors, todayISO, updateTableNote } from './form';
+import { initFormPersistence, restoreForm } from './persist';
 
 const form = document.getElementById('month-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -100,6 +101,11 @@ function render(events: { date: string; title: string; amount: number; detail: s
 
 function update() {
   (document.getElementById('adv-fields') as HTMLElement).hidden = !adv.checked;
+  const payTypeEl = form.querySelector<HTMLInputElement>('input[name="pagamento-tipo"]:checked');
+  const pagamentoTipo = payTypeEl?.value === 'calendar' ? 'calendar' : 'business';
+  document.getElementById('pagamento-suffix')!.textContent =
+    pagamentoTipo === 'calendar' ? 'do mês seguinte' : 'º dia útil do mês seguinte';
+
   const res = validateVacationMonthForm({
     salario: salary.value,
     inicio: start.value,
@@ -110,6 +116,7 @@ function update() {
     pensao: alimony.value,
     'outros-descontos': otherDed.value,
     pagamento: payday.value,
+    pagamentoTipo,
     decimo: thirteenth.checked,
     sabado: saturday.checked,
     adiantamento: adv.checked,
@@ -135,6 +142,7 @@ function update() {
   shown = syncErrors(new Map(), touched, shown);
 }
 
+restoreForm(form, 'cltplus:form:salario-mes-ferias:v1');
 // Prefill from the vacation page (?salario=&dias=&vendidos=&dependentes=&adicionais=&pensao=&decimo=) when valid.
 const query = parseVacationMonthQuery(location.search);
 const fmtInput = (v: number) => formatBRL(v).replace(/^R\$\s*/, '');
@@ -145,7 +153,10 @@ if (query.adicionais !== undefined) extras.value = fmtInput(query.adicionais);
 if (query.dependentes !== undefined) deps.value = String(query.dependentes);
 if (query.pensao !== undefined) alimony.value = fmtInput(query.pensao);
 if (query.decimo) thirteenth.checked = true;
-start.value = defaultStart();
+if (query.sabado) saturday.checked = true;
+if (query.inicio !== undefined) start.value = query.inicio;
+else if (!start.value) start.value = defaultStart();
+initFormPersistence(form, 'cltplus:form:salario-mes-ferias:v1');
 
 form.addEventListener('submit', (e) => e.preventDefault());
 form.addEventListener('input', update);

@@ -10,6 +10,7 @@ import {
   updateTableNote,
   type ResultRow,
 } from './form';
+import { initFormPersistence, restoreForm } from './persist';
 
 const form = document.getElementById('thirteenth-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -138,4 +139,6 @@ form.addEventListener('keydown', (e) => {
     update();
   }
 });
+restoreForm(form, 'cltplus:form:decimo-terceiro:v1');
+initFormPersistence(form, 'cltplus:form:decimo-terceiro:v1');
 update();

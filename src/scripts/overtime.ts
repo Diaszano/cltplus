@@ -10,6 +10,8 @@ import {
   updateTableNote,
   type ResultRow,
 } from './form';
+import { initScheduleField } from './schedule';
+import { initFormPersistence, restoreForm } from './persist';
 
 const form = document.getElementById('overtime-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -44,13 +46,16 @@ function formatHoursLabel(h: number): string {
   return Number.isInteger(h) ? String(h) : Number(h.toFixed(2)).toString().replace('.', ',');
 }
 
+restoreForm(form, 'cltplus:form:hora-extra:v1');
+const scheduleCtrl = initScheduleField(() => update());
+
 function update() {
   dsrFields.hidden = !includeDsr.checked;
   const year = Number(todayISO().slice(0, 4));
 
   const res = validateOvertimeForm({
     salario: salary.value,
-    jornada: monthlyHours.value,
+    jornada: scheduleCtrl ? scheduleCtrl.getMonthlyHoursRaw() : monthlyHours.value,
     horas50: hours50.value,
     horas100: hours100.value,
     'horas-noturnas': hoursNight.value,
@@ -137,6 +142,7 @@ form.addEventListener('focusout', (e) => {
   if (t.matches('input[type=text]')) {
     formatField(t);
     touched.add(t.id);
+    initFormPersistence(form, 'cltplus:form:hora-extra:v1');
     update();
   }
 });
@@ -145,7 +151,9 @@ form.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && t.matches('input[type=text]')) {
     formatField(t);
     touched.add(t.id);
+    initFormPersistence(form, 'cltplus:form:hora-extra:v1');
     update();
   }
 });
+initFormPersistence(form, 'cltplus:form:hora-extra:v1');
 update();

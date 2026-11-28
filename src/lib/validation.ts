@@ -15,6 +15,8 @@ export const MSG_INT = 'Informe um número inteiro de dias.';
 export const MSG_DEPENDENTS = 'Informe um número inteiro, como 0, 1 ou 2.';
 export const MSG_START = 'Informe a data de início das férias.';
 export const MSG_PAYDAY = 'Informe um número de 1 a 10.';
+export const MSG_PAYDAY_CALENDAR = 'Informe um dia de 1 a 31.';
+export const MSG_DAYS_ABSENCE = 'Informe de 0 a 30 dias.';
 export const MSG_ADVDAY = 'Informe um dia de 1 a 28.';
 export const MSG_DAYS = 'As férias precisam ter de 5 a 30 dias.';
 export const MSG_VACATION_MAX_SOLD =
@@ -149,7 +151,7 @@ export function splitPartField(required: boolean) {
 export const rawItemSchema = z.object({
   inputId: z.string(),
   name: z.string(),
-  mode: z.enum(['value', 'percent', 'hours']),
+  mode: z.enum(['value', 'percent', 'hours', 'days']),
   raw: z.string(),
   kind: z.string(),
   overtimeRate: z.union([z.literal(50), z.literal(100)]).optional(),
@@ -168,6 +170,11 @@ export function createItemSchema(isDeduction: boolean) {
       amount = parseHours(r.raw);
       if (amount === null) return addCustomError(ctx, MSG_HOURS);
       if (amount > 744) return addCustomError(ctx, MSG_HOURS_MAX);
+    } else if (r.mode === 'days') {
+      amount = parseBRL(r.raw);
+      if (amount === null || !Number.isInteger(amount) || amount < 0 || amount > 30) {
+        return addCustomError(ctx, MSG_DAYS_ABSENCE);
+      }
     } else {
       amount = parseBRL(r.raw);
       if (amount === null || amount < 0) return addCustomError(ctx, MSG_AMOUNT);
@@ -192,6 +199,7 @@ export function createItemSchema(isDeduction: boolean) {
 export const netSalaryFormSchema = z.object({
   salario: positiveMoneyField(MSG_BASE_SALARY),
   dependentes: nonNegativeIntField(MSG_DEPENDENTS),
+  jornada: requiredIntField('Informe uma carga horária válida.', { min: 1, max: 744 }).optional(),
   ganhos: z.array(createItemSchema(false)),
   descontos: z.array(createItemSchema(true)),
 });
@@ -199,6 +207,7 @@ export const netSalaryFormSchema = z.object({
 export function validateNetSalaryForm(raw: {
   salario: string;
   dependentes: string;
+  jornada?: string;
   ganhos: RawItem[];
   descontos: RawItem[];
 }):
@@ -207,6 +216,7 @@ export function validateNetSalaryForm(raw: {
       data: {
         baseSalary: number;
         dependents: number;
+        monthlyHours?: number;
         earnings: { inputId: string; item: Item }[];
         deductions: { inputId: string; item: Item }[];
       };
@@ -227,6 +237,7 @@ export function validateNetSalaryForm(raw: {
     data: {
       baseSalary: res.data.salario,
       dependents: res.data.dependentes,
+      monthlyHours: res.data.jornada,
       earnings: res.data.ganhos,
       deductions: res.data.descontos,
     },
@@ -289,7 +300,12 @@ export function validateVacationForm(raw: {
   };
 }
 
-export function createVacationMonthSchema(opts: { workSaturday: boolean; hasAdvance: boolean }) {
+export function createVacationMonthSchema(opts: {
+  workSaturday: boolean;
+  hasAdvance: boolean;
+  paydayType?: 'business' | 'calendar';
+}) {
+  const isCalendar = opts.paydayType === 'calendar';
   return z.object({
     salario: positiveMoneyField(MSG_VACATION_SALARY),
     inicio: z.string().transform((raw, ctx) => {
@@ -304,7 +320,10 @@ export function createVacationMonthSchema(opts: { workSaturday: boolean; hasAdva
     dependentes: nonNegativeIntField(MSG_DEPENDENTS),
     pensao: nonNegativeMoneyField(MSG_AMOUNT),
     'outros-descontos': nonNegativeMoneyField(MSG_AMOUNT),
-    pagamento: requiredIntField(MSG_PAYDAY, { min: 1, max: 10 }),
+    pagamento: requiredIntField(
+      isCalendar ? MSG_PAYDAY_CALENDAR : MSG_PAYDAY,
+      isCalendar ? { min: 1, max: 31 } : { min: 1, max: 10 },
+    ),
     decimo: z.boolean(),
     'adv-valor': opts.hasAdvance
       ? nonNegativeMoneyField(MSG_AMOUNT)
@@ -325,6 +344,7 @@ export function validateVacationMonthForm(raw: {
   pensao: string;
   'outros-descontos': string;
   pagamento: string;
+  pagamentoTipo?: 'business' | 'calendar';
   decimo: boolean;
   sabado: boolean;
   adiantamento: boolean;
@@ -343,14 +363,17 @@ export function validateVacationMonthForm(raw: {
         alimony: number;
         otherDeductions: number;
         payday: number;
+        paydayType: 'business' | 'calendar';
         advanceThirteenth: boolean;
         advance?: { amount: number; day: number };
       };
     }
   | { ok: false; errors: Map<string, string> } {
+  const paydayType = raw.pagamentoTipo === 'calendar' ? 'calendar' : 'business';
   const schema = createVacationMonthSchema({
     workSaturday: raw.sabado,
     hasAdvance: raw.adiantamento,
+    paydayType,
   });
   const res = schema.safeParse({
     salario: raw.salario,
@@ -380,6 +403,7 @@ export function validateVacationMonthForm(raw: {
       alimony: res.data.pensao,
       otherDeductions: res.data['outros-descontos'],
       payday: res.data.pagamento,
+      paydayType,
       advanceThirteenth: res.data.decimo,
       advance: raw.adiantamento
         ? { amount: res.data['adv-valor'], day: res.data['adv-dia'] }
@@ -403,6 +427,7 @@ const queryNum = (check: z.ZodNumber) =>
 
 export const vacationMonthQuerySchema = z.object({
   salario: queryNum(z.number().positive()),
+  inicio: z.string().refine(isValidISODate).optional().catch(undefined),
   dias: queryNum(z.number().int().min(5).max(30)),
   vendidos: queryNum(z.number().int().min(0).max(10)),
   adicionais: queryNum(z.number().min(0)),
@@ -413,6 +438,11 @@ export const vacationMonthQuerySchema = z.object({
     .optional()
     .transform((v) => v === '1')
     .catch(false),
+  sabado: z
+    .string()
+    .transform((v) => (v === '1' ? true : undefined))
+    .optional()
+    .catch(undefined),
 });
 
 export function parseVacationMonthQuery(
@@ -420,15 +450,20 @@ export function parseVacationMonthQuery(
 ): z.infer<typeof vacationMonthQuerySchema> {
   const q = typeof search === 'string' ? new URLSearchParams(search) : search;
   const get = (k: string) => q.get(k) ?? undefined;
-  return vacationMonthQuerySchema.parse({
+  const parsed = vacationMonthQuerySchema.parse({
     salario: get('salario'),
+    inicio: get('inicio'),
     dias: get('dias'),
     vendidos: get('vendidos'),
     adicionais: get('adicionais'),
     dependentes: get('dependentes'),
     pensao: get('pensao'),
     decimo: get('decimo'),
+    sabado: get('sabado'),
   });
+  if (parsed.inicio === undefined) delete parsed.inicio;
+  if (parsed.sabado === undefined) delete parsed.sabado;
+  return parsed;
 }
 
 export function createBestDatesSchema(opts: { isCustom: boolean; maxAdmissionYear: number }) {

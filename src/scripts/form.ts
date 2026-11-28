@@ -132,7 +132,7 @@ export function readItems(listId: string): RawItem[] {
     const mode: RawItem['mode'] =
       li.dataset.modes === 'value-only'
         ? 'value'
-        : checked === 'percent' || checked === 'hours'
+        : checked === 'percent' || checked === 'hours' || checked === 'days'
           ? checked
           : 'value';
     const kind = li.dataset.kind ?? 'other';
@@ -162,10 +162,18 @@ function syncRowUI(li: HTMLElement): void {
   const kind = li.dataset.kind ?? 'other';
   li.querySelector('[data-prefix]')!.textContent =
     mode === 'value' ? 'R$' : mode === 'percent' ? '%' : '';
-  li.querySelector('[data-suffix]')!.textContent = mode === 'hours' ? 'h' : '';
+  li.querySelector('[data-suffix]')!.textContent =
+    mode === 'hours' ? 'h' : mode === 'days' ? 'dias' : '';
   const input = li.querySelector<HTMLInputElement>('.input input')!;
-  input.dataset.format = mode === 'hours' ? 'hours' : mode === 'percent' ? 'percent' : 'money';
-  input.placeholder = mode === 'hours' ? 'Ex.: 10 ou 10,5' : '';
+  input.dataset.format =
+    mode === 'hours'
+      ? 'hours'
+      : mode === 'days'
+        ? 'integer'
+        : mode === 'percent'
+          ? 'percent'
+          : 'money';
+  input.placeholder = mode === 'hours' ? 'Ex.: 10 ou 10,5' : mode === 'days' ? 'Ex.: 1 ou 2' : '';
   const otOpts = li.querySelector<HTMLElement>('[data-overtime-opts]');
   if (otOpts) otOpts.hidden = !(kind === 'overtime' && mode === 'hours');
   const bonusOpts = li.querySelector<HTMLElement>('[data-bonus-opts]');
@@ -213,6 +221,11 @@ export function initItemLists(): void {
         optALabel.textContent = 'h';
         optBInput.value = 'value';
         optBLabel.textContent = 'R$';
+      } else if (opts.modes === 'days-hours') {
+        optAInput.value = 'days';
+        optALabel.textContent = 'dias';
+        optBInput.value = 'hours';
+        optBLabel.textContent = 'h';
       } else {
         optAInput.value = 'value';
         optALabel.textContent = 'R$';
@@ -273,4 +286,78 @@ export function initItemLists(): void {
       changed();
     });
   });
+}
+
+/** Restores saved dynamic rows into an ItemList by matching suggestion chips (or "Outro"). */
+export function restoreItemList(listId: string, saved: RawItem[]): void {
+  const list = document.getElementById(listId);
+  if (!list || !saved.length) return;
+  const itemsEl = list.querySelector<HTMLElement>('[data-items]');
+  const tpl = list.querySelector<HTMLTemplateElement>('[data-item-template]');
+  if (!itemsEl || !tpl) return;
+
+  for (const row of saved) {
+    const chip = [...list.querySelectorAll<HTMLElement>('[data-suggest]')].find(
+      (c) => c.dataset.suggest === row.name || c.dataset.kind === row.kind,
+    );
+    const n = Number(list.dataset.next);
+    list.dataset.next = String(n + 1);
+    const id = `${list.id}-${n}`;
+    const wrap = document.createElement('ul');
+    wrap.innerHTML = tpl.innerHTML.replaceAll('__ID__', id);
+    const li = wrap.firstElementChild as HTMLElement;
+
+    const modes = chip?.dataset.modes ?? (row.mode === 'hours' ? 'hours-value' : 'value-percent');
+    const kind = row.kind || chip?.dataset.kind || 'other';
+    const hint = chip?.dataset.hint ?? list.dataset.defaultHint ?? '';
+    li.dataset.kind = kind;
+    li.dataset.modes = modes;
+    li.querySelector('[data-item-name]')!.textContent = row.name;
+    li.querySelector('[data-remove]')!.setAttribute('aria-label', `Remover ${row.name}`);
+
+    const modeGroup = li.querySelector<HTMLElement>('[data-mode-group]')!;
+    modeGroup.setAttribute('aria-label', `Tipo de valor: ${row.name}`);
+    modeGroup.hidden = modes === 'value-only';
+    const optAInput = li.querySelector<HTMLInputElement>('[data-opt-a] input')!;
+    const optALabel = li.querySelector<HTMLElement>('[data-opt-a] [data-opt-label]')!;
+    const optBInput = li.querySelector<HTMLInputElement>('[data-opt-b] input')!;
+    const optBLabel = li.querySelector<HTMLElement>('[data-opt-b] [data-opt-label]')!;
+    if (modes === 'hours-value') {
+      optAInput.value = 'hours';
+      optALabel.textContent = 'h';
+      optBInput.value = 'value';
+      optBLabel.textContent = 'R$';
+    } else if (modes === 'days-hours') {
+      optAInput.value = 'days';
+      optALabel.textContent = 'dias';
+      optBInput.value = 'hours';
+      optBLabel.textContent = 'h';
+    } else {
+      optAInput.value = 'value';
+      optALabel.textContent = 'R$';
+      optBInput.value = 'percent';
+      optBLabel.textContent = '%';
+    }
+    optAInput.checked = row.mode === optAInput.value || modes === 'value-only';
+    optBInput.checked = row.mode === optBInput.value && modes !== 'value-only';
+
+    if (row.overtimeRate) {
+      const ot = li.querySelector<HTMLInputElement>(
+        `[data-overtime-opts] input[value="${row.overtimeRate}"]`,
+      );
+      if (ot) ot.checked = true;
+    }
+    if (row.bonusType) {
+      const bn = li.querySelector<HTMLInputElement>(
+        `[data-bonus-opts] input[value="${row.bonusType}"]`,
+      );
+      if (bn) bn.checked = true;
+    }
+    const msg = li.querySelector<HTMLElement>(`#${id}-msg`)!;
+    msg.textContent = hint;
+    msg.dataset.hint = hint;
+    li.querySelector<HTMLInputElement>('.input input')!.value = row.raw ?? '';
+    syncRowUI(li);
+    itemsEl.append(li);
+  }
 }

@@ -1,31 +1,75 @@
 ---
 import Icon from './Icon.astro';
-import { tools } from '../lib/tools';
+import { tools, type ToolGroup } from '../lib/tools';
 interface Props {
   variant?: 'cards' | 'list';
   exclude?: string;
 }
 const { variant = 'cards', exclude } = Astro.props;
 const items = tools.filter((t) => t.key !== exclude);
+
+const featured = items.find((t) => t.key === 'salario-liquido');
+const groups: { id: ToolGroup; label: string }[] = [
+  { id: 'salario', label: 'Salário & extras' },
+  { id: 'ferias', label: 'Férias & calendário' },
+  { id: 'saida', label: 'Saída da empresa' },
+];
 ---
 
 {variant === 'cards' ? (
-  <ul class="tool-grid">
-    {items.map((t) => (
-      <li>
-        <a class="card tool-card" href={t.href}>
-          <span class="tool-card__icon">
-            <Icon name={t.icon} size={24} />
+  <div class="catalog">
+    {featured && (
+      <a class="featured-tool" href={featured.href}>
+        <div class="featured-tool__head">
+          <span class="featured-tool__tag">Mais usada</span>
+          <span class="featured-tool__arrow" aria-hidden="true">
+            <Icon name="chevronRight" size={20} />
           </span>
-          <span class="tool-card__body">
-            <strong>{t.title}</strong>
-            <span>{t.text}</span>
-          </span>
-          <Icon name="chevronRight" size={20} />
-        </a>
-      </li>
-    ))}
-  </ul>
+        </div>
+        <div class="featured-tool__body">
+          <h2>{featured.title}</h2>
+          <p>{featured.text}</p>
+        </div>
+        <dl class="featured-tool__sample" aria-label="Exemplo de cálculo para R$ 3.225,00">
+          <div>
+            <dt>Exemplo bruto</dt>
+            <dd class="num">R$ 3.225,00</dd>
+          </div>
+          <div>
+            <dt>Líquido estimado</dt>
+            <dd class="num pos">R$ 2.949,40</dd>
+          </div>
+        </dl>
+        <span class="featured-tool__cta">Abrir calculadora</span>
+      </a>
+    )}
+    <div class="catalog-groups">
+      {groups.map((g) => {
+        const groupItems = items.filter((t) => t.group === g.id && t.key !== featured?.key);
+        if (!groupItems.length) return null;
+        return (
+          <section class="catalog-group" aria-labelledby={`group-${g.id}`}>
+            <h2 class="catalog-group__title" id={`group-${g.id}`}>
+              {g.label}
+            </h2>
+            <ul class="catalog-list">
+              {groupItems.map((t) => (
+                <li>
+                  <a class="catalog-row" href={t.href}>
+                    <span class="catalog-row__main">
+                      <strong>{t.title}</strong>
+                      <span>{t.text}</span>
+                    </span>
+                    <Icon name="chevronRight" size={18} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  </div>
 ) : (
   <ul class="tool-list">
     {items.map((t) => (

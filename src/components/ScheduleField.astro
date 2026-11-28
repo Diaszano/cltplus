@@ -1,0 +1,28 @@
+---
+import Field from './Field.astro';
+---
+
+<div class="schedule-block" data-schedule-block>
+  <div class="field-row field-row--equal">
+    <div class="field">
+      <label for="escala">Escala de trabalho</label>
+      <select class="input" id="escala" name="escala">
+        <option value="5x2" selected>
+          5×2 (seg. a sex.)
+        </option>
+        <option value="6x1">6×1 (seg. a sáb.)</option>
+        <option value="12x36">12×36</option>
+        <option value="custom">Informar horas/mês</option>
+      </select>
+    </div>
+    <div id="horas-dia-wrap">
+      <Field id="horas-dia" label="Horas por dia" suffix="h" value="8" format="hours" />
+    </div>
+    <div id="jornada-wrap" hidden>
+      <Field id="jornada" label="Horas por mês" suffix="h" inputmode="numeric" value="200" />
+    </div>
+  </div>
+  <p class="field__hint" id="escala-resumo">
+    Equivale a 40h/semana (divisor 200h/mês).
+  </p>
+</div>

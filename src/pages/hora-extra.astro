@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Field from '../components/Field.astro';
+import ScheduleField from '../components/ScheduleField.astro';
 import Note from '../components/Note.astro';
 import ResultCard from '../components/ResultCard.astro';
 import StickyResult from '../components/StickyResult.astro';
@@ -29,15 +30,8 @@ import { withBase } from '../lib/url';
   <div class="tool-layout">
     <form class="card tool-form" id="overtime-form" novalidate>
       <h2>Seus dados</h2>
-      <Field id="salario" label="Salário bruto" prefix="R$" value="4.500,00" />
-      <Field
-        id="jornada"
-        label="Carga horária mensal"
-        suffix="h"
-        hint="Padrão CLT de 44h semanais = 220h/mês (ou 200h para 40h semanais)."
-        inputmode="numeric"
-        value="220"
-      />
+      <Field id="salario" label="Salário bruto" prefix="R$" value="3.225,00" />
+      <ScheduleField />
       <Field
         id="horas50"
         label="Horas extras 50%"
