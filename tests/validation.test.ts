@@ -18,6 +18,9 @@ import {
   parseVacationMonthQuery,
   validateBestDatesForm,
   validateNetSalaryForm,
+  validateOvertimeForm,
+  validateTerminationForm,
+  validateThirteenthForm,
   validateVacationForm,
   validateVacationMonthForm,
   type RawItem,
@@ -360,6 +363,113 @@ describe('validateBestDatesForm', () => {
     if (!illegal12.ok) {
       expect(illegal12.errors.has('split')).toBe(false);
       expect(illegal12.splitError).toContain('saldo menor que 14 dias');
+    }
+  });
+});
+
+describe('validateThirteenthForm', () => {
+  test('accepts valid 13th form and rejects invalid months', () => {
+    const ok = validateThirteenthForm({
+      salario: '4.500,00',
+      meses: '12',
+      adicionais: '200,00',
+      dependentes: '1',
+      pensao: '',
+      parcelas: 'two',
+    });
+    expect(ok).toEqual({
+      ok: true,
+      data: {
+        salary: 4500,
+        monthsWorked: 12,
+        averageExtras: 200,
+        dependents: 1,
+        alimony: 0,
+        installments: 'two',
+      },
+    });
+
+    const bad = validateThirteenthForm({
+      salario: '4500',
+      meses: '13',
+      adicionais: '',
+      dependentes: '',
+      pensao: '',
+      parcelas: 'single',
+    });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.errors.has('meses')).toBe(true);
+  });
+});
+
+describe('validateOvertimeForm', () => {
+  test('validates hours and conditional DSR fields', () => {
+    const ok = validateOvertimeForm({
+      salario: '4500',
+      jornada: '220',
+      horas50: '10:30',
+      horas100: '2,5',
+      'horas-noturnas': '',
+      'incluir-dsr': true,
+      'dias-uteis': '25',
+      'domingos-feriados': '5',
+      dependentes: '0',
+    });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.data.hours50).toBe(10.5);
+      expect(ok.data.hours100).toBe(2.5);
+      expect(ok.data.hoursNight).toBe(0);
+    }
+
+    const noDsr = validateOvertimeForm({
+      salario: '4500',
+      jornada: '220',
+      horas50: '10',
+      horas100: '',
+      'horas-noturnas': '',
+      'incluir-dsr': false,
+      'dias-uteis': '0', // ignored when incluir-dsr is false
+      'domingos-feriados': '99',
+      dependentes: '0',
+    });
+    expect(noDsr.ok).toBe(true);
+  });
+});
+
+describe('validateTerminationForm', () => {
+  test('accepts valid termination and rejects termination date before admission', () => {
+    const ok = validateTerminationForm({
+      salario: '4.500,00',
+      admissao: '2024-01-10',
+      demissao: '2026-06-15',
+      motivo: 'sem-justa-causa',
+      aviso: 'indenizado',
+      'ferias-vencidas': false,
+      'adiantamento-13': '',
+      'saldo-fgts': '10000',
+      dependentes: '0',
+      pensao: '',
+    });
+    expect(ok.ok).toBe(true);
+
+    const badDates = validateTerminationForm({
+      salario: '4500',
+      admissao: '2026-06-15',
+      demissao: '2026-06-01',
+      motivo: 'sem-justa-causa',
+      aviso: 'indenizado',
+      'ferias-vencidas': false,
+      'adiantamento-13': '',
+      'saldo-fgts': '',
+      dependentes: '0',
+      pensao: '',
+    });
+    expect(badDates.ok).toBe(false);
+    if (!badDates.ok) {
+      expect(badDates.errors.get('demissao')).toBe(
+        'A data de desligamento não pode ser anterior à admissão.',
+      );
     }
   });
 });

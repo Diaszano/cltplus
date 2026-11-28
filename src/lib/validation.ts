@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { parseBRL, parseHours } from './money';
 import type { Item } from './net-salary';
-import { addDays, weekday } from './calendar/dates';
+import { addDays, diffDays, weekday } from './calendar/dates';
 import { holidaysBH } from './calendar/holidays';
 import { isLegalSplit, isValidStart } from './calendar/best-dates';
 
@@ -491,6 +491,220 @@ export function validateBestDatesForm(
       totalDays: schedule.dias,
       split,
       admissionDate: res.data.admissao,
+    },
+  };
+}
+
+export function nonNegativeHoursField() {
+  return z.string().transform((raw, ctx) => {
+    const trimmed = raw.trim();
+    if (trimmed === '') return 0;
+    const v = parseHours(raw);
+    if (v === null) return addCustomError(ctx, MSG_HOURS);
+    if (v > 744) return addCustomError(ctx, MSG_HOURS_MAX);
+    return v;
+  });
+}
+
+export const thirteenthFormSchema = z.object({
+  salario: positiveMoneyField(MSG_VACATION_SALARY),
+  meses: requiredIntField('Informe um número inteiro de 1 a 12.', { min: 1, max: 12 }),
+  adicionais: nonNegativeMoneyField(MSG_AMOUNT),
+  dependentes: nonNegativeIntField(MSG_DEPENDENTS),
+  pensao: nonNegativeMoneyField(MSG_AMOUNT),
+  parcelas: z.enum(['two', 'single']),
+});
+
+export function validateThirteenthForm(raw: {
+  salario: string;
+  meses: string;
+  adicionais: string;
+  dependentes: string;
+  pensao: string;
+  parcelas: 'two' | 'single';
+}):
+  | {
+      ok: true;
+      data: {
+        salary: number;
+        monthsWorked: number;
+        averageExtras: number;
+        dependents: number;
+        alimony: number;
+        installments: 'two' | 'single';
+      };
+    }
+  | { ok: false; errors: Map<string, string> } {
+  const res = thirteenthFormSchema.safeParse(raw);
+  if (!res.success) {
+    return { ok: false, errors: collectZodErrors(res.error) };
+  }
+  return {
+    ok: true,
+    data: {
+      salary: res.data.salario,
+      monthsWorked: res.data.meses,
+      averageExtras: res.data.adicionais,
+      dependents: res.data.dependentes,
+      alimony: res.data.pensao,
+      installments: res.data.parcelas,
+    },
+  };
+}
+
+export function createOvertimeFormSchema(includeDsr: boolean) {
+  return z.object({
+    salario: positiveMoneyField(MSG_VACATION_SALARY),
+    jornada: requiredIntField('Informe a carga horária mensal (ex.: 220).', { min: 1, max: 744 }),
+    horas50: nonNegativeHoursField(),
+    horas100: nonNegativeHoursField(),
+    'horas-noturnas': nonNegativeHoursField(),
+    'dias-uteis': includeDsr
+      ? requiredIntField('Informe de 1 a 31 dias úteis.', { min: 1, max: 31 })
+      : z.string().transform(() => 0),
+    'domingos-feriados': includeDsr
+      ? nonNegativeIntField(MSG_INT).refine((v) => v <= 15, {
+          message: 'Informe até 15 dias de descanso.',
+        })
+      : z.string().transform(() => 0),
+    dependentes: nonNegativeIntField(MSG_DEPENDENTS),
+  });
+}
+
+export function validateOvertimeForm(raw: {
+  salario: string;
+  jornada: string;
+  horas50: string;
+  horas100: string;
+  'horas-noturnas': string;
+  'incluir-dsr': boolean;
+  'dias-uteis': string;
+  'domingos-feriados': string;
+  dependentes: string;
+}):
+  | {
+      ok: true;
+      data: {
+        salary: number;
+        monthlyHours: number;
+        hours50: number;
+        hours100: number;
+        hoursNight: number;
+        includeDsr: boolean;
+        businessDays: number;
+        restDays: number;
+        dependents: number;
+      };
+    }
+  | { ok: false; errors: Map<string, string> } {
+  const schema = createOvertimeFormSchema(raw['incluir-dsr']);
+  const res = schema.safeParse({
+    salario: raw.salario,
+    jornada: raw.jornada,
+    horas50: raw.horas50,
+    horas100: raw.horas100,
+    'horas-noturnas': raw['horas-noturnas'],
+    'dias-uteis': raw['dias-uteis'],
+    'domingos-feriados': raw['domingos-feriados'],
+    dependentes: raw.dependentes,
+  });
+  if (!res.success) {
+    return { ok: false, errors: collectZodErrors(res.error) };
+  }
+  return {
+    ok: true,
+    data: {
+      salary: res.data.salario,
+      monthlyHours: res.data.jornada,
+      hours50: res.data.horas50,
+      hours100: res.data.horas100,
+      hoursNight: res.data['horas-noturnas'],
+      includeDsr: raw['incluir-dsr'],
+      businessDays: res.data['dias-uteis'],
+      restDays: res.data['domingos-feriados'],
+      dependents: res.data.dependentes,
+    },
+  };
+}
+
+function requiredDateField(msg: string) {
+  return z.string().transform((raw, ctx) => {
+    const t = raw.trim();
+    if (!t || !isValidISODate(t)) return addCustomError(ctx, msg);
+    const year = Number(t.slice(0, 4));
+    if (year < 1950) return addCustomError(ctx, msg);
+    return t;
+  });
+}
+
+export const terminationFormSchema = z
+  .object({
+    salario: positiveMoneyField(MSG_VACATION_SALARY),
+    admissao: requiredDateField('Informe a data de admissão.'),
+    demissao: requiredDateField('Informe a data de desligamento.'),
+    motivo: z.enum(['sem-justa-causa', 'pedido-demissao', 'justa-causa', 'acordo']),
+    aviso: z.enum(['trabalhado', 'indenizado', 'dispensado']),
+    'ferias-vencidas': z.boolean(),
+    'adiantamento-13': nonNegativeMoneyField(MSG_AMOUNT),
+    'saldo-fgts': nonNegativeMoneyField(MSG_AMOUNT),
+    dependentes: nonNegativeIntField(MSG_DEPENDENTS),
+    pensao: nonNegativeMoneyField(MSG_AMOUNT),
+  })
+  .superRefine(({ admissao, demissao }, ctx) => {
+    if (diffDays(admissao, demissao) < 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['demissao'],
+        message: 'A data de desligamento não pode ser anterior à admissão.',
+      });
+    }
+  });
+
+export function validateTerminationForm(raw: {
+  salario: string;
+  admissao: string;
+  demissao: string;
+  motivo: string;
+  aviso: string;
+  'ferias-vencidas': boolean;
+  'adiantamento-13': string;
+  'saldo-fgts': string;
+  dependentes: string;
+  pensao: string;
+}):
+  | {
+      ok: true;
+      data: {
+        salary: number;
+        admissionDate: string;
+        terminationDate: string;
+        reason: 'sem-justa-causa' | 'pedido-demissao' | 'justa-causa' | 'acordo';
+        noticeType: 'trabalhado' | 'indenizado' | 'dispensado';
+        hasAccruedVacation: boolean;
+        thirteenthAdvancePaid: number;
+        fgtsBalance: number;
+        dependents: number;
+        alimony: number;
+      };
+    }
+  | { ok: false; errors: Map<string, string> } {
+  const res = terminationFormSchema.safeParse(raw);
+  if (!res.success) {
+    return { ok: false, errors: collectZodErrors(res.error) };
+  }
+  return {
+    ok: true,
+    data: {
+      salary: res.data.salario,
+      admissionDate: res.data.admissao,
+      terminationDate: res.data.demissao,
+      reason: res.data.motivo,
+      noticeType: res.data.aviso,
+      hasAccruedVacation: res.data['ferias-vencidas'],
+      thirteenthAdvancePaid: res.data['adiantamento-13'],
+      fgtsBalance: res.data['saldo-fgts'],
+      dependents: res.data.dependentes,
+      alimony: res.data.pensao,
     },
   };
 }

@@ -2,12 +2,12 @@
 import '@fontsource-variable/plus-jakarta-sans';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
-import { tools } from '../lib/tools';
+import { tools, type ToolKey } from '../lib/tools';
 import { withBase } from '../lib/url';
 interface Props {
   title: string;
   description: string;
-  current?: 'salario-liquido' | 'ferias' | 'salario-mes-ferias' | 'melhor-data-ferias';
+  current?: ToolKey;
   hasSticky?: boolean;
 }
 const { title, description, current, hasSticky = false } = Astro.props;

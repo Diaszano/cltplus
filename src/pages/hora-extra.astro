@@ -1,0 +1,119 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Field from '../components/Field.astro';
+import Note from '../components/Note.astro';
+import ResultCard from '../components/ResultCard.astro';
+import StickyResult from '../components/StickyResult.astro';
+import TableNote from '../components/TableNote.astro';
+import ToolLinks from '../components/ToolLinks.astro';
+import { withBase } from '../lib/url';
+---
+
+<Base
+  title="Hora extra"
+  description="Calcule horas extras 50%, 100%, noturnas com hora reduzida, reflexo no DSR e impacto no INSS e IR."
+  current="hora-extra"
+  hasSticky
+>
+  <div>
+    <a class="back-link" href={withBase('/')}>
+      <Icon name="arrowLeft" size={18} />
+      Todas as ferramentas
+    </a>
+    <h1 class="page-title">Hora extra</h1>
+    <p class="subtitle">
+      Calcule quanto você ganha com horas extras, reflexo no DSR e os descontos na folha.
+    </p>
+  </div>
+  <div class="tool-layout">
+    <form class="card tool-form" id="overtime-form" novalidate>
+      <h2>Seus dados</h2>
+      <Field id="salario" label="Salário bruto" prefix="R$" value="4.500,00" />
+      <Field
+        id="jornada"
+        label="Carga horária mensal"
+        suffix="h"
+        hint="Padrão CLT de 44h semanais = 220h/mês (ou 200h para 40h semanais)."
+        inputmode="numeric"
+        value="220"
+      />
+      <Field
+        id="horas50"
+        label="Horas extras 50%"
+        suffix="h"
+        hint="Dias úteis (segunda a sábado). Pode digitar 10, 10,5 ou 10:30."
+        value="10"
+        format="hours"
+        emptyZero
+      />
+      <Field
+        id="horas100"
+        label="Horas extras 100%"
+        suffix="h"
+        hint="Domingos e feriados."
+        value="0"
+        format="hours"
+        emptyZero
+      />
+      <Field
+        id="horas-noturnas"
+        label="Horas extras noturnas (22h às 5h)"
+        suffix="h"
+        hint="Hora reduzida de 52m30s + 20% noturno + 50% extra (OJ 97 TST)."
+        value="0"
+        format="hours"
+        emptyZero
+      />
+      <label class="switch-row">
+        <span class="switch-row__text">
+          Incluir reflexo no DSR
+          <small>Descanso Semanal Remunerado sobre as horas extras (Lei 605/49)</small>
+        </span>
+        <input type="checkbox" id="incluir-dsr" checked />
+        <span class="switch-row__track"></span>
+      </label>
+      <div class="adv-fields" id="dsr-fields">
+        <div class="field-row field-row--equal">
+          <Field
+            id="dias-uteis"
+            label="Dias úteis no mês"
+            hint="Inclui sábados"
+            inputmode="numeric"
+            value="25"
+          />
+          <Field
+            id="domingos-feriados"
+            label="Domingos e feriados"
+            hint="No mesmo mês"
+            inputmode="numeric"
+            value="5"
+            emptyZero
+          />
+        </div>
+      </div>
+      <Field id="dependentes" label="Dependentes" inputmode="numeric" value="0" emptyZero />
+    </form>
+    <div class="tool-side">
+      <ResultCard
+        id="resultado"
+        label="Você recebe líquido pelas horas extras"
+        emptyText="Informe seu salário e as horas extras para ver o líquido."
+      >
+        <Note variant="info">
+          O INSS e o IR mostrados aqui são a diferença adicional gerada pelas horas extras na sua
+          folha mensal, considerando a isenção e redução de 2026.
+        </Note>
+      </ResultCard>
+      <TableNote />
+    </div>
+  </div>
+  <section class="other-tools" aria-labelledby="other-tools-title">
+    <h2 id="other-tools-title">Outras ferramentas</h2>
+    <ToolLinks variant="list" exclude="hora-extra" />
+  </section>
+  <StickyResult label="Líquido das horas extras" targetId="resultado" />
+</Base>
+<script>
+  import '../scripts/overtime';
+</script>
