@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/Diaszano/cltplus/compare/v1.4.0...v1.5.0) (2026-11-28)
+
+### Features
+
+* refresh logo as work booklet ([60f0bae](https://github.com/Diaszano/cltplus/commit/60f0baef2be227a6432302b8fbc99102542ea8ac))
+
 ## [1.4.0](https://github.com/Diaszano/cltplus/compare/v1.3.0...v1.4.0) (2026-11-28)
 
 ### Features
