@@ -111,7 +111,7 @@ A lógica de cálculo fica isolada em módulos TypeScript puros dentro de `src/l
 flowchart LR
   Pages["Páginas Astro<br/>(src/pages)"] --> Scripts["Scripts de formulário<br/>(src/scripts)"]
   Scripts --> Lib["Módulos de cálculo<br/>(src/lib)"]
-  Lib --> Tables["Tabelas anuais<br/>(src/lib/tables/2026.ts)"]
+  Lib --> Tables["Tabelas por vigência<br/>(src/lib/tables/generated.json)"]
   Lib --> Holidays["Calendário e feriados<br/>(src/lib/calendar/holidays.ts)"]
 ```
 
@@ -125,13 +125,13 @@ flowchart LR
 │   ├── assets/              # Capturas de tela da interface (claro e escuro)
 │   └── superpowers/specs/   # Especificação de design do CLT+
 ├── public/                  # Ativos estáticos (favicon.svg, og-image.png)
-├── scripts/                 # Validação de nome de branch
+├── scripts/                 # Validação de branch e consulta a fontes oficiais
 ├── src/
 │   ├── components/          # Componentes Astro reutilizáveis
 │   ├── layouts/             # Layout base com tema claro/escuro
 │   ├── lib/
 │   │   ├── calendar/        # Datas, feriados de BH/nacionais e melhores datas
-│   │   └── tables/          # Tabelas anuais de INSS e IRRF
+│   │   └── tables/          # Tabelas de INSS e IRRF por vigência
 │   ├── pages/               # Rotas do site estático
 │   ├── scripts/             # Interatividade dos formulários no cliente
 │   └── styles/              # Tokens e estilos globais
@@ -142,10 +142,11 @@ flowchart LR
 
 ### Atualizando tabelas de INSS/IRRF
 
-1. Crie um arquivo `src/lib/tables/<ano>.ts` implementando o tipo `TaxTables` (use [`src/lib/tables/2026.ts`](src/lib/tables/2026.ts) como referência).
-2. Registre a nova tabela no array `all` em [`src/lib/tables/index.ts`](src/lib/tables/index.ts).
+O workflow **Consultar fontes oficiais da folha** roda semanalmente e também pode ser disparado pela aba Actions. Ele compara as tabelas oficiais com os registros vigentes. Se houver mudança compatível com o formato dos coletores, a rotina testa a proposta e abre ou atualiza o PR na branch `ci/update-payroll-tables`. Se faltar uma tabela, se houver mais de uma seção mensal ou se os dados vierem incompletos, a execução falha e as tabelas publicadas são preservadas. [Workflow](.github/workflows/payroll-sources.yml) · [Tabelas versionadas](src/lib/tables/generated.json)
 
-Quando um ano solicitado ainda não possui tabela publicada, `tablesFor()` faz fallback automático para a tabela mais recente disponível e sinaliza a interface para avisar o usuário.
+Para conferir localmente, rode `bun scripts/check-payroll-sources.ts`. O parâmetro `--write` grava a proposta para revisão. Na primeira execução do workflow, a conta usada por Actions precisa de permissão para gravar conteúdo e abrir PRs. A Action usa o segredo opcional `PAYROLL_UPDATES_TOKEN` quando configurado. Com `GITHUB_TOKEN`, o repositório precisa permitir que Actions crie PRs.
+
+O comando `bun scripts/check-payroll-sources.ts --article` confere os artigos 462 e 473 da CLT com uma cópia de referência. A rotina exibe os dois textos quando detecta mudança. Depois de revisar o guia, atualize o texto de referência correspondente. [Textos de referência](scripts/clt-articles.json)
 
 Para mais detalhes de produto e decisões de arquitetura, consulte [`docs/superpowers/specs/2026-11-26-cltplus-design.md`](docs/superpowers/specs/2026-11-26-cltplus-design.md).
 
