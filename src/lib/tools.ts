@@ -5,6 +5,9 @@ export type IconName =
   | 'sun'
   | 'calendarClock'
   | 'calendarCheck'
+  | 'gift'
+  | 'clock'
+  | 'fileText'
   | 'lock'
   | 'bulb'
   | 'plus'
@@ -14,13 +17,22 @@ export type IconName =
   | 'moon'
   | 'alert';
 
+export type ToolKey =
+  | 'salario-liquido'
+  | 'decimo-terceiro'
+  | 'ferias'
+  | 'salario-mes-ferias'
+  | 'melhor-data-ferias'
+  | 'hora-extra'
+  | 'rescisao';
+
 export const tools: {
   href: string;
   title: string;
   nav: string;
   text: string;
   icon: IconName;
-  key: string;
+  key: ToolKey;
 }[] = [
   {
     key: 'salario-liquido',
@@ -29,6 +41,14 @@ export const tools: {
     nav: 'Salário líquido',
     text: 'Quanto sobra depois de INSS, IR e outros descontos.',
     icon: 'wallet',
+  },
+  {
+    key: 'decimo-terceiro',
+    href: withBase('/decimo-terceiro'),
+    title: '13º salário',
+    nav: '13º salário',
+    text: '1ª e 2ª parcela com INSS, IR e avos proporcionais.',
+    icon: 'gift',
   },
   {
     key: 'ferias',
@@ -53,5 +73,21 @@ export const tools: {
     nav: 'Melhor data',
     text: 'Junte feriados de BH e fins de semana para descansar mais.',
     icon: 'calendarCheck',
+  },
+  {
+    key: 'hora-extra',
+    href: withBase('/hora-extra'),
+    title: 'Hora extra',
+    nav: 'Hora extra',
+    text: '50%, 100%, noturna, reflexo no DSR e impacto no INSS e IR.',
+    icon: 'clock',
+  },
+  {
+    key: 'rescisao',
+    href: withBase('/rescisao'),
+    title: 'Rescisão',
+    nav: 'Rescisão',
+    text: 'Saldo de salário, aviso prévio, férias, 13º proporcional e FGTS.',
+    icon: 'fileText',
   },
 ];

@@ -1,0 +1,128 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Field from '../components/Field.astro';
+import Note from '../components/Note.astro';
+import ResultCard from '../components/ResultCard.astro';
+import StickyResult from '../components/StickyResult.astro';
+import TableNote from '../components/TableNote.astro';
+import ToolLinks from '../components/ToolLinks.astro';
+import { withBase } from '../lib/url';
+---
+
+<Base
+  title="Rescisão"
+  description="Calcule sua rescisão CLT: saldo de salário, aviso prévio proporcional, férias + 1/3, 13º proporcional, impostos e FGTS."
+  current="rescisao"
+  hasSticky
+>
+  <div>
+    <a class="back-link" href={withBase('/')}>
+      <Icon name="arrowLeft" size={18} />
+      Todas as ferramentas
+    </a>
+    <h1 class="page-title">Rescisão CLT</h1>
+    <p class="subtitle">
+      Estime todas as verbas rescisórias, descontos de INSS/IR e saque do FGTS conforme o motivo.
+    </p>
+  </div>
+  <div class="tool-layout">
+    <form class="card tool-form" id="term-form" novalidate>
+      <h2>Dados do contrato</h2>
+      <Field id="salario" label="Salário bruto" prefix="R$" value="4.500,00" />
+      <div class="field-row field-row--equal">
+        <Field id="admissao" label="Data de admissão" type="date" />
+        <Field id="demissao" label="Data de desligamento" type="date" />
+      </div>
+      <div class="field">
+        <label for="motivo">Motivo da rescisão</label>
+        <select class="input" id="motivo" name="motivo">
+          <option value="sem-justa-causa">Demissão sem justa causa</option>
+          <option value="pedido-demissao">Pedido de demissão</option>
+          <option value="acordo">Acordo mútuo (Art. 484-A CLT)</option>
+          <option value="justa-causa">Demissão por justa causa</option>
+        </select>
+      </div>
+      <div class="field" id="aviso-field">
+        <span class="field__label">Aviso prévio</span>
+        <div class="segmented" role="radiogroup" aria-label="Tipo de aviso prévio">
+          <label>
+            <input type="radio" name="aviso" value="indenizado" checked />
+            Indenizado
+          </label>
+          <label>
+            <input type="radio" name="aviso" value="trabalhado" />
+            Trabalhado
+          </label>
+          <label>
+            <input type="radio" name="aviso" value="dispensado" />
+            Dispensado
+          </label>
+        </div>
+        <p class="field__hint" id="aviso-hint">
+          Indenizado: a empresa paga os dias proporcionais e projeta férias e 13º.
+        </p>
+      </div>
+      <label class="switch-row">
+        <span class="switch-row__text">
+          Tenho férias vencidas
+          <small>Período aquisitivo completo ainda não gozado (recebe + 1/3)</small>
+        </span>
+        <input type="checkbox" id="ferias-vencidas" />
+        <span class="switch-row__track"></span>
+      </label>
+      <Field
+        id="adiantamento-13"
+        label="13º já adiantado no ano"
+        prefix="R$"
+        hint="Opcional: se você já recebeu a 1ª parcela do 13º neste ano, ela é descontada aqui."
+        value="0,00"
+        emptyZero
+      />
+      <Field
+        id="saldo-fgts"
+        label="Saldo atual do FGTS"
+        prefix="R$"
+        hint="Opcional: usado para calcular a multa de 40% (ou 20% no acordo) e o saque."
+        value="0,00"
+        emptyZero
+      />
+      <Field id="dependentes" label="Dependentes" inputmode="numeric" value="0" emptyZero />
+      <Field
+        id="pensao"
+        label="Pensão alimentícia"
+        prefix="R$"
+        hint="Opcional. Ordem judicial sobre o saldo de salário: abate da base do IR."
+        value="0,00"
+        emptyZero
+      />
+    </form>
+    <div class="tool-side">
+      <ResultCard
+        id="resultado"
+        label="Total líquido da rescisão"
+        emptyText="Informe o salário e as datas para calcular a rescisão."
+      >
+        <Note variant="info">
+          Aviso prévio indenizado e férias indenizadas + 1/3 são isentos de INSS e IR. O 13º
+          proporcional tem tributação exclusiva, separada do saldo de salário.
+        </Note>
+      </ResultCard>
+      <section class="card result-card" id="fgts-card" aria-labelledby="fgts-card-title">
+        <h2 class="result-label" id="fgts-card-title">
+          FGTS e direitos
+        </h2>
+        <dl class="result-rows" id="fgts-rows"></dl>
+      </section>
+      <TableNote />
+    </div>
+  </div>
+  <section class="other-tools" aria-labelledby="other-tools-title">
+    <h2 id="other-tools-title">Outras ferramentas</h2>
+    <ToolLinks variant="list" exclude="rescisao" />
+  </section>
+  <StickyResult label="Líquido da rescisão" targetId="resultado" />
+</Base>
+<script>
+  import '../scripts/termination';
+</script>

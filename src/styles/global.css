@@ -687,8 +687,9 @@ input.input:focus-visible {
   }
   .site-nav {
     display: flex;
-    gap: 20px;
-    font-size: 15px;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--color-muted);
   }
@@ -1098,3 +1099,21 @@ input.input:focus-visible {
 .field-row .segmented {
   padding-block: 2px;
 } /* match the 48px input next to it */
+.field-row--equal > .field:first-child,
+.field-row--equal > .field:last-child {
+  flex: 1 1 0;
+}
+select.input {
+  height: 48px;
+  padding: 0 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+}
+select.input:focus-visible {
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 0;
+  box-shadow: var(--halo);
+}

@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Field from '../components/Field.astro';
+import Note from '../components/Note.astro';
+import ResultCard from '../components/ResultCard.astro';
+import StickyResult from '../components/StickyResult.astro';
+import TableNote from '../components/TableNote.astro';
+import ToolLinks from '../components/ToolLinks.astro';
+import { withBase } from '../lib/url';
+---
+
+<Base
+  title="13º salário"
+  description="Calcule a 1ª e a 2ª parcela do 13º salário com INSS, Imposto de Renda e meses proporcionais."
+  current="decimo-terceiro"
+  hasSticky
+>
+  <div>
+    <a class="back-link" href={withBase('/')}>
+      <Icon name="arrowLeft" size={18} />
+      Todas as ferramentas
+    </a>
+    <h1 class="page-title">13º salário</h1>
+    <p class="subtitle">
+      Veja quanto cai na 1ª e na 2ª parcela com INSS, IR e meses trabalhados no ano.
+    </p>
+  </div>
+  <div class="tool-layout">
+    <form class="card tool-form" id="thirteenth-form" novalidate>
+      <h2>Seus dados</h2>
+      <Field id="salario" label="Salário bruto" prefix="R$" value="4.500,00" />
+      <Field
+        id="meses"
+        label="Meses trabalhados no ano"
+        hint="De 1 a 12. Fração igual ou superior a 15 dias no mês conta como 1 mês (Lei 4.090/62)."
+        inputmode="numeric"
+        value="12"
+      />
+      <Field
+        id="adicionais"
+        label="Média de adicionais"
+        prefix="R$"
+        hint="Opcional: média de horas extras, adicional noturno, comissões etc."
+        value="0,00"
+        emptyZero
+      />
+      <Field id="dependentes" label="Dependentes" inputmode="numeric" value="0" emptyZero />
+      <Field
+        id="pensao"
+        label="Pensão alimentícia"
+        prefix="R$"
+        hint="Opcional. Ordem judicial sobre o 13º: abate da base do IR."
+        value="0,00"
+        emptyZero
+      />
+      <div class="field">
+        <span class="field__label">Forma de pagamento</span>
+        <div class="segmented" role="radiogroup" aria-label="Forma de pagamento do 13º">
+          <label>
+            <input type="radio" name="parcelas" value="two" checked />2 parcelas
+          </label>
+          <label>
+            <input type="radio" name="parcelas" value="single" />
+            Parcela única
+          </label>
+        </div>
+      </div>
+    </form>
+    <div class="tool-side">
+      <ResultCard
+        id="resultado"
+        label="Total líquido do 13º"
+        emptyText="Informe seu salário bruto para calcular o 13º salário."
+      >
+        <Note variant="info">
+          Pela Lei 4.749/65, a 1ª parcela (50%) é paga até 30 de novembro sem descontos. INSS e
+          Imposto de Renda incidem exclusivamente sobre o total do 13º na 2ª parcela, paga até 20 de
+          dezembro.
+        </Note>
+      </ResultCard>
+      <TableNote />
+    </div>
+  </div>
+  <section class="other-tools" aria-labelledby="other-tools-title">
+    <h2 id="other-tools-title">Outras ferramentas</h2>
+    <ToolLinks variant="list" exclude="decimo-terceiro" />
+  </section>
+  <StickyResult label="Total líquido do 13º" targetId="resultado" />
+</Base>
+<script>
+  import '../scripts/thirteenth';
+</script>
