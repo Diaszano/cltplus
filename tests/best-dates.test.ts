@@ -9,6 +9,11 @@ import {
 
 const o = { workSaturday: false, carnival: true };
 
+test('local holiday changes the permitted vacation dates', () => {
+  expect(isValidStart('2026-12-07', { ...o, city: 'bh' })).toBe(false);
+  expect(isValidStart('2026-12-07', { ...o, city: 'sp' })).toBe(true);
+});
+
 test('isValidStart (art. 134 §3º)', () => {
   expect(isValidStart('2027-07-14', o)).toBe(true); // quarta
   expect(isValidStart('2027-07-15', o)).toBe(false); // quinta

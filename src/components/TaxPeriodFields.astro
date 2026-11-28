@@ -1,0 +1,15 @@
+---
+interface Props {
+  label?: string;
+}
+const { label = 'Competência' } = Astro.props;
+---
+
+<label class="field">
+  <span>{label}</span>
+  <input id="tax-competence" name="tax-competence" type="month" required />
+</label>
+<label class="field">
+  <span>Data de pagamento</span>
+  <input id="tax-payment" name="tax-payment" type="date" required />
+</label>

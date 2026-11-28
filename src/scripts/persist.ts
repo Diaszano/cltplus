@@ -13,6 +13,9 @@ export type SharedProfile = {
   admissao?: string;
   pensao?: string;
   pagamento?: string;
+  cidade?: string;
+  carnaval?: boolean;
+  'corpus-christi'?: boolean;
 };
 
 const PROFILE_KEY = 'cltplus:profile:v1';
@@ -26,6 +29,9 @@ const SHARED_IDS: (keyof SharedProfile)[] = [
   'admissao',
   'pensao',
   'pagamento',
+  'cidade',
+  'carnaval',
+  'corpus-christi',
 ];
 
 export function readSharedProfile(): SharedProfile {

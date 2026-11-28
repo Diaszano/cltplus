@@ -130,4 +130,44 @@ const optB =
   <p id={`${inputId}-msg`} class="field__hint" data-hint={hint}>
     {hint}
   </p>
+  <div class="field" data-meal-base-field hidden>
+    <label class="field__label" for={`${inputId}-meal-base`}>
+      Base do percentual salvo
+    </label>
+    <select
+      class="input"
+      id={`${inputId}-meal-base`}
+      data-meal-base
+      aria-describedby={`${inputId}-meal-base-msg`}
+    >
+      <option value="">Escolha como calcular</option>
+      <option value="gross">Salário bruto (desconto personalizado)</option>
+      <option value="pat">Custo do benefício no PAT</option>
+    </select>
+    <p
+      id={`${inputId}-meal-base-msg`}
+      class="field__hint"
+      data-hint="Confirme a base do percentual do vale-alimentação salvo."
+    >
+      Confirme a base do percentual do vale-alimentação salvo.
+    </p>
+  </div>
+  <div class="field" data-benefit-cost-field hidden={!(kind === 'meal' && mode === 'percent')}>
+    <label class="field__label" for={`${inputId}-benefit-cost`}>
+      Custo direto do benefício no PAT
+    </label>
+    <div class="input">
+      <span aria-hidden="true">R$</span>
+      <input
+        id={`${inputId}-benefit-cost`}
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        data-format="money"
+        data-benefit-cost
+        aria-describedby={`${inputId}-benefit-cost-msg`}
+      />
+    </div>
+    <p id={`${inputId}-benefit-cost-msg`} class="field__hint"></p>
+  </div>
 </li>

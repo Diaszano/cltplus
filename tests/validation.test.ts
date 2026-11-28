@@ -36,6 +36,44 @@ const item = (overrides: Partial<RawItem> = {}): RawItem => ({
 });
 
 describe('validateNetSalaryForm', () => {
+  test('requires a choice for old meal percentages and preserves the chosen calculation base', () => {
+    const row = item({ inputId: 'old-meal', kind: 'meal-review', mode: 'percent', raw: '20' });
+    const input = { salario: '3000', dependentes: '', ganhos: [] };
+    const unresolved = validateNetSalaryForm({ ...input, descontos: [row] });
+    expect(unresolved.ok).toBe(false);
+    if (!unresolved.ok) expect(unresolved.errors.has('old-meal-meal-base')).toBe(true);
+
+    const selected = validateNetSalaryForm({
+      ...input,
+      descontos: [
+        { ...row, mealBase: 'gross' },
+        { ...row, mealBase: 'pat', benefitCost: '500' },
+      ],
+    });
+    expect(selected.ok).toBe(true);
+    if (selected.ok) {
+      expect(selected.data.deductions.map(({ item }) => [item.kind, item.benefitCost])).toEqual([
+        ['other', undefined],
+        ['meal', 500],
+      ]);
+    }
+  });
+  test('requires PAT benefit cost in percentage mode and limits the participation', () => {
+    const result = validateNetSalaryForm({
+      salario: '3000',
+      dependentes: '',
+      ganhos: [],
+      descontos: [
+        item({ inputId: 'missing', kind: 'meal', mode: 'percent', raw: '20' }),
+        item({ inputId: 'high', kind: 'meal', mode: 'percent', raw: '20,01', benefitCost: '500' }),
+      ],
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.has('missing-benefit-cost')).toBe(true);
+      expect(result.errors.has('high')).toBe(true);
+    }
+  });
   test('accepts BR and dot-decimal salary, integer dependents, and valid items', () => {
     const r1 = validateNetSalaryForm({
       salario: '5.525,50',

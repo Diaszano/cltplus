@@ -99,25 +99,56 @@ const CITY_FIXED: Record<HolidayCity, [string, string][]> = {
   florianopolis: [['03-23', 'Aniversário de Florianópolis']],
 };
 
-/** Returns a map of YYYY-MM-DD -> holiday name for the selected city (or national-only). */
+export type HolidayOptions = { carnival: boolean; corpusChristi?: boolean };
+export type CalendarOptions = HolidayOptions & { city?: HolidayCity };
+
+// Corpus Christi is a federal point facultativo. These calendars recognize it locally.
+const CORPUS_CHRISTI_LOCAL: Partial<Record<HolidayCity, string>> = {
+  bh: 'https://sistemas.trt3.jus.br/bd-trt3/handle/11103/93201',
+  sp: 'https://prefeitura.sp.gov.br/web/gestao/w/calendario_2026',
+  bsb: 'https://www.sinj.df.gov.br/sinj/Norma/22324/Lei_72_06_12_1989.html',
+  curitiba: 'https://servicos.curitiba.pr.gov.br/feriados-municipais-de-curitiba-2025/874',
+  poa: 'https://www.tre-rs.jus.br/legislacao/normas-do-tre-rs/portarias-p-geral/portarias-tre-rs-p-2025/portaria-tre-rs-p-2526-2025',
+  salvador: 'https://portal.trf1.jus.br/dspace/handle/123/412169',
+  fortaleza:
+    'https://www.tre-ce.jus.br/legislacao/compilada/portaria-conjunta/2026/portaria-conjunta-no-3-de-9-de-abril-de-2026',
+  florianopolis:
+    'https://www.trf4.jus.br/trf4/controlador.php?acao=calendario_feriados_listar&selOrgao=3',
+};
+
+// Rio de Janeiro: Leis estaduais 5.243/2008 (terça-feira de Carnaval) e 11.002/2025 (Corpus Christi).
+
+const calendars = new Map<string, ReadonlyMap<string, string>>();
+
+/** Returns holidays and selected company days off for the calendar. */
 export function holidaysForCity(
   year: number,
   city: HolidayCity,
-  o: { carnival: boolean },
-): Map<string, string> {
+  o: HolidayOptions,
+): ReadonlyMap<string, string> {
+  const key = `${year}|${city}|${o.carnival}|${Boolean(o.corpusChristi)}`;
+  const cached = calendars.get(key);
+  if (cached) return cached;
   const p = easter(year);
   const list: [string, string][] = [
     ...FIXED.map(([md, n]): [string, string] => [`${year}-${md}`, n]),
     [addDays(p, -2), 'Sexta-feira Santa'],
-    [addDays(p, 60), 'Corpus Christi'],
     ...CITY_FIXED[city].map(([md, n]): [string, string] => [`${year}-${md}`, n]),
   ];
-  if (o.carnival) list.push([addDays(p, -48), 'Carnaval'], [addDays(p, -47), 'Carnaval']);
+  if (CORPUS_CHRISTI_LOCAL[city] || (city === 'rj' && year >= 2026) || o.corpusChristi)
+    list.push([addDays(p, 60), 'Corpus Christi']);
+  if (o.carnival) list.push([addDays(p, -48), 'Carnaval']);
+  if ((city === 'rj' && year >= 2009) || o.carnival) list.push([addDays(p, -47), 'Carnaval']);
   const map = new Map<string, string>();
   for (const [d, n] of list) if (!map.has(d)) map.set(d, n);
+  calendars.set(key, map);
   return map;
 }
 
-export function holidaysBH(year: number, o: { carnival: boolean }): Map<string, string> {
+export function holidayOn(iso: string, o: CalendarOptions): string | undefined {
+  return holidaysForCity(Number(iso.slice(0, 4)), o.city ?? 'bh', o).get(iso);
+}
+
+export function holidaysBH(year: number, o: HolidayOptions): ReadonlyMap<string, string> {
   return holidaysForCity(year, 'bh', o);
 }

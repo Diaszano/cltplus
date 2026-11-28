@@ -29,11 +29,20 @@ test('holidaysForCity', () => {
   const rj = holidaysForCity(2027, 'rj', { carnival: false });
   expect(rj.get('2027-01-20')).toBe('São Sebastião');
   expect(rj.get('2027-04-23')).toBe('São Jorge');
+  expect(rj.get('2027-05-27')).toBe('Corpus Christi');
+  expect(rj.get('2027-02-09')).toBe('Carnaval');
+  expect(rj.has('2027-02-08')).toBe(false);
+  expect(holidaysForCity(2025, 'rj', { carnival: false }).has('2025-06-19')).toBe(false);
+  expect(holidaysForCity(2027, 'recife', { carnival: false }).has('2027-05-27')).toBe(false);
 
   const nac = holidaysForCity(2027, 'nacional', { carnival: false });
   expect(nac.get('2027-05-01')).toBe('Dia do Trabalho');
   expect(nac.has('2027-01-25')).toBe(false);
   expect(nac.has('2027-08-15')).toBe(false);
+  expect(nac.has('2027-05-27')).toBe(false);
+  expect(
+    holidaysForCity(2027, 'nacional', { carnival: false, corpusChristi: true }).get('2027-05-27'),
+  ).toBe('Corpus Christi');
 });
 
 test('dates', () => {

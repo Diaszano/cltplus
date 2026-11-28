@@ -18,5 +18,5 @@ export const tables2026: TaxTables = {
   ],
   dependentDeduction: 189.59,
   simplifiedDiscount: 607.2,
-  reduction: { fullUpTo: 5000, partialUpTo: 7350, a: 978.62, b: 0.133145 },
+  reduction: { fullUpTo: 5000, fullCap: 312.89, partialUpTo: 7350, a: 978.62, b: 0.133145 },
 };

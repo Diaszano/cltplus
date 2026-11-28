@@ -1,7 +1,7 @@
 import { calcInss } from './inss';
 import { calcIrrf } from './irrf';
 import { round2 } from './money';
-import { tablesFor } from './tables';
+import { tablesForPeriod, type TaxPeriod } from './tables';
 
 export function calcThirteenth(i: {
   salary: number;
@@ -10,8 +10,9 @@ export function calcThirteenth(i: {
   dependents: number;
   alimony?: number;
   year: number;
+  period?: TaxPeriod;
 }) {
-  const { tables, fallback } = tablesFor(i.year);
+  const { tables, fallback } = tablesForPeriod(i.year, i.period);
   const errors: Partial<Record<'monthsWorked', string>> = {};
   if (!Number.isInteger(i.monthsWorked) || i.monthsWorked < 1 || i.monthsWorked > 12) {
     errors.monthsWorked = 'Informe de 1 a 12 meses trabalhados no ano.';

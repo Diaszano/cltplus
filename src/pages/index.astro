@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import ToolLinks from '../components/ToolLinks.astro';
+import { withBase } from '../lib/url';
 ---
 
 <Base
@@ -18,6 +19,9 @@ import ToolLinks from '../components/ToolLinks.astro';
       <li>100% no seu aparelho</li>
       <li>Sem cadastro</li>
     </ul>
+    <a class="btn btn--soft" href={withBase('/guia')}>
+      Guia da CLT e dos descontos
+    </a>
   </section>
   <ToolLinks />
 </Base>

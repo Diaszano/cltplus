@@ -1,6 +1,6 @@
 import { round2 } from './money';
-import { tablesFor } from './tables';
-import { calcInss } from './inss';
+import { tablesForPeriod, type TaxPeriod } from './tables';
+import { traceInss } from './inss';
 import { calcIrrf } from './irrf';
 
 export const MONTHLY_HOURS = 220;
@@ -9,12 +9,14 @@ export const NIGHT_RATE = 0.2;
 
 export type ItemMode = 'value' | 'percent' | 'hours' | 'days';
 export type EarningKind = 'other' | 'overtime' | 'night' | 'bonus' | 'exempt';
-export type DeductionKind = 'transport' | 'alimony' | 'absence' | 'other';
+export type DeductionKind = 'transport' | 'meal' | 'alimony' | 'absence' | 'other';
+export const PAT_MAX_PERCENT = 20;
 
 export type Item = {
   name: string;
   mode: ItemMode;
   amount: number;
+  benefitCost?: number;
   kind?: EarningKind | DeductionKind;
   overtimeRate?: 50 | 100;
   bonusType?: 'salarial' | 'premio';
@@ -73,10 +75,11 @@ export function calcNetSalary(i: {
   deductions: Item[];
   dependents: number;
   year: number;
+  period?: TaxPeriod;
   monthlyHours?: number;
 }) {
   const monthlyHours = i.monthlyHours ?? MONTHLY_HOURS;
-  const { tables, fallback } = tablesFor(i.year);
+  const { tables, fallback } = tablesForPeriod(i.year, i.period);
   const val = (it: Item, base: number) => {
     if (it.mode === 'percent') return round2((base * it.amount) / 100);
     if (it.mode === 'days') return round2((i.baseSalary / 30) * it.amount);
@@ -92,6 +95,17 @@ export function calcNetSalary(i: {
 
   // VT % is over the base salary (Lei 7.418); every other % deduction is over the gross
   const deductions = i.deductions.map((d, idx) => {
+    if (d.kind === 'meal' && d.mode === 'percent') {
+      const cost = d.benefitCost;
+      if (cost === undefined || !Number.isFinite(cost) || cost < 0) {
+        errors[String(idx)] = 'Informe o custo direto do benefício.';
+        return { name: d.name, value: 0 };
+      }
+      if (d.amount > PAT_MAX_PERCENT) {
+        errors[String(idx)] = 'No PAT, a participação máxima é de 20%.';
+      }
+      return { name: d.name, value: round2((cost * Math.min(d.amount, PAT_MAX_PERCENT)) / 100) };
+    }
     let value = val(d, d.kind === 'transport' ? i.baseSalary : gross);
     if (d.kind === 'transport') {
       const cap = round2(i.baseSalary * 0.06);
@@ -111,15 +125,17 @@ export function calcNetSalary(i: {
   const inssBase = Math.max(0, round2(i.baseSalary + inssEarnings - absences));
   const irrfBase = Math.max(0, round2(gross - absences));
 
-  const inss = calcInss(inssBase, tables);
+  const inssTrace = traceInss(inssBase, tables);
+  const inss = inssTrace.total;
   const alimony = deductions.reduce(
     (s, d, idx) => (i.deductions[idx].kind === 'alimony' ? s + d.value : s),
     0,
   );
-  const { tax: irrf } = calcIrrf(
+  const irrfTrace = calcIrrf(
     { taxableIncome: irrfBase, inss, dependents: i.dependents, alimony },
     tables,
   );
+  const irrf = irrfTrace.tax;
   const net = round2(
     gross + exemptTotal - inss - irrf - deductions.reduce((s, d) => s + d.value, 0),
   );
@@ -132,6 +148,8 @@ export function calcNetSalary(i: {
     earnings,
     inss,
     irrf,
+    inssTrace,
+    irrfTrace,
     deductions,
     net,
     tableYear: tables.year,

@@ -1,4 +1,5 @@
 ---
+import TaxPeriodFields from '../components/TaxPeriodFields.astro';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Field from '../components/Field.astro';
@@ -30,6 +31,7 @@ import { withBase } from '../lib/url';
   <div class="tool-layout">
     <form class="card tool-form" id="overtime-form" novalidate>
       <h2>Seus dados</h2>
+      <TaxPeriodFields />
       <Field id="salario" label="Salário bruto" prefix="R$" value="3.225,00" />
       <ScheduleField />
       <Field

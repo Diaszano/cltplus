@@ -7,6 +7,22 @@ import { round2 } from '../src/lib/money';
 import { tablesFor } from '../src/lib/tables';
 
 describe('calcVacationMonth', () => {
+  it('explains when a local holiday moves the payment earlier', () => {
+    const input = {
+      salary: 4500,
+      start: '2026-12-10',
+      days: 30,
+      soldDays: 0,
+      dependents: 0,
+      payday: 5,
+    };
+    const bh = calcVacationMonth({ ...input, calendar: { city: 'bh', carnival: false } }).events[0];
+    const sp = calcVacationMonth({ ...input, calendar: { city: 'sp', carnival: false } }).events[0];
+    expect(bh.date).toBe('2026-12-07');
+    expect(bh.detail).toContain('Imaculada Conceição');
+    expect(sp.date).toBe('2026-12-08');
+  });
+
   it('timeline across two months matches receipt INSS and allocates credit across competences', () => {
     const t = tablesFor(2027).tables;
     const r = calcVacationMonth({
@@ -279,4 +295,21 @@ describe('calcVacationMonth', () => {
     });
     expect(r.events.some((e) => e.title.startsWith('Adiantamento'))).toBe(false);
   });
+});
+
+it('keeps a covered vacation receipt visible when the following salary has no IRRF table', () => {
+  const result = calcVacationMonth({
+    salary: 3225,
+    start: '2026-12-14',
+    days: 10,
+    soldDays: 0,
+    dependents: 0,
+    payday: 5,
+  });
+  expect(result.events.find((event) => event.title === 'Pagamento das férias')?.unavailable).toBe(
+    false,
+  );
+  expect(result.events.find((event) => event.title === 'Salário de dezembro')?.unavailable).toBe(
+    true,
+  );
 });

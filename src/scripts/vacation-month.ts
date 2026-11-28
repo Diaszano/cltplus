@@ -1,7 +1,9 @@
-import { calcVacationMonth } from '../lib/vacation-month';
+import { missingTaxRules, showTaxSources } from './tax-period';
+import { calcVacationMonth, type TimelineEvent } from '../lib/vacation-month';
 import { formatBRL } from '../lib/money';
 import { addDays, MONTHS } from '../lib/calendar/dates';
 import { isValidStart } from '../lib/calendar/best-dates';
+import type { CalendarOptions, HolidayCity } from '../lib/calendar/holidays';
 import { parseVacationMonthQuery, validateVacationMonthForm } from '../lib/validation';
 import { formatField, syncErrors, todayISO, updateTableNote } from './form';
 import { initFormPersistence, restoreForm } from './persist';
@@ -39,6 +41,12 @@ const [
   'adv-valor',
   'adv-dia',
 ].map(el);
+const city = document.getElementById('cidade') as HTMLSelectElement;
+const calendarOptions = (): CalendarOptions => ({
+  city: city.value as HolidayCity,
+  carnival: el('carnaval').checked,
+  corpusChristi: el('corpus-christi').checked,
+});
 const touched = new Set<string>();
 let shown = new Set<string>();
 
@@ -48,13 +56,13 @@ const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /** First allowed start at least 30 days ahead (art. 135 notice). */
 function defaultStart(): string {
-  const opts = { workSaturday: saturday.checked, carnival: false };
+  const opts = { workSaturday: saturday.checked, ...calendarOptions() };
   let d = addDays(todayISO(), 30);
   while (!isValidStart(d, opts)) d = addDays(d, 1);
   return d;
 }
 
-function render(events: { date: string; title: string; amount: number; detail: string }[]) {
+function render(events: TimelineEvent[]) {
   const ol = document.getElementById('timeline')!;
   if (!events.length) {
     const li = document.createElement('li');
@@ -85,14 +93,14 @@ function render(events: { date: string; title: string; amount: number; detail: s
       t.textContent = e.title;
       const a = document.createElement('span');
       a.className = pos ? 'timeline__amount pos' : 'timeline__amount';
-      a.textContent = formatBRL(e.amount);
+      a.textContent = e.unavailable ? '—' : formatBRL(e.amount);
       const d = document.createElement('span');
       d.className = 'timeline__detail';
-      d.textContent = e.detail;
+      d.textContent = e.unavailable ? missingTaxRules : e.detail;
       body.append(t, a, d);
       const vh = document.createElement('span');
       vh.className = 'vh';
-      vh.textContent = `${day} de ${MONTHS[mi]}: ${e.title}, ${formatBRL(e.amount)}. ${e.detail}`;
+      vh.textContent = `${day} de ${MONTHS[mi]}: ${e.title}, ${e.unavailable ? missingTaxRules : `${formatBRL(e.amount)}. ${e.detail}`}`;
       li.append(badge, body, vh);
       return li;
     }),
@@ -106,6 +114,7 @@ function update() {
   document.getElementById('pagamento-suffix')!.textContent =
     pagamentoTipo === 'calendar' ? 'do mês seguinte' : 'º dia útil do mês seguinte';
 
+  const calendar = calendarOptions();
   const res = validateVacationMonthForm({
     salario: salary.value,
     inicio: start.value,
@@ -117,6 +126,7 @@ function update() {
     'outros-descontos': otherDed.value,
     pagamento: payday.value,
     pagamentoTipo,
+    calendar,
     decimo: thirteenth.checked,
     sabado: saturday.checked,
     adiantamento: adv.checked,
@@ -132,12 +142,13 @@ function update() {
     return;
   }
 
-  const r = calcVacationMonth(res.data);
+  const r = calcVacationMonth({ ...res.data, calendar });
+  showTaxSources(r.periods);
   render(r.events);
   const vac = r.events.find((e) => e.title === 'Pagamento das férias')!;
   document.getElementById('why-text')!.textContent =
     `Os dias de férias já foram pagos adiantado, no dia ${dm(vac.date)}. Por isso os salários dos meses seguintes pagam só os dias em que você trabalhou. O dinheiro não sumiu: ele chegou antes.`;
-  why.hidden = false;
+  why.hidden = Boolean(vac.unavailable);
   updateTableNote(r.tableYear, r.fallback, Number(vac.date.slice(0, 4)));
   shown = syncErrors(new Map(), touched, shown);
 }

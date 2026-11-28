@@ -2,7 +2,7 @@ import { addDays, daysInMonth, diffDays } from './calendar/dates';
 import { calcInss } from './inss';
 import { calcIrrf } from './irrf';
 import { round2 } from './money';
-import { tablesFor } from './tables';
+import { tablesForPeriod } from './tables';
 
 export type TerminationReason = 'sem-justa-causa' | 'pedido-demissao' | 'justa-causa' | 'acordo';
 export type NoticeType = 'trabalhado' | 'indenizado' | 'dispensado';
@@ -67,6 +67,7 @@ export function calcTermination(i: {
   salary: number;
   admissionDate: string;
   terminationDate: string;
+  paidOn?: string;
   reason: TerminationReason;
   noticeType: NoticeType;
   hasAccruedVacation: boolean;
@@ -77,7 +78,10 @@ export function calcTermination(i: {
 }) {
   const [admY, admM, admD] = parseYMD(i.admissionDate);
   const [termY, termM, termD] = parseYMD(i.terminationDate);
-  const { tables, fallback } = tablesFor(termY);
+  const { tables, fallback } = tablesForPeriod(termY, {
+    competence: i.terminationDate.slice(0, 7),
+    paidOn: i.paidOn ?? i.terminationDate,
+  });
 
   const completeYears = Math.max(
     0,

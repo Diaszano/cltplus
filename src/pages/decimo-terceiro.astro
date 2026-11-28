@@ -29,6 +29,12 @@ import { withBase } from '../lib/url';
   <div class="tool-layout">
     <form class="card tool-form" id="thirteenth-form" novalidate>
       <h2>Seus dados</h2>
+      <Field
+        id="tax-payment"
+        label="Data de quitação do 13º"
+        type="date"
+        hint="Informe a data da segunda parcela ou do pagamento em parcela única."
+      />
       <Field id="salario" label="Salário bruto" prefix="R$" value="3.225,00" />
       <Field
         id="meses"

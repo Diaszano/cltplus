@@ -1,3 +1,4 @@
+import { missingTaxRules, showTaxSources } from './tax-period';
 import { calcThirteenth } from '../lib/thirteenth';
 import { formatBRL } from '../lib/money';
 import { validateThirteenthForm } from '../lib/validation';
@@ -5,8 +6,8 @@ import {
   formatField,
   showResult,
   signedBRL,
-  syncErrors,
   todayISO,
+  syncErrors,
   updateTableNote,
   type ResultRow,
 } from './form';
@@ -32,7 +33,6 @@ function selectedInstallments(): 'two' | 'single' {
 }
 
 function update() {
-  const year = Number(todayISO().slice(0, 4));
   const installments = selectedInstallments();
   const res = validateThirteenthForm({
     salario: salary.value,
@@ -51,6 +51,10 @@ function update() {
   }
 
   const data = res.data;
+  const paidOn = el('tax-payment').value;
+  const year = Number(paidOn.slice(0, 4));
+  const period = { competence: paidOn ? `${year}-12` : '', paidOn };
+  showTaxSources(period.competence, period.paidOn);
   const r = calcThirteenth({
     salary: data.salary,
     monthsWorked: data.monthsWorked,
@@ -58,16 +62,18 @@ function update() {
     dependents: data.dependents,
     alimony: data.alimony,
     year,
+    period,
   });
+  updateTableNote(r.tableYear, r.fallback, year);
+  if (r.fallback) {
+    showResult('resultado', null, missingTaxRules);
+    return;
+  }
 
   const rate = r.gross > 0 ? ((r.inss / r.gross) * 100).toFixed(1).replace('.', ',') : '0,0';
-  const rule = `regra de ${r.tableYear}`;
-  const irSub =
-    r.gross <= 5000
-      ? `Isento até R$ 5.000 (${rule}) · tributação exclusiva`
-      : r.gross <= 7350
-        ? `${r.irrf === 0 ? 'Zerado pela redução' : 'Com redução'} da ${rule} · tributação exclusiva`
-        : `Tributação exclusiva na fonte (${r.irrfMethod === 'simplified' ? 'desconto simplificado' : 'deduções legais'})`;
+  const method = r.irrfMethod === 'simplified' ? 'desconto simplificado' : 'deduções legais';
+  const reduction = r.irrfReduction > 0 ? ` · redução de ${formatBRL(r.irrfReduction)}` : '';
+  const irSub = `Tributação exclusiva na fonte (${method})${reduction}`;
 
   const rows: ResultRow[] = [
     {
@@ -116,7 +122,6 @@ function update() {
       ? `1ª parcela: ${formatBRL(r.firstInstallment)} · 2ª parcela: ${formatBRL(r.secondInstallment)}`
       : 'Pago em parcela única';
   showResult('resultado', r.totalNet, sub, rows);
-  updateTableNote(r.tableYear, r.fallback, year);
   shown = syncErrors(new Map(), touched, shown);
 }
 
@@ -141,4 +146,5 @@ form.addEventListener('keydown', (e) => {
 });
 restoreForm(form, 'cltplus:form:decimo-terceiro:v1');
 initFormPersistence(form, 'cltplus:form:decimo-terceiro:v1');
+el('tax-payment').value ||= `${todayISO().slice(0, 4)}-12-20`;
 update();

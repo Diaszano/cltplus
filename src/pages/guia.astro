@@ -1,0 +1,137 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { cltSource, payrollGuide } from '../lib/payroll-guide';
+import { withBase } from '../lib/url';
+---
+
+<Base
+  title="Guia da CLT e dos descontos"
+  description="Entenda as principais rubricas do holerite, saiba como cada desconto é calculado e consulte as fontes oficiais."
+>
+  <div class="legal-page">
+    <header>
+      <a class="back-link" href={withBase('/')}>
+        <Icon name="arrowLeft" size={18} />
+        Todas as ferramentas
+      </a>
+      <h1 class="page-title">Guia da CLT e dos descontos</h1>
+      <p class="subtitle">
+        O art. 462 da CLT limita os descontos no salário. A regra geral prevê descontos por
+        adiantamentos, previsão legal ou contrato coletivo.
+        <a href={cltSource.href}>{cltSource.label}</a>
+      </p>
+    </header>
+
+    <div id="guide-filter" class="card guide-filter" hidden>
+      <div class="field">
+        <label for="guide-search">Buscar desconto</label>
+        <input
+          id="guide-search"
+          class="input"
+          type="search"
+          placeholder="Ex. INSS ou vale-transporte"
+        />
+      </div>
+      <button id="guide-clear" class="btn btn--soft" type="button" disabled>
+        Limpar busca
+      </button>
+      <p id="guide-status" role="status"></p>
+    </div>
+
+    {payrollGuide.map(({ id, title, incidence, basis, exceptions, source, reviewedOn }) => (
+      <article id={id} class="card legal-doc guide-entry" aria-labelledby={`${id}-title`}>
+        <section class="legal-doc__section">
+          <h2 id={`${id}-title`}>{title}</h2>
+          <p>{incidence}</p>
+          <p>
+            <strong>Como calcular.</strong> {basis}
+          </p>
+          <p>
+            <strong>Quando muda.</strong> {exceptions}
+          </p>
+          <p>
+            <a href={source.href}>{source.label}</a>
+            <span>
+              {' '}
+              · Revisado em{' '}
+              <time datetime={reviewedOn}>{reviewedOn.split('-').reverse().join('/')}</time>
+            </span>
+          </p>
+        </section>
+      </article>
+    ))}
+
+    <a class="btn btn--soft guide-calculator" href={withBase('/salario-liquido')}>
+      Calcular salário líquido
+    </a>
+  </div>
+</Base>
+
+<script>
+  import { payrollGuide, searchPayrollGuide } from '../lib/payroll-guide';
+
+  const filter = document.querySelector<HTMLElement>('#guide-filter');
+  const input = document.querySelector<HTMLInputElement>('#guide-search');
+  const clear = document.querySelector<HTMLButtonElement>('#guide-clear');
+  const status = document.querySelector<HTMLElement>('#guide-status');
+
+  if (filter && input && clear && status) {
+    const update = () => {
+      const matches = new Set(searchPayrollGuide(input.value).map(({ id }) => id));
+      for (const { id } of payrollGuide) {
+        const entry = document.getElementById(id);
+        if (entry) entry.hidden = !matches.has(id);
+      }
+      clear.disabled = !input.value;
+      status.textContent = matches.size ? '' : 'Nenhum desconto encontrado.';
+    };
+
+    input.addEventListener('input', update);
+    clear.addEventListener('click', () => {
+      input.value = '';
+      update();
+      input.focus();
+    });
+    window.addEventListener('hashchange', () => {
+      if (!payrollGuide.some(({ id }) => location.hash === `#${id}`)) return;
+      input.value = '';
+      update();
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    });
+    filter.hidden = false;
+    update();
+  }
+</script>
+
+<style>
+  .guide-filter {
+    display: flex;
+    align-items: end;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 1.25rem;
+  }
+
+  .guide-filter .field {
+    flex: 1 1 15rem;
+  }
+
+  .guide-filter[hidden],
+  .guide-entry[hidden],
+  #guide-status:empty {
+    display: none;
+  }
+
+  #guide-status {
+    flex-basis: 100%;
+  }
+
+  .guide-entry {
+    scroll-margin-top: 7rem;
+  }
+
+  .guide-calculator {
+    align-self: flex-start;
+  }
+</style>

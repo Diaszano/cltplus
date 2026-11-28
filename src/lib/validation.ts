@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { parseBRL, parseHours } from './money';
-import type { Item } from './net-salary';
+import { PAT_MAX_PERCENT, type Item } from './net-salary';
 import { addDays, diffDays, weekday } from './calendar/dates';
-import { holidaysBH } from './calendar/holidays';
+import { holidayOn, type CalendarOptions } from './calendar/holidays';
 import { isLegalSplit, isValidStart } from './calendar/best-dates';
 
 export const MSG_BASE_SALARY = 'Informe o salário base para calcular.';
@@ -36,21 +36,21 @@ export function isValidISODate(iso: string): boolean {
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }
 
-export function vacationStartError(iso: string, workSaturday: boolean): string | null {
-  const opts = { workSaturday, carnival: false };
+export function vacationStartError(
+  iso: string,
+  workSaturday: boolean,
+  calendar: CalendarOptions = { carnival: false },
+): string | null {
+  const opts = { workSaturday, ...calendar };
   if (isValidStart(iso, opts)) return null;
   for (const n of [1, 2]) {
     const d = addDays(iso, n);
-    const name = holidaysBH(+d.slice(0, 4), { carnival: false }).get(d);
+    const name = holidayOn(d, opts);
     if (name)
       return `As férias não podem começar 2 dias antes de um feriado (${name}). Escolha outra data.`;
   }
   const wd = weekday(iso);
-  if (
-    wd === 0 ||
-    (wd === 6 && !opts.workSaturday) ||
-    holidaysBH(+iso.slice(0, 4), { carnival: false }).has(iso)
-  ) {
+  if (wd === 0 || (wd === 6 && !opts.workSaturday) || holidayOn(iso, opts)) {
     return 'Escolha um dia útil para começar as férias.';
   }
   if (opts.workSaturday) {
@@ -154,6 +154,8 @@ export const rawItemSchema = z.object({
   mode: z.enum(['value', 'percent', 'hours', 'days']),
   raw: z.string(),
   kind: z.string(),
+  benefitCost: z.string().optional(),
+  mealBase: z.enum(['gross', 'pat']).optional(),
   overtimeRate: z.union([z.literal(50), z.literal(100)]).optional(),
   bonusType: z.enum(['salarial', 'premio']).optional(),
 });
@@ -162,6 +164,18 @@ export type RawItem = z.infer<typeof rawItemSchema>;
 
 export function createItemSchema(isDeduction: boolean) {
   return rawItemSchema.transform((r, ctx): { inputId: string; item: Item } => {
+    let kind = r.kind;
+    if (isDeduction && kind === 'meal-review') {
+      if (r.mode === 'percent' && r.mealBase === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['mealBase'],
+          message: 'Escolha a base do percentual salvo.',
+        });
+        return z.NEVER;
+      }
+      kind = r.mealBase === 'pat' ? 'meal' : 'other';
+    }
     const trimmed = r.raw.trim();
     let amount: number | null;
     if (trimmed === '') {
@@ -182,13 +196,30 @@ export function createItemSchema(isDeduction: boolean) {
         return addCustomError(ctx, MSG_PERCENT_MAX);
       }
     }
+    let benefitCost: number | undefined;
+    if (isDeduction && kind === 'meal' && r.mode === 'percent') {
+      if (amount > PAT_MAX_PERCENT) {
+        return addCustomError(ctx, 'No PAT, a participação máxima é de 20%.');
+      }
+      const cost = parseBRL(r.benefitCost ?? '');
+      if (cost === null || !Number.isFinite(cost)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['benefitCost'],
+          message: 'Informe o custo direto do benefício.',
+        });
+        return z.NEVER;
+      }
+      benefitCost = cost;
+    }
     return {
       inputId: r.inputId,
       item: {
         name: r.name,
         mode: r.mode,
         amount,
-        kind: r.kind as Item['kind'],
+        kind: kind as Item['kind'],
+        benefitCost,
         overtimeRate: r.overtimeRate,
         bonusType: r.bonusType,
       },
@@ -225,9 +256,15 @@ export function validateNetSalaryForm(raw: {
   const res = netSalaryFormSchema.safeParse(raw);
   if (!res.success) {
     const errors = collectZodErrors(res.error, (issue) => {
-      const [head, idx] = issue.path;
+      const [head, idx, field] = issue.path;
       if (head === 'ganhos' && typeof idx === 'number') return raw.ganhos[idx]?.inputId;
-      if (head === 'descontos' && typeof idx === 'number') return raw.descontos[idx]?.inputId;
+      if (head === 'descontos' && typeof idx === 'number') {
+        const id = raw.descontos[idx]?.inputId;
+        if (!id) return undefined;
+        if (field === 'benefitCost') return `${id}-benefit-cost`;
+        if (field === 'mealBase') return `${id}-meal-base`;
+        return id;
+      }
       return head !== undefined ? String(head) : undefined;
     });
     return { ok: false, errors };
@@ -304,6 +341,7 @@ export function createVacationMonthSchema(opts: {
   workSaturday: boolean;
   hasAdvance: boolean;
   paydayType?: 'business' | 'calendar';
+  calendar?: CalendarOptions;
 }) {
   const isCalendar = opts.paydayType === 'calendar';
   return z.object({
@@ -311,7 +349,7 @@ export function createVacationMonthSchema(opts: {
     inicio: z.string().transform((raw, ctx) => {
       const t = raw.trim();
       if (!t || !isValidISODate(t)) return addCustomError(ctx, MSG_START);
-      const err = vacationStartError(t, opts.workSaturday);
+      const err = vacationStartError(t, opts.workSaturday, opts.calendar);
       if (err) return addCustomError(ctx, err);
       return t;
     }),
@@ -345,6 +383,7 @@ export function validateVacationMonthForm(raw: {
   'outros-descontos': string;
   pagamento: string;
   pagamentoTipo?: 'business' | 'calendar';
+  calendar?: CalendarOptions;
   decimo: boolean;
   sabado: boolean;
   adiantamento: boolean;
@@ -374,6 +413,7 @@ export function validateVacationMonthForm(raw: {
     workSaturday: raw.sabado,
     hasAdvance: raw.adiantamento,
     paydayType,
+    calendar: raw.calendar,
   });
   const res = schema.safeParse({
     salario: raw.salario,

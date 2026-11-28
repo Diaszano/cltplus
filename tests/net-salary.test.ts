@@ -3,6 +3,19 @@ import { calcNetSalary } from '../src/lib/net-salary';
 import { round2 } from '../src/lib/money';
 
 describe('calcNetSalary', () => {
+  it('calculates PAT participation from benefit cost and keeps fixed amounts', () => {
+    const result = calcNetSalary({
+      baseSalary: 3000,
+      dependents: 0,
+      year: 2026,
+      earnings: [],
+      deductions: [
+        { name: 'VA', kind: 'meal', mode: 'percent', amount: 20, benefitCost: 500 },
+        { name: 'VA 2', kind: 'meal', mode: 'value', amount: 70 },
+      ],
+    });
+    expect(result.deductions.map(({ value }) => value)).toEqual([100, 70]);
+  });
   it('computes net with earnings and deductions', () => {
     const r = calcNetSalary({
       baseSalary: 4500,

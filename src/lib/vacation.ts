@@ -1,5 +1,5 @@
 import { round2 } from './money';
-import { tablesFor } from './tables';
+import { tablesForPeriod, type TaxPeriod } from './tables';
 import { calcInss } from './inss';
 import { calcIrrf } from './irrf';
 
@@ -10,10 +10,11 @@ export function calcVacation(i: {
   averageExtras: number;
   dependents: number;
   year: number;
+  period?: TaxPeriod;
   alimony?: number;
   advanceThirteenth?: boolean;
 }) {
-  const { tables, fallback } = tablesFor(i.year);
+  const { tables, fallback } = tablesForPeriod(i.year, i.period);
   const errors: Partial<Record<'days' | 'soldDays', string>> = {};
   if (i.days < 5 || i.days > 30) errors.days = 'As férias precisam ter de 5 a 30 dias.';
   else if (i.soldDays > 10)
