@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T17:59:00-03:00",
+  "title": "Design System: CLT+",
+  "extensions": {
+    "colorMeta": {
+      "pine-ink": {
+        "role": "primary",
+        "displayName": "Tinta Pinho",
+        "canonical": "#14533c",
+        "tonalRamp": [
+          "#071f16",
+          "#0d3b2a",
+          "#14533c",
+          "#2a7358",
+          "#4f917a",
+          "#7fb2a0",
+          "#b3d2c6",
+          "#e3efe9"
+        ]
+      },
+      "terracotta": {
+        "role": "secondary",
+        "displayName": "Terracota",
+        "canonical": "#b84a27",
+        "tonalRamp": [
+          "#3a160a",
+          "#6a2a14",
+          "#933b1d",
+          "#b84a27",
+          "#d0704f",
+          "#e19a80",
+          "#efc5b5",
+          "#f8e6de"
+        ]
+      },
+      "uncoated-paper": {
+        "role": "neutral",
+        "displayName": "Papel Fosco",
+        "canonical": "#f6f3ec",
+        "tonalRamp": [
+          "#3a362e",
+          "#5e584d",
+          "#8a8375",
+          "#b2a898",
+          "#cfc7b8",
+          "#dcd4c6",
+          "#ede8dc",
+          "#f6f3ec"
+        ]
+      },
+      "carbon-ink": {
+        "role": "neutral",
+        "displayName": "Tinta Carbono",
+        "canonical": "#171614",
+        "tonalRamp": [
+          "#171614",
+          "#2a2825",
+          "#3f3c37",
+          "#59544c",
+          "#7a746a",
+          "#9c968b",
+          "#c4beb2",
+          "#e8e2d5"
+        ]
+      },
+      "sage": {
+        "role": "primary-dark",
+        "displayName": "Sálvia",
+        "canonical": "#86cfa8",
+        "tonalRamp": [
+          "#0f1a14",
+          "#1f2f27",
+          "#2f5a45",
+          "#4f9070",
+          "#6fb48f",
+          "#86cfa8",
+          "#a9e0c3",
+          "#d2f0e0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Título da página inicial, com itálico na cor primária."
+      },
+      "headline": { "displayName": "Headline", "purpose": "Título de cada calculadora." },
+      "title": { "displayName": "Title", "purpose": "Nome das ferramentas na lista da home." },
+      "value": {
+        "displayName": "Value",
+        "purpose": "Resultado principal, em serifa com números lining e tabulares."
+      },
+      "body": { "displayName": "Body", "purpose": "Texto de interface, dicas e subtítulos." },
+      "label": { "displayName": "Label", "purpose": "Rótulos de campos e grupos." },
+      "ledger": {
+        "displayName": "Ledger",
+        "purpose": "Coluna de valores do demonstrativo, única voz monoespaçada."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet-light",
+        "value": "0 1px 2px rgb(23 22 20 / 0.04), 0 6px 20px -12px rgb(23 22 20 / 0.08)",
+        "purpose": "Descola cartões do papel no tema claro."
+      },
+      {
+        "name": "sheet-dark",
+        "value": "0 1px 0 rgb(0 0 0 / 0.35)",
+        "purpose": "Linha fina sob cartões no tema escuro; a profundidade vem das camadas tonais."
+      },
+      {
+        "name": "sticky-bar",
+        "value": "0 -4px 16px rgb(23 22 20 / 0.08)",
+        "purpose": "Barra de resultado fixa no celular."
+      },
+      {
+        "name": "focus-halo-light",
+        "value": "0 0 0 3px rgb(20 83 60 / 0.18)",
+        "purpose": "Foco de campos no tema claro."
+      },
+      {
+        "name": "focus-halo-dark",
+        "value": "0 0 0 3px rgb(134 207 168 / 0.28)",
+        "purpose": "Foco de campos no tema escuro."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-fast",
+        "value": "0.15s ease",
+        "purpose": "Hover e foco de links, botões, chips e campos."
+      },
+      {
+        "name": "reduced",
+        "value": "0.001ms",
+        "purpose": "Aplicado a tudo com prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "768px" },
+      { "name": "desktop", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal da tela; usada uma vez por vista.",
+      "html": "<button class=\"ds-btn\">Ver como fica meu salário no mês</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 16px; border: 1px solid #14533c; border-radius: 6px; background: #14533c; color: #fffdf9; font: 600 14.5px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; } .ds-btn:hover { background: #0d3b2a; border-color: #0d3b2a; } .ds-btn:focus-visible { outline: 2px solid #14533c; outline-offset: 2px; }"
+    },
+    {
+      "name": "Soft Button",
+      "kind": "button",
+      "refersTo": "button-soft",
+      "description": "Ação secundária de adicionar item, com borda tracejada.",
+      "html": "<button class=\"ds-soft\">+ Adicionar ganho</button>",
+      "css": ".ds-soft { padding: 9px 14px; border: 1px dashed #b2a898; border-radius: 6px; background: transparent; color: #171614; font: 600 13.5px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; transition: all .15s ease; } .ds-soft:hover { border-style: solid; border-color: #14533c; background: #e3efe9; color: #14533c; } .ds-soft:focus-visible { outline: 2px solid #14533c; outline-offset: 2px; }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Atalho para adicionar um item sugerido.",
+      "html": "<button class=\"ds-chip\">Comissão</button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border: 1px solid #dcd4c6; border-radius: 4px; background: #ede8dc; color: #171614; font: 500 12.5px 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; transition: all .15s ease; } .ds-chip::before { content: '+'; margin-right: 5px; color: #59544c; } .ds-chip:hover { border-color: #14533c; background: #e3efe9; color: #14533c; } .ds-chip:hover::before { color: #14533c; } .ds-chip:focus-visible { outline: 2px solid #14533c; outline-offset: 2px; }"
+    },
+    {
+      "name": "Currency Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de valor em reais com prefixo.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-pre\">R$</span><input value=\"4.500,00\" /></label>",
+      "css": ".ds-field { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid #b2a898; border-radius: 6px; background: #fffdf9; font: 500 15.5px 'IBM Plex Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; transition: border-color .15s ease, box-shadow .15s ease; } .ds-field:focus-within { border-color: #14533c; box-shadow: 0 0 0 3px rgb(20 83 60 / .18); } .ds-pre { color: #59544c; font-size: 14px; } .ds-field input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: 0; font: inherit; color: #171614; }"
+    },
+    {
+      "name": "Navigation Link",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Item da navegação principal; atual com sublinhado pinho.",
+      "html": "<nav class=\"ds-nav\"><a>Salário líquido</a><a aria-current=\"page\">Férias</a><a>Mês das férias</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 22px; font: 500 14.5px 'IBM Plex Sans', system-ui, sans-serif; color: #59544c; } .ds-nav a { padding: 4px 0; cursor: pointer; transition: color .15s ease; } .ds-nav a:hover { color: #171614; } .ds-nav a[aria-current='page'] { color: #171614; font-weight: 600; box-shadow: inset 0 -2px 0 #14533c; }"
+    },
+    {
+      "name": "Demonstrativo",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Cartão de resultado com valor em serifa e linhas de ledger.",
+      "html": "<section class=\"ds-card\"><p class=\"ds-label\">Você recebe</p><p class=\"ds-value\">R$ 4.068,49</p><dl><div class=\"ds-row\"><dt>Salário base</dt><dd>R$ 4.500,00</dd></div><div class=\"ds-row\"><dt>INSS</dt><dd>– R$ 431,51</dd></div><div class=\"ds-row ds-total\"><dt>Salário líquido</dt><dd>R$ 4.068,49</dd></div></dl></section>",
+      "css": ".ds-card { padding: 20px; border: 1px solid #dcd4c6; border-radius: 6px; background: #fffdf9; box-shadow: 0 1px 2px rgb(23 22 20 / .04), 0 6px 20px -12px rgb(23 22 20 / .08); font: 400 15.5px 'IBM Plex Sans', system-ui, sans-serif; color: #171614; } .ds-label { margin: 0; font-size: 14px; font-weight: 600; color: #59544c; } .ds-value { margin: 6px 0 12px; font: 600 42px/1.05 'Newsreader Variable', Georgia, serif; letter-spacing: -.025em; color: #14533c; font-variant-numeric: lining-nums tabular-nums; } dl { margin: 0; } .ds-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed #dcd4c6; } .ds-row dt, .ds-row dd { margin: 0; } .ds-row dd { font: 14px 'IBM Plex Mono', monospace; } .ds-total { border-top: 1.5px solid #171614; border-bottom: 0; font-weight: 700; margin-top: 2px; padding-top: 11px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Holerite Impresso",
+    "overview": "CLT+ é uma ferramenta de contas: a pessoa chega com uma dúvida de dinheiro e sai com um número. O sistema se comporta como um holerite bem impresso — papel quente sem brilho, tinta verde-pinho, filetes finos e números alinhados. Nada pede atenção além do valor que importa. O tom é sóbrio e preciso, com um único gesto de autoria: o itálico em serifa no título da página inicial.\n\nA densidade é média e a hierarquia vem de tipografia e filetes, não de caixas coloridas. A mesma estrutura serve ao tema claro (papel e tinta) e ao escuro (papel de noite, tinta de sálvia): os papéis trocam, a lógica de camadas continua.",
+    "keyCharacteristics": [
+      "Papel quente, nunca branco puro nem cinza-azulado.",
+      "Três vozes tipográficas com papéis fixos: serifa para títulos e valores, sem serifa para interface, monoespaçada só para a coluna de valores do demonstrativo.",
+      "Um acento de ação (pinho no claro, sálvia no escuro) e um acento de marca (terracota) usado só no `+` do logo e em feriados.",
+      "Cantos de 6px, filetes de 1px, ações secundárias com borda tracejada."
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "Só um verde de ação por tema. Valor líquido, botão e foco compartilham o mesmo pinho (claro) ou sálvia (escuro); azul e verde nunca convivem.",
+        "section": "colors"
+      },
+      {
+        "name": "The Warm Paper Rule",
+        "body": "Nenhum neutro é frio. Branco puro e cinza-azulado ficam de fora, nos dois temas.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three Voices Rule",
+        "body": "Serifa fala de título e valor, sem serifa fala de interface, mono só alinha números. Rótulos, chips, badges e rodapé nunca usam mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Todo número de dinheiro usa `tabular-nums`; o valor principal usa também lining nums.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tonal Layer Rule",
+        "body": "No escuro, profundidade é tom, não sombra: página, cartão e campo têm três valores distintos, e o campo é sempre o mais escuro, como um recuo.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar uma só cor de ação por tema: Tinta Pinho (#14533c) no claro, Sálvia (#86cfa8) no escuro.",
+      "Do usar serifa para títulos e valores, sem serifa para interface e mono apenas na coluna de valores do demonstrativo.",
+      "Do manter neutros quentes nos dois temas e três tons de camada no escuro (página, cartão, campo).",
+      "Do usar cantos de 6px, filetes de 1px e borda tracejada para ações secundárias.",
+      "Do manter números de dinheiro com `tabular-nums`."
+    ],
+    "donts": [
+      "Don't usar um selo ou etiqueta acima de títulos, nem numerar listas de ferramentas.",
+      "Don't usar barra colorida em um lado só de cartões ou avisos; use borda completa e fundo suave.",
+      "Don't usar mono como fantasia \"técnica\" em rótulos, chips, badges ou rodapé.",
+      "Don't misturar azul e verde, nem usar branco puro ou cinza-azulado como neutro.",
+      "Don't repetir cartões iguais com ícone, título e texto como estrutura da página."
+    ]
+  }
+}

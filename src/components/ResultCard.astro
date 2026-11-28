@@ -8,9 +8,11 @@ const { id, label, emptyText } = Astro.props;
 ---
 
 <section class="card result-card" id={id} tabindex="-1" aria-labelledby={`${id}-label`}>
-  <h2 class="result-label" id={`${id}-label`}>
-    {label}
-  </h2>
+  <div class="result-card__head">
+    <h2 class="result-label" id={`${id}-label`}>
+      {label}
+    </h2>
+  </div>
   <p class="result-value result-value--empty" data-result-value aria-live="polite">
     R$ —
   </p>

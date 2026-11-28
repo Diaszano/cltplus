@@ -1,5 +1,13 @@
 ---
-import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/newsreader';
+import '@fontsource-variable/newsreader/wght-italic.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-sans/700.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import { tools } from '../lib/tools';
@@ -39,10 +47,12 @@ const fullTitle = normalizedPath === homePath ? title : `${title} · CLT+`;
   <body>
     <header class="site-header">
       <a class="logo" href={withBase('/')} aria-label="CLT+ início">
-        <span class="logo__mark">
-          <Icon name="plus" size={18} />
+        <span class="logo__text">
+          CLT
+          <span class="logo__plus" aria-hidden="true">
+            +
+          </span>
         </span>
-        <span class="logo__text">CLT+</span>
       </a>
       <nav class="site-nav" aria-label="Ferramentas">
         {tools.map((t) => (
@@ -69,6 +79,12 @@ const fullTitle = normalizedPath === homePath ? title : `${title} · CLT+`;
     <main class:list={['page', { 'page--has-sticky': hasSticky }]}>
       <slot />
     </main>
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <span>CLT+ · Cálculos locais no seu navegador · Nenhum dado é enviado.</span>
+        <span>Tabelas oficiais 2026 · Valores estimados</span>
+      </div>
+    </footer>
     <script is:inline>
       document.getElementById('theme-toggle').addEventListener('click', function () {
         const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

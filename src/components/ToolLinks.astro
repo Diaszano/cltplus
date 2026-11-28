@@ -12,11 +12,8 @@ const items = tools.filter((t) => t.key !== exclude);
 {variant === 'cards' ? (
   <ul class="tool-grid">
     {items.map((t) => (
-      <li>
-        <a class="card tool-card" href={t.href}>
-          <span class="tool-card__icon">
-            <Icon name={t.icon} size={24} />
-          </span>
+      <li class="tool-grid__item">
+        <a class="tool-card" href={t.href}>
           <span class="tool-card__body">
             <strong>{t.title}</strong>
             <span>{t.text}</span>
