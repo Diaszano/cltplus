@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Field from '../components/Field.astro';
+import ScheduleField from '../components/ScheduleField.astro';
+import ResultCard from '../components/ResultCard.astro';
+import StickyResult from '../components/StickyResult.astro';
+import TableNote from '../components/TableNote.astro';
+import ToolLinks from '../components/ToolLinks.astro';
+import { withBase } from '../lib/url';
+---
+
+<Base
+  title="Valor da hora trabalhada"
+  description="Descubra quanto vale sua hora bruta, líquida, seu dia de trabalho, minuto e horas extras na CLT."
+  current="valor-hora"
+  hasSticky
+>
+  <div>
+    <a class="back-link" href={withBase('/')}>
+      <Icon name="arrowLeft" size={18} />
+      Todas as ferramentas
+    </a>
+    <h1 class="page-title">Valor da hora trabalhada</h1>
+    <p class="subtitle">
+      Veja quanto vale cada hora, minuto e dia do seu trabalho pelo salário e pela sua escala.
+    </p>
+  </div>
+  <div class="tool-layout">
+    <form class="card tool-form" id="hourly-form" novalidate>
+      <h2>Seus dados</h2>
+      <Field id="salario" label="Salário bruto" prefix="R$" value="3.225,00" />
+      <ScheduleField />
+      <Field
+        id="adicionais"
+        label="Benefícios / extras mensais (opcional)"
+        prefix="R$"
+        hint="Ex.: vale-alimentação, ajuda de custo ou bônus fixo para ver o valor real da sua hora."
+        value="0,00"
+        emptyZero
+      />
+      <Field id="dependentes" label="Dependentes" inputmode="numeric" value="0" emptyZero />
+      <Field
+        id="horas-simuladas"
+        label="Simular tempo trabalhado"
+        suffix="h"
+        format="hours"
+        hint="Veja quanto vale um turno ou tarefa (ex.: 8, 4,5 ou 1:30)."
+        value="8"
+        emptyZero
+      />
+    </form>
+    <div class="tool-side">
+      <ResultCard
+        id="resultado"
+        label="Valor da sua hora bruta"
+        emptyText="Informe seu salário bruto para ver quanto vale a sua hora trabalhada."
+      />
+      <TableNote extra="O valor da hora líquida considera o desconto de INSS e IRRF de 2026 sobre o salário bruto, dividido pela carga horária da escala." />
+    </div>
+  </div>
+  <section class="other-tools" aria-labelledby="other-tools-title">
+    <h2 id="other-tools-title">Outras ferramentas</h2>
+    <ToolLinks variant="list" exclude="valor-hora" />
+  </section>
+  <StickyResult label="Valor da sua hora" targetId="resultado" />
+</Base>
+<script>
+  import '../scripts/hourly-rate';
+</script>

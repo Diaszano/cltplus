@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Field from '../components/Field.astro';
+import ScheduleField from '../components/ScheduleField.astro';
 import ItemList from '../components/ItemList.astro';
 import ResultCard from '../components/ResultCard.astro';
 import StickyResult from '../components/StickyResult.astro';
@@ -31,8 +32,9 @@ import { withBase } from '../lib/url';
         id="salario"
         label="Salário base (registrado na carteira)"
         prefix="R$"
-        value="4.500,00"
+        value="3.225,00"
       />
+      <ScheduleField />
       <ItemList
         id="ganhos"
         title="Ganhos extras"
@@ -129,9 +131,9 @@ import { withBase } from '../lib/url';
           {
             name: 'Faltas',
             kind: 'absence',
-            modes: 'value-percent',
-            defaultMode: 'value',
-            hint: 'Faltas e atrasos injustificados reduzem a base do INSS e do IR.',
+            modes: 'days-hours',
+            defaultMode: 'days',
+            hint: 'Informe em dias ou horas faltadas. Reduz a base do INSS e do IR.',
           },
           {
             name: 'Sindicato',
@@ -166,7 +168,7 @@ import { withBase } from '../lib/url';
         label="Você recebe"
         emptyText="Digite seu salário base para ver quanto sobra depois dos descontos."
       />
-      <TableNote extra="Horas extras e adicional noturno usam divisor de 220h/mês (44h/sem) e podem gerar reflexo no DSR. Auxílio energia e internet são tratados como indenizatórios (isentos de INSS e IR). PLR tem cálculo próprio e não entra aqui." />
+      <TableNote extra="Horas extras, adicional noturno e faltas por hora usam o divisor da escala informada e podem gerar reflexo no DSR. Auxílio energia e internet são tratados como indenizatórios (isentos de INSS e IR). PLR tem cálculo próprio e não entra aqui." />
     </div>
   </div>
   <section class="other-tools" aria-labelledby="other-tools-title">

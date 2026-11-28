@@ -7,7 +7,7 @@ export const MONTHLY_HOURS = 220;
 export const NIGHT_HOUR_FACTOR = 60 / 52.5;
 export const NIGHT_RATE = 0.2;
 
-export type ItemMode = 'value' | 'percent' | 'hours';
+export type ItemMode = 'value' | 'percent' | 'hours' | 'days';
 export type EarningKind = 'other' | 'overtime' | 'night' | 'bonus' | 'exempt';
 export type DeductionKind = 'transport' | 'alimony' | 'absence' | 'other';
 
@@ -34,7 +34,7 @@ function formatHours(h: number): string {
   return Number.isInteger(h) ? String(h) : Number(h.toFixed(2)).toString().replace('.', ',');
 }
 
-function evalEarning(e: Item, baseSalary: number): EarningResult {
+function evalEarning(e: Item, baseSalary: number, monthlyHours: number): EarningResult {
   const exempt = e.kind === 'exempt';
   const isPremio = e.kind === 'bonus' && e.bonusType === 'premio';
   const inss = !exempt && !isPremio;
@@ -47,15 +47,15 @@ function evalEarning(e: Item, baseSalary: number): EarningResult {
   } else if (e.mode === 'hours') {
     if (e.kind === 'overtime') {
       const rate = e.overtimeRate ?? 50;
-      value = round2((baseSalary / MONTHLY_HOURS) * (1 + rate / 100) * e.amount);
-      if (e.amount > 0) detail = `${formatHours(e.amount)}h a ${rate}% (base 220h)`;
+      value = round2((baseSalary / monthlyHours) * (1 + rate / 100) * e.amount);
+      if (e.amount > 0) detail = `${formatHours(e.amount)}h a ${rate}% (base ${monthlyHours}h)`;
     } else if (e.kind === 'night') {
       const reduced = e.amount * NIGHT_HOUR_FACTOR;
-      value = round2((baseSalary / MONTHLY_HOURS) * NIGHT_RATE * reduced);
+      value = round2((baseSalary / monthlyHours) * NIGHT_RATE * reduced);
       if (e.amount > 0)
         detail = `${formatHours(e.amount)}h (${formatHours(round2(reduced))}h reduzidas, 20%)`;
     } else {
-      value = round2((baseSalary / MONTHLY_HOURS) * e.amount);
+      value = round2((baseSalary / monthlyHours) * e.amount);
     }
   } else {
     value = round2(e.amount);
@@ -73,13 +73,19 @@ export function calcNetSalary(i: {
   deductions: Item[];
   dependents: number;
   year: number;
+  monthlyHours?: number;
 }) {
+  const monthlyHours = i.monthlyHours ?? MONTHLY_HOURS;
   const { tables, fallback } = tablesFor(i.year);
-  const val = (it: Item, base: number) =>
-    round2(it.mode === 'percent' ? (base * it.amount) / 100 : it.amount);
+  const val = (it: Item, base: number) => {
+    if (it.mode === 'percent') return round2((base * it.amount) / 100);
+    if (it.mode === 'days') return round2((i.baseSalary / 30) * it.amount);
+    if (it.mode === 'hours') return round2((i.baseSalary / monthlyHours) * it.amount);
+    return round2(it.amount);
+  };
   const errors: Record<string, string> = {};
 
-  const earnings = i.earnings.map((e) => evalEarning(e, i.baseSalary));
+  const earnings = i.earnings.map((e) => evalEarning(e, i.baseSalary, monthlyHours));
   const taxableEarnings = earnings.filter((e) => !e.exempt).reduce((s, e) => s + e.value, 0);
   const exemptTotal = round2(earnings.filter((e) => e.exempt).reduce((s, e) => s + e.value, 0));
   const gross = round2(i.baseSalary + taxableEarnings);

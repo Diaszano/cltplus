@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { addDays, diffDays, weekday, daysInMonth } from '../src/lib/calendar/dates';
-import { easter, holidaysBH } from '../src/lib/calendar/holidays';
+import { easter, holidaysBH, holidaysForCity } from '../src/lib/calendar/holidays';
 
 test('easter', () => {
   expect(easter(2024)).toBe('2024-03-31');
@@ -18,6 +18,22 @@ test('holidaysBH', () => {
   expect(h.get('2027-11-20')).toBe('Consciência Negra');
   expect(h.get('2027-01-01')).toBe('Confraternização Universal');
   expect(holidaysBH(2027, { carnival: false }).has('2027-02-08')).toBe(false);
+});
+
+test('holidaysForCity', () => {
+  const sp = holidaysForCity(2027, 'sp', { carnival: false });
+  expect(sp.get('2027-01-25')).toBe('Aniversário de São Paulo');
+  expect(sp.get('2027-07-09')).toBe('Revolução Constitucionalista');
+  expect(sp.has('2027-08-15')).toBe(false);
+
+  const rj = holidaysForCity(2027, 'rj', { carnival: false });
+  expect(rj.get('2027-01-20')).toBe('São Sebastião');
+  expect(rj.get('2027-04-23')).toBe('São Jorge');
+
+  const nac = holidaysForCity(2027, 'nacional', { carnival: false });
+  expect(nac.get('2027-05-01')).toBe('Dia do Trabalho');
+  expect(nac.has('2027-01-25')).toBe(false);
+  expect(nac.has('2027-08-15')).toBe(false);
 });
 
 test('dates', () => {

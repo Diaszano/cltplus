@@ -7,7 +7,16 @@ const { id } = Astro.props;
 ---
 
 <div class="mini-cal" id={id}>
-  <h3 class="mini-cal__title" data-cal-title></h3>
+  <div class="mini-cal__head">
+    <h3 class="mini-cal__title" data-cal-title></h3>
+    <div
+      class="cal-tabs"
+      data-cal-tabs
+      hidden
+      role="tablist"
+      aria-label="Período exibido no calendário"
+    ></div>
+  </div>
   <div class="mini-cal__grid mini-cal__weekdays" aria-hidden="true">
     {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d) => (
       <span>{d}</span>

@@ -5,12 +5,13 @@ import Field from '../components/Field.astro';
 import Note from '../components/Note.astro';
 import MiniCalendar from '../components/MiniCalendar.astro';
 import ToolLinks from '../components/ToolLinks.astro';
+import { HOLIDAY_CITIES } from '../lib/calendar/holidays';
 import { withBase } from '../lib/url';
 ---
 
 <Base
   title="Melhor data para férias"
-  description="Junte feriados de BH e fins de semana para descansar mais com os mesmos dias de férias."
+  description="Junte feriados da sua cidade e fins de semana para descansar mais com os mesmos dias de férias."
   current="melhor-data-ferias"
 >
   <div>
@@ -20,7 +21,8 @@ import { withBase } from '../lib/url';
     </a>
     <h1 class="page-title">Melhor data para férias</h1>
     <p class="subtitle">
-      Junte feriados de BH e fins de semana para descansar mais com os mesmos dias de férias.
+      Junte feriados da sua cidade e fins de semana para descansar mais com os mesmos dias de
+      férias.
     </p>
   </div>
   <div class="tool-layout">
@@ -46,6 +48,16 @@ import { withBase } from '../lib/url';
         <Field id="dias" label="Dias de férias" inputmode="numeric" value="30" />
       </div>
       <div class="field">
+        <label for="cidade">Cidade (feriados locais)</label>
+        <select class="input" id="cidade" name="cidade">
+          {HOLIDAY_CITIES.map((c) => (
+            <option value={c.id} selected={c.id === 'bh'}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div class="field">
         <span class="field__label" id="divisao-label">
           Divisão
         </span>
@@ -60,12 +72,25 @@ import { withBase } from '../lib/url';
         </div>
       </div>
       <div class="field split" id="split" role="group" aria-labelledby="divisao-label" hidden>
-        <div class="split__fields">
-          <Field id="p1" label="1º período" inputmode="numeric" value="15" />
-          <Field id="p2" label="2º período" inputmode="numeric" value="10" />
-          <Field id="p3" label="3º período" inputmode="numeric" value="5" />
+        <div class="split__rows">
+          <div class="split__row">
+            <Field id="p1" label="1º período (dias)" inputmode="numeric" value="15" />
+            <Field id="p1-inicio" label="Início (opcional)" type="date" />
+          </div>
+          <div class="split__row">
+            <Field id="p2" label="2º período (dias)" inputmode="numeric" value="10" />
+            <Field id="p2-inicio" label="Início (opcional)" type="date" />
+          </div>
+          <div class="split__row">
+            <Field id="p3" label="3º período (dias)" inputmode="numeric" value="5" />
+            <Field id="p3-inicio" label="Início (opcional)" type="date" />
+          </div>
         </div>
-        <p id="split-msg" class="field__hint" data-hint=""></p>
+        <p
+          id="split-msg"
+          class="field__hint"
+          data-hint="Deixe a data em branco para o site sugerir automaticamente."
+        ></p>
       </div>
       <label class="switch-row">
         <span class="switch-row__text">
@@ -85,10 +110,45 @@ import { withBase } from '../lib/url';
         type="date"
         hint="Com ela, só sugerimos datas que a empresa pode liberar."
       />
+      <label class="switch-row">
+        <span class="switch-row__text">
+          Calcular salário nos meses das férias
+          <small>Veja quanto e quando cai na conta para cada período</small>
+        </span>
+        <input type="checkbox" id="calc-salario-ferias" />
+        <span class="switch-row__track"></span>
+      </label>
+      <div class="adv-fields" id="salary-sim-fields" hidden>
+        <Field id="sim-salario" label="Salário bruto" prefix="R$" value="3.225,00" />
+        <div class="field-row field-row--equal">
+          <Field id="sim-dependentes" label="Dependentes" inputmode="numeric" value="0" emptyZero />
+          <Field
+            id="sim-pagamento"
+            label="Dia do pagamento"
+            suffix="º dia útil"
+            inputmode="numeric"
+            value="5"
+          />
+        </div>
+        <label class="switch-row">
+          <span class="switch-row__text">
+            Adiantar 1ª parcela do 13º
+            <small>50% do salário junto com as férias</small>
+          </span>
+          <input type="checkbox" id="sim-decimo" />
+          <span class="switch-row__track"></span>
+        </label>
+      </div>
     </form>
     <div class="tool-side">
       <h2 class="results-title" id="results-title" aria-live="polite"></h2>
-      <section class="card best-card" id="best-card" aria-labelledby="best-badge">
+      <div class="picker-steps" id="custom-picker" hidden></div>
+      <section
+        class="card best-card"
+        id="best-card"
+        aria-labelledby="best-badge"
+        data-salary-month-url={withBase('/salario-mes-ferias')}
+      >
         <p class="best-card__empty" id="best-empty" hidden></p>
         <div class="best-card__body" id="best-body">
           <div class="best-card__top">
@@ -99,11 +159,21 @@ import { withBase } from '../lib/url';
           </div>
           <p class="best-card__total" id="best-total"></p>
           <p class="best-card__sub" id="best-sub"></p>
+          <div class="picker-actions" id="picker-actions" hidden>
+            <button type="button" class="btn" id="save-period-btn"></button>
+            <button type="button" class="btn btn--soft" id="clear-periods-btn" hidden>
+              Limpar escolhas
+            </button>
+          </div>
           <ul class="periods" id="best-periods"></ul>
           <MiniCalendar id="best-cal" />
         </div>
       </section>
       <ul class="options" id="options"></ul>
+      <section class="card" id="salary-months-card" hidden aria-labelledby="salary-months-title">
+        <h2 id="salary-months-title">Quanto cai na conta nos meses das férias</h2>
+        <div class="salary-months-list" id="salary-months-list"></div>
+      </section>
       <Note variant="warn">
         As férias não podem começar nos 2 dias antes de um feriado (ou do Carnaval, se marcado) ou
         do descanso semanal. Sem a data de admissão, confirme com o RH se o período está liberado.

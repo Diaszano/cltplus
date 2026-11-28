@@ -3,11 +3,11 @@
 interface Props {
   inputId: string;
   name: string;
-  mode: 'value' | 'percent' | 'hours';
+  mode: 'value' | 'percent' | 'hours' | 'days';
   amount: string;
   kind?: string;
   hint?: string;
-  modes?: 'value-percent' | 'hours-value' | 'value-only';
+  modes?: 'value-percent' | 'hours-value' | 'value-only' | 'days-hours';
 }
 const {
   inputId,
@@ -19,9 +19,17 @@ const {
   modes = 'value-percent',
 } = Astro.props;
 const optA =
-  modes === 'hours-value' ? { value: 'hours', label: 'h' } : { value: 'value', label: 'R$' };
+  modes === 'hours-value'
+    ? { value: 'hours', label: 'h' }
+    : modes === 'days-hours'
+      ? { value: 'days', label: 'dias' }
+      : { value: 'value', label: 'R$' };
 const optB =
-  modes === 'hours-value' ? { value: 'value', label: 'R$' } : { value: 'percent', label: '%' };
+  modes === 'hours-value'
+    ? { value: 'value', label: 'R$' }
+    : modes === 'days-hours'
+      ? { value: 'hours', label: 'h' }
+      : { value: 'percent', label: '%' };
 ---
 
 <li class="field item" data-item data-kind={kind} data-modes={modes}>
@@ -70,12 +78,20 @@ const optB =
         inputmode="decimal"
         autocomplete="off"
         value={amount}
-        data-format={mode === 'hours' ? 'hours' : mode === 'percent' ? 'percent' : 'money'}
-        placeholder={mode === 'hours' ? 'Ex.: 10 ou 10,5' : ''}
+        data-format={
+          mode === 'hours'
+            ? 'hours'
+            : mode === 'days'
+              ? 'integer'
+              : mode === 'percent'
+                ? 'percent'
+                : 'money'
+        }
+        placeholder={mode === 'hours' ? 'Ex.: 10 ou 10,5' : mode === 'days' ? 'Ex.: 1 ou 2' : ''}
         aria-describedby={`${inputId}-msg`}
       />
       <span aria-hidden="true" data-suffix>
-        {mode === 'hours' ? 'h' : ''}
+        {mode === 'hours' ? 'h' : mode === 'days' ? 'dias' : ''}
       </span>
     </div>
   </div>

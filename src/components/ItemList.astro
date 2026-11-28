@@ -1,14 +1,14 @@
 ---
 import Icon from './Icon.astro';
 import ItemRow from './ItemRow.astro';
-type ModeSet = 'value-percent' | 'hours-value' | 'value-only';
+type ModeSet = 'value-percent' | 'hours-value' | 'value-only' | 'days-hours';
 type Suggestion =
   | string
   | {
       name: string;
       kind?: string;
       modes?: ModeSet;
-      defaultMode?: 'value' | 'percent' | 'hours';
+      defaultMode?: 'value' | 'percent' | 'hours' | 'days';
       hint?: string;
     };
 interface Props {
@@ -19,7 +19,7 @@ interface Props {
   suggestions: Suggestion[];
   initial?: {
     name: string;
-    mode: 'value' | 'percent' | 'hours';
+    mode: 'value' | 'percent' | 'hours' | 'days';
     amount: string;
     kind?: string;
     hint?: string;
@@ -45,6 +45,7 @@ const chips = suggestions.map((s) =>
         ...s,
       },
 );
+const namedChips = chips.filter((c) => c.name.toLowerCase() !== 'outro');
 ---
 
 <div
@@ -67,12 +68,8 @@ const chips = suggestions.map((s) =>
       <ItemRow inputId={`${id}-${n}`} {...it} />
     ))}
   </ul>
-  <button type="button" class="btn btn--soft" data-add>
-    <Icon name="plus" size={18} />
-    {addLabel}
-  </button>
   <div class="chips">
-    {chips.map((c) => (
+    {namedChips.map((c) => (
       <button
         type="button"
         class="chip"
@@ -83,9 +80,14 @@ const chips = suggestions.map((s) =>
         data-hint={c.hint}
         aria-label={`Adicionar ${c.name}`}
       >
+        <Icon name="plus" size={14} />
         {c.name}
       </button>
     ))}
+    <button type="button" class="chip chip--add" data-add aria-label={addLabel}>
+      <Icon name="plus" size={14} />
+      {namedChips.length ? 'Outro' : addLabel}
+    </button>
   </div>
   <template data-item-template>
     <ItemRow inputId="__ID__" name="" mode="value" amount="" />

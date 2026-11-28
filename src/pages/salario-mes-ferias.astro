@@ -23,7 +23,7 @@ import { withBase } from '../lib/url';
   <div class="tool-layout">
     <form class="card tool-form" id="month-form" novalidate>
       <h2>Seus dados</h2>
-      <Field id="salario" label="Salário bruto" prefix="R$" value="4.500,00" />
+      <Field id="salario" label="Salário bruto" prefix="R$" value="3.225,00" />
       <div class="field-row">
         <Field id="inicio" label="Início das férias" type="date" />
         <Field id="dias" label="Dias" inputmode="numeric" value="30" />
@@ -61,13 +61,38 @@ import { withBase } from '../lib/url';
         value="0,00"
         emptyZero
       />
-      <Field
-        id="pagamento"
-        label="Dia do pagamento do salário"
-        suffix="º dia útil do mês seguinte"
-        inputmode="numeric"
-        value="5"
-      />
+      <div class="field">
+        <span class="field__label" id="pagamento-label">
+          Dia do pagamento do salário
+        </span>
+        <div class="segmented" role="radiogroup" aria-labelledby="pagamento-label">
+          <label>
+            <input type="radio" name="pagamento-tipo" value="business" checked />
+            Dia útil
+          </label>
+          <label>
+            <input type="radio" name="pagamento-tipo" value="calendar" />
+            Dia do mês
+          </label>
+        </div>
+        <div class="input">
+          <input
+            id="pagamento"
+            name="pagamento"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            value="5"
+            data-format="integer"
+            aria-labelledby="pagamento-label"
+            aria-describedby="pagamento-msg"
+          />
+          <span aria-hidden="true" id="pagamento-suffix">
+            º dia útil do mês seguinte
+          </span>
+        </div>
+        <p id="pagamento-msg" class="field__hint" data-hint=""></p>
+      </div>
       <label class="switch-row">
         <span class="switch-row__text">
           Adiantar 1ª parcela do 13º
