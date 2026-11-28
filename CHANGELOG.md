@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/Diaszano/cltplus/compare/v1.3.0...v1.4.0) (2026-11-28)
+
+### Features
+
+* explain and compare CLT payroll calculations ([fe8e86c](https://github.com/Diaszano/cltplus/commit/fe8e86ceb643a6b59215a8930d805e8a10f7c00d))
+
 ## [1.3.0](https://github.com/Diaszano/cltplus/compare/v1.2.0...v1.3.0) (2026-11-28)
 
 ### Features
