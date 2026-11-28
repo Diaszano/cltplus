@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/Diaszano/cltplus/compare/v1.2.0...v1.3.0) (2026-11-28)
+
+### Features
+
+* redesign UI with Catppuccin themes and new calculators ([2d8736e](https://github.com/Diaszano/cltplus/commit/2d8736e0fd62b70542e238d6fe46b3ddd9e56431))
+
 ## [1.2.0](https://github.com/Diaszano/cltplus/compare/v1.1.0...v1.2.0) (2026-11-28)
 
 ### Features
