@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/Diaszano/cltplus/compare/v1.1.0...v1.2.0) (2026-11-28)
+
+### Features
+
+* add 13th salary, overtime, and termination calculators ([#18](https://github.com/Diaszano/cltplus/issues/18)) ([f528568](https://github.com/Diaszano/cltplus/commit/f5285682fd585e4c2d4cda95edd14e58fffa85f1))
+
 ## [1.1.0](https://github.com/Diaszano/cltplus/compare/v1.0.0...v1.1.0) (2026-11-27)
 
 ### Features
