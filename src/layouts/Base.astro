@@ -66,23 +66,7 @@ const ogImageUrl = Astro.site
     <header class="site-header">
       <div class="site-header__bar">
         <a class="logo" href={withBase('/')} aria-label="CLT+ início">
-          <svg
-            class="logo__mark"
-            width="30"
-            height="30"
-            viewBox="0 0 32 32"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect width="32" height="32" rx="7" fill="currentColor" class="logo__bg" />
-            <rect x="6" y="7" width="9" height="18" rx="1.5" fill="var(--color-on-primary)" />
-            <path
-              d="M18 16h8M22 12v8"
-              stroke="var(--color-logo-plus)"
-              stroke-width="2.75"
-              stroke-linecap="round"
-            />
-          </svg>
+          <img class="logo__mark" src={withBase('/favicon.svg')} width="30" height="30" alt="" />
           <span class="logo__text">
             CLT<span class="logo__plus">+</span>
           </span>
