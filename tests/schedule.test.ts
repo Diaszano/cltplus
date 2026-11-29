@@ -84,10 +84,10 @@ describe('schedule & updated calculator behaviors', () => {
     }
   });
 
-  test('evaluateCustomPeriods rejects invalid start (Thursday without Saturday work) and overlaps', () => {
+  test('evaluateCustomPeriods rejects invalid start (Friday before Sunday rest) and overlaps', () => {
     const badStart = evaluateCustomPeriods({
       year: 2027,
-      periods: [{ id: 'p1-inicio', days: 15, start: '2027-07-15' }],
+      periods: [{ id: 'p1-inicio', days: 15, start: '2027-07-16' }],
       workSaturday: false,
       carnival: false,
       city: 'bh',

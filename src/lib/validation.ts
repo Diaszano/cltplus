@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { parseBRL, parseHours } from './money';
 import { PAT_MAX_PERCENT, type Item } from './net-salary';
-import { addDays, diffDays, weekday } from './calendar/dates';
-import { holidayOn, type CalendarOptions } from './calendar/holidays';
-import { isLegalSplit, isValidStart } from './calendar/best-dates';
+import { diffDays } from './calendar/dates';
+import type { CalendarOptions } from './calendar/holidays';
+import { isLegalSplit, startDateError } from './calendar/best-dates';
 
 export const MSG_BASE_SALARY = 'Informe o salário base para calcular.';
 export const MSG_VACATION_SALARY = 'Informe o salário bruto para calcular.';
@@ -41,22 +41,7 @@ export function vacationStartError(
   workSaturday: boolean,
   calendar: CalendarOptions = { carnival: false },
 ): string | null {
-  const opts = { workSaturday, ...calendar };
-  if (isValidStart(iso, opts)) return null;
-  for (const n of [1, 2]) {
-    const d = addDays(iso, n);
-    const name = holidayOn(d, opts);
-    if (name)
-      return `As férias não podem começar 2 dias antes de um feriado (${name}). Escolha outra data.`;
-  }
-  const wd = weekday(iso);
-  if (wd === 0 || (wd === 6 && !opts.workSaturday) || holidayOn(iso, opts)) {
-    return 'Escolha um dia útil para começar as férias.';
-  }
-  if (opts.workSaturday) {
-    return 'As férias não podem começar numa sexta ou sábado: faltam 2 dias para o domingo (DSR). Escolha de segunda a quinta.';
-  }
-  return `As férias não podem começar numa ${wd === 4 ? 'quinta' : 'sexta'}: faltam 2 dias para o fim de semana. Escolha de segunda a quarta.`;
+  return startDateError(iso, { workSaturday, ...calendar });
 }
 
 export function collectZodErrors(

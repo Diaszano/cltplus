@@ -11,7 +11,7 @@ import {
   updateTableNote,
   type ResultRow,
 } from './form';
-import { initFormPersistence, restoreForm } from './persist';
+import { initFormPersistence, isTemporarySimulation, restoreForm } from './persist';
 
 const form = document.getElementById('vac-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -58,7 +58,9 @@ function update() {
   params.set('adicionais', String(data.averageExtras));
   if (data.alimony > 0) params.set('pensao', String(data.alimony));
   if (data.advanceThirteenth) params.set('decimo', '1');
-  link.href = withBase(`/salario-mes-ferias?${params}`);
+  link.href = isTemporarySimulation()
+    ? withBase('/salario-mes-ferias')
+    : withBase(`/salario-mes-ferias?${params}`);
 
   const period = readTaxPeriod(form);
   const year = Number(period.paidOn.slice(0, 4));

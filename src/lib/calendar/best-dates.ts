@@ -18,9 +18,21 @@ export function isRestDay(iso: string, o: Opts): boolean {
   return wd === 0 || (wd === 6 && !o.workSaturday) || Boolean(holidayOn(iso, o));
 }
 
-// art. 134 §3º: não pode começar nos dois dias que antecedem feriado ou descanso semanal
-export const isValidStart = (iso: string, o: Opts) =>
-  !isRestDay(iso, o) && !isRestDay(addDays(iso, 1), o) && !isRestDay(addDays(iso, 2), o);
+// Art. 134 §3º: o DSR é domingo, mesmo quando o sábado também é folga.
+export function startDateError(iso: string, o: Opts): string | null {
+  if (isRestDay(iso, o)) return 'Escolha um dia útil para começar as férias.';
+  for (const n of [1, 2]) {
+    const next = addDays(iso, n);
+    const name = holidayOn(next, o);
+    if (name) return `As férias não podem começar nos dois dias que antecedem ${name}.`;
+    if (weekday(next) === 0) {
+      return 'As férias não podem começar nos dois dias que antecedem o domingo (DSR).';
+    }
+  }
+  return null;
+}
+
+export const isValidStart = (iso: string, o: Opts) => startDateError(iso, o) === null;
 
 export function offSpan(start: string, days: number, o: Opts) {
   let offStart = start,
@@ -289,24 +301,6 @@ export type CustomPeriodsResult =
   | { ok: true; plan: Plan }
   | { ok: false; fieldErrors: Record<string, string>; splitError?: string };
 
-function customStartError(iso: string, o: Opts): string {
-  for (const n of [1, 2]) {
-    const d = addDays(iso, n);
-    const name = holidayOn(d, o);
-    if (name) {
-      return `Não pode começar 2 dias antes de um feriado (${name}).`;
-    }
-  }
-  const wd = weekday(iso);
-  if (wd === 0 || (wd === 6 && !o.workSaturday) || Boolean(holidayOn(iso, o))) {
-    return 'Escolha um dia útil para começar as férias.';
-  }
-  if (o.workSaturday) {
-    return 'Não pode começar na sexta ou sábado (2 dias antes do domingo).';
-  }
-  return `Não pode começar na ${wd === 4 ? 'quinta' : 'sexta'} (2 dias antes do fim de semana).`;
-}
-
 /** Evaluates 1–3 user-chosen vacation periods (with optional custom start dates), filling any blank start with the best non-overlapping date in `year`. */
 export function evaluateCustomPeriods(
   i: {
@@ -339,8 +333,9 @@ export function evaluateCustomPeriods(
       fieldErrors[p.id] = 'Informe uma data válida.';
       continue;
     }
-    if (!isValidStart(start, o)) {
-      fieldErrors[p.id] = customStartError(start, o);
+    const error = startDateError(start, o);
+    if (error) {
+      fieldErrors[p.id] = error;
       continue;
     }
     const sp = offSpan(start, p.days, o);

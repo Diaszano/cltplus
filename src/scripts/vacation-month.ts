@@ -6,7 +6,7 @@ import { isValidStart } from '../lib/calendar/best-dates';
 import type { CalendarOptions, HolidayCity } from '../lib/calendar/holidays';
 import { parseVacationMonthQuery, validateVacationMonthForm } from '../lib/validation';
 import { formatField, syncErrors, todayISO, updateTableNote } from './form';
-import { initFormPersistence, restoreForm } from './persist';
+import { initFormPersistence, isTemporarySimulation, restoreForm } from './persist';
 
 const form = document.getElementById('month-form') as HTMLFormElement;
 const el = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -155,7 +155,7 @@ function update() {
 
 restoreForm(form, 'cltplus:form:salario-mes-ferias:v1');
 // Prefill from the vacation page (?salario=&dias=&vendidos=&dependentes=&adicionais=&pensao=&decimo=) when valid.
-const query = parseVacationMonthQuery(location.search);
+const query = parseVacationMonthQuery(isTemporarySimulation() ? '' : location.search);
 const fmtInput = (v: number) => formatBRL(v).replace(/^R\$\s*/, '');
 if (query.salario !== undefined) salary.value = fmtInput(query.salario);
 if (query.dias !== undefined) days.value = String(query.dias);

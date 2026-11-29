@@ -19,6 +19,7 @@ export type IconName =
 
 export type ToolKey =
   | 'salario-liquido'
+  | 'comparar-propostas'
   | 'decimo-terceiro'
   | 'ferias'
   | 'salario-mes-ferias'
@@ -44,6 +45,15 @@ export const tools: {
     title: 'Salário líquido',
     nav: 'Salário líquido',
     text: 'Quanto sobra depois de INSS, IR e outros descontos.',
+    icon: 'wallet',
+    group: 'salario',
+  },
+  {
+    key: 'comparar-propostas',
+    href: withBase('/comparar-propostas'),
+    title: 'Comparar propostas CLT',
+    nav: 'Comparar propostas',
+    text: 'Compare o salário líquido e os benefícios mensais de duas propostas.',
     icon: 'wallet',
     group: 'salario',
   },

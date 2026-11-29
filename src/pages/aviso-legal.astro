@@ -108,41 +108,12 @@ import { withBase } from '../lib/url';
       <section class="legal-doc__section">
         <h2>4. Controle dos seus dados no navegador</h2>
         <p>
-          Você pode apagar a qualquer momento todos os dados de simulações salvos localmente pelo
-          CLT+ neste navegador:
+          No início de qualquer página, abra <a href="#simulation-privacy">Privacidade</a>. Ative
+          “Simular sem salvar” para usar as ferramentas desta aba sem recuperar ou gravar valores.
+          Para remover o perfil, os campos e as simulações salvas neste navegador, escolha “Apagar
+          meus dados deste aparelho” e confirme.
         </p>
-        <div class="legal-doc__actions">
-          <button type="button" class="btn btn--soft" id="clear-local-data">
-            Apagar dados salvos neste navegador
-          </button>
-          <p class="field__hint" id="clear-local-msg" aria-live="polite"></p>
-        </div>
       </section>
     </article>
   </div>
 </Base>
-<script is:inline>
-  (function () {
-    const btn = document.getElementById('clear-local-data');
-    const msg = document.getElementById('clear-local-msg');
-    if (!btn || !msg) return;
-    btn.addEventListener('click', function () {
-      let removed = 0;
-      try {
-        const keys = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith('cltplus:')) keys.push(k);
-        }
-        keys.forEach((k) => {
-          localStorage.removeItem(k);
-          removed++;
-        });
-      } catch {}
-      msg.textContent =
-        removed > 0
-          ? `Pronto: ${removed} registro(s) de simulação foram apagados deste navegador.`
-          : 'Nenhum dado de simulação estava salvo neste navegador.';
-    });
-  })();
-</script>

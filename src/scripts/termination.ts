@@ -136,10 +136,10 @@ function update() {
       sub: 'Isento de INSS e IR',
     });
   }
-  if (r.thirteenthProp > 0) {
+  for (const row of r.thirteenthByYear) {
     rows.push({
-      label: `13º proporcional (${r.thirteenthMonths}/12 avos)`,
-      value: formatBRL(r.thirteenthProp),
+      label: `13º proporcional de ${row.year} (${row.months}/12 avos)`,
+      value: formatBRL(row.gross),
     });
   }
   if (r.accruedVacation > 0) {
@@ -161,27 +161,29 @@ function update() {
   if (r.inssSalary > 0) {
     rows.push({ label: 'INSS sobre saldo de salário', value: signedBRL(r.inssSalary, '-') });
   }
-  if (r.inssThirteenth > 0) {
-    rows.push({ label: 'INSS sobre 13º', value: signedBRL(r.inssThirteenth, '-') });
-  }
   if (r.irrfSalary > 0) {
     rows.push({ label: 'IR sobre saldo de salário', value: signedBRL(r.irrfSalary, '-') });
   }
-  if (r.irrfThirteenth > 0) {
-    rows.push({ label: 'IR sobre 13º', value: signedBRL(r.irrfThirteenth, '-') });
+  for (const row of r.thirteenthByYear) {
+    if (row.inss > 0) {
+      rows.push({ label: `INSS sobre 13º de ${row.year}`, value: signedBRL(row.inss, '-') });
+    }
+    if (row.irrf > 0) {
+      rows.push({ label: `IR sobre 13º de ${row.year}`, value: signedBRL(row.irrf, '-') });
+    }
+    if (row.advance > 0) {
+      rows.push({
+        label: `Adiantamento do 13º de ${row.year}`,
+        value: signedBRL(row.advance, '-'),
+        tone: 'neg',
+      });
+    }
   }
   if (r.noticeDeduction > 0) {
     rows.push({
       label: 'Desconto aviso prévio não cumprido',
       value: signedBRL(r.noticeDeduction, '-'),
       sub: '30 dias (Art. 487 §2º CLT)',
-      tone: 'neg',
-    });
-  }
-  if (r.thirteenthAdvance > 0) {
-    rows.push({
-      label: 'Desconto adiantamento do 13º',
-      value: signedBRL(r.thirteenthAdvance, '-'),
       tone: 'neg',
     });
   }
@@ -239,10 +241,11 @@ function update() {
   });
   fgtsRows.push({
     label: 'Seguro-desemprego',
-    value: r.hasUnemploymentInsurance ? 'Tem direito' : 'Não tem direito',
-    sub: r.hasUnemploymentInsurance
-      ? 'Sujeito ao tempo mínimo de trabalho na carência'
-      : 'Disponível apenas na demissão sem justa causa',
+    value: r.unemploymentInsurance,
+    sub:
+      data.reason === 'sem-justa-causa'
+        ? 'A concessão depende do tempo de trabalho, do histórico de solicitações e dos demais requisitos legais.'
+        : undefined,
   });
   renderFgtsRows(fgtsRows);
 
