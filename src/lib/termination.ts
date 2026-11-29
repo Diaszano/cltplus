@@ -11,21 +11,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const parseYMD = (iso: string) => iso.split('-').map(Number) as [number, number, number];
 const toISO = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 
-/** Counts calendar months in [startISO, endISO] where worked days >= 15 (Lei 4.090/62). */
-function countThirteenthMonths(startISO: string, endISO: string): number {
-  if (diffDays(startISO, endISO) < 0) return 0;
-  const [sy, sm] = parseYMD(startISO);
-  const [ey, em] = parseYMD(endISO);
+/** One avo per calendar month with at least 15 days in the contract, including projected notice. */
+function countThirteenthMonths(year: number, admission: string, end: string): number {
   let count = 0;
-  for (let y = sy, m = sm; y * 12 + m <= ey * 12 + em; m === 12 ? (y++, (m = 1)) : m++) {
-    const dim = daysInMonth(y, m);
-    const first = toISO(y, m, 1);
-    const last = toISO(y, m, dim);
-    const from = diffDays(first, startISO) > 0 ? startISO : first;
-    const to = diffDays(last, endISO) < 0 ? endISO : last;
+  for (let month = 1; month <= 12; month++) {
+    const first = toISO(year, month, 1);
+    const last = toISO(year, month, daysInMonth(year, month));
+    const from = admission > first ? admission : first;
+    const to = end < last ? end : last;
     if (diffDays(from, to) + 1 >= 15) count++;
   }
-  return Math.min(12, count);
+  return count;
 }
 
 /** Counts proportional vacation avos from the start of the current aquisitive period to endISO (Art. 146 CLT). */
@@ -110,16 +106,27 @@ export function calcTermination(i: {
   const salaryBalance = round2((i.salary / dim) * daysWorked);
 
   // 13º proporcional: devido em todas as modalidades exceto justa causa
-  let thirteenthMonths = 0;
-  let thirteenthProp = 0;
+  const thirteenthByYear = [];
   if (i.reason !== 'justa-causa') {
-    const yearStart = toISO(termY, 1, 1);
-    const thirteenthStart = diffDays(yearStart, i.admissionDate) > 0 ? i.admissionDate : yearStart;
-    thirteenthMonths = countThirteenthMonths(thirteenthStart, projectedEnd);
-    thirteenthProp = round2((i.salary * thirteenthMonths) / 12);
+    const [endYear] = parseYMD(projectedEnd);
+    for (let year = termY; year <= endYear; year++) {
+      const months = countThirteenthMonths(year, i.admissionDate, projectedEnd);
+      if (months === 0) continue;
+      const gross = round2((i.salary * months) / 12);
+      const advance = year === termY ? round2(Math.min(i.thirteenthAdvancePaid ?? 0, gross)) : 0;
+      const inss = calcInss(gross, tables);
+      const irrf = calcIrrf(
+        { taxableIncome: gross, inss, dependents: i.dependents, alimony: 0 },
+        tables,
+      ).tax;
+      thirteenthByYear.push({ year, months, gross, advance, inss, irrf });
+    }
   }
-  const thirteenthAdvance =
-    thirteenthProp > 0 ? round2(Math.min(i.thirteenthAdvancePaid ?? 0, thirteenthProp)) : 0;
+  const thirteenthMonths = thirteenthByYear.reduce((sum, row) => sum + row.months, 0);
+  const thirteenthProp = round2(thirteenthByYear.reduce((sum, row) => sum + row.gross, 0));
+  const thirteenthAdvance = round2(thirteenthByYear.reduce((sum, row) => sum + row.advance, 0));
+  const inssThirteenth = round2(thirteenthByYear.reduce((sum, row) => sum + row.inss, 0));
+  const irrfThirteenth = round2(thirteenthByYear.reduce((sum, row) => sum + row.irrf, 0));
 
   // Férias vencidas + 1/3: devidas mesmo na justa causa (Art. 146 CLT)
   const accruedVacation = i.hasAccruedVacation ? round2(i.salary) : 0;
@@ -141,25 +148,11 @@ export function calcTermination(i: {
 
   // Tributação separada e isenções legais (aviso prévio indenizado e férias indenizadas são isentos de INSS e IRRF)
   const inssSalary = calcInss(salaryBalance, tables);
-  const inssThirteenth = thirteenthProp > 0 ? calcInss(thirteenthProp, tables) : 0;
   const alimony = round2(i.alimony ?? 0);
   const irrfSalary = calcIrrf(
     { taxableIncome: salaryBalance, inss: inssSalary, dependents: i.dependents, alimony },
     tables,
   ).tax;
-  const irrfThirteenth =
-    thirteenthProp > 0
-      ? calcIrrf(
-          {
-            taxableIncome: thirteenthProp,
-            inss: inssThirteenth,
-            dependents: i.dependents,
-            alimony: 0,
-          },
-          tables,
-        ).tax
-      : 0;
-
   const totalEarnings = round2(
     salaryBalance +
       noticePay +
@@ -191,7 +184,8 @@ export function calcTermination(i: {
       : i.reason === 'acordo'
         ? round2((fgtsBase + fgtsFine) * 0.8)
         : 0;
-  const hasUnemploymentInsurance = i.reason === 'sem-justa-causa';
+  const unemploymentInsurance =
+    i.reason === 'sem-justa-causa' ? 'Pode ter direito' : 'Sem direito por este motivo de rescisão';
 
   return {
     daysWorked,
@@ -202,6 +196,7 @@ export function calcTermination(i: {
     salaryBalance,
     noticePay,
     noticeDeduction,
+    thirteenthByYear,
     thirteenthMonths,
     thirteenthProp,
     thirteenthAdvance,
@@ -223,7 +218,7 @@ export function calcTermination(i: {
     fgtsFineRate,
     fgtsFine,
     fgtsWithdrawable,
-    hasUnemploymentInsurance,
+    unemploymentInsurance,
     tableYear: tables.year,
     fallback,
   };

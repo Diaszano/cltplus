@@ -24,7 +24,7 @@ Uso rápido e pontual no navegador (desktop ou celular), muitas vezes com o hole
 
 ## Capabilities and Constraints
 
-- 8 calculadoras estáticas em Astro + TypeScript client-side:
+- 9 ferramentas estáticas em Astro + TypeScript client-side:
   1. Salário líquido (`salario-liquido`)
   2. 13º salário (`decimo-terceiro`)
   3. Valor das férias (`ferias`)
@@ -33,6 +33,7 @@ Uso rápido e pontual no navegador (desktop ou celular), muitas vezes com o hole
   6. Hora extra (`hora-extra`)
   7. Valor da hora trabalhada (`valor-hora`)
   8. Rescisão (`rescisao`)
+  9. Comparar propostas CLT (`comparar-propostas`)
 - Base de cálculo: tabelas de 2026 (`src/lib/tables/2026.ts`), divisor padrão 220h/mês.
 - Toda a lógica matemática (`src/lib/*`) e textos factuais devem ser preservados integralmente.
 - Deploy estático com `base: '/cltplus'`.
@@ -46,7 +47,7 @@ Uso rápido e pontual no navegador (desktop ou celular), muitas vezes com o hole
 
 ## Evidence on Hand
 
-- 7 páginas funcionais em `src/pages/*.astro` e testes unitários em `tests/`.
+- Páginas das ferramentas em `src/pages/*.astro` e testes unitários em `tests/`.
 - Tabelas e regras fiscais implementadas em `src/lib/`.
 - Protótipo visual conectado no Penpot (`CLT+ · UI & Design System`).
 

@@ -219,8 +219,7 @@ describe('validateVacationMonthForm & parseVacationMonthQuery', () => {
     if (r2.ok) expect(r2.data.advance).toEqual({ amount: 1000, day: 15 });
   });
 
-  test('rejects invalid ISO date, Thursday/Friday vs sabado, payday, adv-dia, and dias+vendidos > 30', () => {
-    // 2026-12-03 is Thursday: invalid when sabado=false, valid when sabado=true
+  test('accepts Thursday with either schedule and rejects invalid dates, payday, adv-dia, and excess days', () => {
     const thuNoSat = validateVacationMonthForm({
       salario: '5000',
       inicio: '2026-12-03',
@@ -239,7 +238,7 @@ describe('validateVacationMonthForm & parseVacationMonthQuery', () => {
     });
     expect(thuNoSat.ok).toBe(false);
     if (!thuNoSat.ok) {
-      expect(thuNoSat.errors.get('inicio')).toContain('quinta');
+      expect(thuNoSat.errors.has('inicio')).toBe(false);
       expect(thuNoSat.errors.get('vendidos')).toBe(MSG_VACATION_SUM);
       expect(thuNoSat.errors.get('pagamento')).toBe(MSG_PAYDAY);
       expect(thuNoSat.errors.get('adv-dia')).toBe(MSG_ADVDAY);

@@ -34,9 +34,60 @@ const SHARED_IDS: (keyof SharedProfile)[] = [
   'corpus-christi',
 ];
 
+const TEMPORARY_KEY = 'cltplus:temporary';
+
+export function isTemporarySimulation(): boolean {
+  try {
+    return sessionStorage.getItem(TEMPORARY_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function setTemporarySimulation(enabled: boolean): void {
+  if (enabled) sessionStorage.setItem(TEMPORARY_KEY, '1');
+  else sessionStorage.removeItem(TEMPORARY_KEY);
+}
+
+export function readSimulationItem(key: string): string | null {
+  try {
+    return isTemporarySimulation() ? null : localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeSimulationItem(key: string, value: string): boolean {
+  if (isTemporarySimulation()) return false;
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const SIMULATION_CLEAR_KEY = 'cltplus-simulation-clear';
+
+export function simulationClearRevision(): string | null {
+  try {
+    return localStorage.getItem(SIMULATION_CLEAR_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearSimulationData(): void {
+  const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+  for (const key of keys) {
+    if (key?.startsWith('cltplus:')) localStorage.removeItem(key);
+  }
+  localStorage.setItem(SIMULATION_CLEAR_KEY, String(crypto.getRandomValues(new Uint32Array(4))));
+}
+
 export function readSharedProfile(): SharedProfile {
   try {
-    const raw = localStorage.getItem(PROFILE_KEY);
+    const raw = readSimulationItem(PROFILE_KEY);
     return raw ? (JSON.parse(raw) as SharedProfile) : {};
   } catch {
     return {};
@@ -46,7 +97,7 @@ export function readSharedProfile(): SharedProfile {
 export function updateSharedProfile(patch: Partial<SharedProfile>): void {
   try {
     const current = readSharedProfile();
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...current, ...patch }));
+    writeSimulationItem(PROFILE_KEY, JSON.stringify({ ...current, ...patch }));
   } catch {
     // ignore storage errors
   }
@@ -66,7 +117,7 @@ function applyFieldValue(el: HTMLInputElement | HTMLSelectElement, val: string |
 
 export function restoreForm(form: HTMLFormElement, key: string): void {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = readSimulationItem(key);
     if (raw) {
       const data = JSON.parse(raw) as StoredForm;
       if (data.fields) {
@@ -116,7 +167,7 @@ export function saveForm(form: HTMLFormElement, key: string): void {
       }
     });
 
-    localStorage.setItem(key, JSON.stringify({ fields, radios } satisfies StoredForm));
+    writeSimulationItem(key, JSON.stringify({ fields, radios } satisfies StoredForm));
     if (Object.keys(sharedPatch).length > 0) {
       updateSharedProfile(sharedPatch);
     }

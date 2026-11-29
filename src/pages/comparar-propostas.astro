@@ -1,0 +1,134 @@
+---
+import Base from '../layouts/Base.astro';
+import Field from '../components/Field.astro';
+import Icon from '../components/Icon.astro';
+import TaxPeriodFields from '../components/TaxPeriodFields.astro';
+import { withBase } from '../lib/url';
+---
+
+<Base
+  title="Comparar propostas CLT"
+  description="Compare o salário líquido mensal e os benefícios de duas propostas de trabalho."
+  current="comparar-propostas"
+>
+  <div>
+    <a class="back-link" href={withBase('/')}>
+      <Icon name="arrowLeft" size={18} /> Todas as ferramentas
+    </a>
+    <h1 class="page-title">Comparar propostas CLT</h1>
+    <p class="subtitle">
+      Compare o que cai na conta e o valor dos benefícios em um mês de trabalho.
+    </p>
+  </div>
+  <form id="offer-form" autocomplete="off">
+    <section class="card" aria-labelledby="period-title">
+      <h2 id="period-title">Período das duas propostas</h2>
+      <div class="offer-grid">
+        <TaxPeriodFields />
+      </div>
+    </section>
+    <div class="offer-grid">
+      {['A', 'B'].map((side) => (
+        <section class="card" aria-labelledby={`offer-${side}`}>
+          <div class="offer-head">
+            <h2 id={`offer-${side}`}>Proposta {side}</h2>
+            {side === 'B' && (
+              <button type="button" class="btn btn--soft" id="clone-offer">
+                Copiar A para B
+              </button>
+            )}
+          </div>
+          <Field id={`salary-${side}`} label="Salário bruto mensal" prefix="R$" />
+          <Field
+            id={`benefits-${side}`}
+            label="Benefícios mensais"
+            prefix="R$"
+            emptyZero
+            hint="Valor recebido fora da folha, como créditos de VA ou VR."
+          />
+          <Field
+            id={`deductions-${side}`}
+            label="Outros descontos mensais"
+            prefix="R$"
+            emptyZero
+            hint="Inclua coparticipações e descontos após impostos. O cálculo já inclui INSS e IRRF."
+          />
+          <Field
+            id={`dependents-${side}`}
+            label="Dependentes para IRRF"
+            inputmode="numeric"
+            emptyZero
+            value="0"
+          />
+        </section>
+      ))}
+    </div>
+  </form>
+  <section class="card" aria-labelledby="result-title" aria-live="polite">
+    <h2 id="result-title">Comparação mensal</h2>
+    <p id="offer-status">Informe os salários das duas propostas para comparar.</p>
+    <div class="offer-results" id="offer-results" hidden>
+      <table aria-labelledby="result-title">
+        <thead>
+          <tr>
+            <th scope="col">Valor mensal</th>
+            <th scope="col">A</th>
+            <th scope="col">B</th>
+            <th scope="col">Diferença (B − A)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <small data-tax-sources></small>
+  </section>
+</Base>
+<script>
+  import '../scripts/offers';
+</script>
+<style>
+  #offer-form,
+  .offer-grid {
+    display: grid;
+    gap: 1rem;
+  }
+  .offer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    gap: 0.5rem;
+  }
+  .offer-results {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    padding: 0.75rem 0.5rem;
+    text-align: end;
+    border-bottom: 1px solid var(--color-border);
+  }
+  table :global(tbody th),
+  thead th:first-child {
+    text-align: start;
+  }
+  table :global(tbody td),
+  table :global(tbody th) {
+    padding: 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+  table :global(tbody td) {
+    text-align: end;
+    white-space: nowrap;
+  }
+  @media (min-width: 640px) {
+    .offer-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

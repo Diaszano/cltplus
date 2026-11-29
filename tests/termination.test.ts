@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { calcInss } from '../src/lib/inss';
+import { calcIrrf } from '../src/lib/irrf';
+import { round2 } from '../src/lib/money';
 import { tablesFor } from '../src/lib/tables';
 import { calcTermination } from '../src/lib/termination';
 
@@ -36,7 +38,7 @@ describe('calcTermination', () => {
     expect(r.inssSalary).toBe(calcInss(2250, t2026));
     expect(r.inssThirteenth).toBe(calcInss(2625, t2026));
     expect(r.fgtsFineRate).toBe(0.4);
-    expect(r.hasUnemploymentInsurance).toBe(true);
+    expect(r.unemploymentInsurance).toBe('Pode ter direito');
     expect(r.fgtsWithdrawable).toBe(r.fgtsBase + r.fgtsFine);
   });
 
@@ -58,7 +60,7 @@ describe('calcTermination', () => {
     expect(r.propVacationMonths).toBe(4);
     expect(r.fgtsFine).toBe(0);
     expect(r.fgtsWithdrawable).toBe(0);
-    expect(r.hasUnemploymentInsurance).toBe(false);
+    expect(r.unemploymentInsurance).toBe('Sem direito por este motivo de rescisão');
   });
 
   it('justa-causa pays only salary balance and accrued vacation', () => {
@@ -72,6 +74,7 @@ describe('calcTermination', () => {
       thirteenthAdvancePaid: 1500,
       dependents: 0,
     });
+    expect(r.unemploymentInsurance).toBe('Sem direito por este motivo de rescisão');
     expect(r.salaryBalance).toBe(967.74); // 3000 / 31 * 10
     expect(r.noticePay).toBe(0);
     expect(r.thirteenthProp).toBe(0);
@@ -99,7 +102,7 @@ describe('calcTermination', () => {
     expect(r.noticePay).toBe(1650);
     expect(r.fgtsFineRate).toBe(0.2);
     expect(r.fgtsWithdrawable).toBeGreaterThan(0);
-    expect(r.hasUnemploymentInsurance).toBe(false);
+    expect(r.unemploymentInsurance).toBe('Sem direito por este motivo de rescisão');
   });
 
   it('handles edge cases: same-month hire/fire, 25y tenure (90d cap), Feb 29, 13th advance', () => {
@@ -129,5 +132,50 @@ describe('calcTermination', () => {
     expect(longTenure.completeYears).toBe(26);
     expect(longTenure.noticeDays).toBe(90); // capped at 90
     expect(longTenure.thirteenthAdvance).toBe(500);
+  });
+});
+
+describe('13º na virada do ano', () => {
+  const contract = {
+    salary: 12000,
+    admissionDate: '2026-01-01',
+    reason: 'sem-justa-causa',
+    noticeType: 'indenizado',
+    hasAccruedVacation: false,
+    thirteenthAdvancePaid: 13000,
+    dependents: 0,
+  } as const;
+
+  it('counts 14 projected days in January as zero avos', () => {
+    const r = calcTermination({ ...contract, terminationDate: '2026-12-15' });
+    expect(r.projectedEnd).toBe('2027-01-14');
+    expect(r.thirteenthByYear.map(({ year, months }) => [year, months])).toEqual([[2026, 12]]);
+    expect(r.thirteenthProp).toBe(12000);
+  });
+
+  it('counts the fifteenth projected day and settles both annual bases separately', () => {
+    const r = calcTermination({ ...contract, terminationDate: '2026-12-16' });
+    expect(r.projectedEnd).toBe('2027-01-15');
+    const breakdown = r.thirteenthByYear.map((row) => [
+      row.year,
+      row.months,
+      row.gross,
+      row.advance,
+    ]);
+    expect(breakdown).toEqual([
+      [2026, 12, 12000, 12000],
+      [2027, 1, 1000, 0],
+    ]);
+    expect(r.thirteenthProp).toBe(13000);
+    expect(r.thirteenthAdvance).toBe(12000);
+    expect(r.inssThirteenth).toBe(round2(calcInss(12000, t2026) + calcInss(1000, t2026)));
+    expect(r.thirteenthByYear[1].irrf).toBe(0);
+    const annualTax = calcIrrf(
+      { taxableIncome: 12000, inss: calcInss(12000, t2026), dependents: 0, alimony: 0 },
+      t2026,
+    ).tax;
+    expect(r.irrfThirteenth).toBe(annualTax);
+    expect(r.netTotal).toBe(round2(r.totalEarnings - r.totalDeductions));
+    expect(r.fgtsMonth).toBe(round2((r.salaryBalance + r.noticePay + 13000) * 0.08));
   });
 });

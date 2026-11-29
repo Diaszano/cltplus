@@ -8,11 +8,17 @@ import {
 } from '../lib/calendar/best-dates';
 import { holidayOn, type CalendarOptions, type HolidayCity } from '../lib/calendar/holidays';
 import { addDays, diffDays, MONTHS, weekday } from '../lib/calendar/dates';
+import { vacationCalendar } from '../lib/calendar/ics';
 import { calcVacationMonth } from '../lib/vacation-month';
 import { formatBRL, parseBRL } from '../lib/money';
 import { validateBestDatesForm } from '../lib/validation';
 import { formatField, setFieldError, syncErrors, todayISO } from './form';
-import { readSharedProfile, updateSharedProfile } from './persist';
+import {
+  readSharedProfile,
+  updateSharedProfile,
+  readSimulationItem,
+  writeSimulationItem,
+} from './persist';
 
 const form = document.getElementById('best-form') as HTMLFormElement;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -123,7 +129,7 @@ function saveState() {
       simPagamento: simPayday.value,
       simDecimo: simDecimo.checked,
     };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    writeSimulationItem(STORAGE_KEY, JSON.stringify(state));
     updateSharedProfile({
       salario: simSalary.value,
       dependentes: simDeps.value,
@@ -142,7 +148,7 @@ function saveState() {
 function restoreState() {
   let hasExplicitCalcSalario = false;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = readSimulationItem(STORAGE_KEY);
     if (raw) {
       const s = JSON.parse(raw) as SavedState;
       if (s.year === year0.value) year0.checked = true;
@@ -285,6 +291,8 @@ function showPlanInCard(
   badgeText: string,
   opts: CalendarOptions & { workSaturday: boolean; city: HolidayCity },
 ) {
+  $<HTMLAnchorElement>('download-plan').href =
+    `data:text/calendar;charset=utf-8,${encodeURIComponent(vacationCalendar(plan))}`;
   $('best-badge').textContent = badgeText;
   const gain = $('best-gain');
   gain.textContent = gainText(plan.gain, 'dias a mais');
@@ -628,10 +636,9 @@ function renderCustomFlow(
     return;
   }
 
+  const previewStart = previewPlan?.periods[0].start;
   const currentPreview =
-    previewPlan && rawCandidates.some((c) => c.periods[0].start === previewPlan!.periods[0].start)
-      ? previewPlan
-      : rawCandidates[0];
+    rawCandidates.find((c) => c.periods[0].start === previewStart) ?? rawCandidates[0];
   previewPlan = currentPreview;
 
   $('best-empty').hidden = true;
@@ -649,7 +656,7 @@ function renderCustomFlow(
     update();
   };
 
-  savePeriodBtn.onclick = () => saveDateToActive(currentPreview.periods[0].start);
+  savePeriodBtn.onclick = () => saveDateToActive(previewPlan!.periods[0].start);
 
   showPlanInCard(currentPreview, `Prévia · ${targetIdx + 1}º período`, opts);
 
@@ -737,35 +744,46 @@ function renderAutoPlans(
 
   const items: HTMLElement[] = [];
 
-  if (plans && plans.length > 1) {
-    plans.slice(1).forEach((plan, k) => {
-      const li = mk('li', 'card option');
-      const left = mk('div', 'option__main');
-      left.append(
-        mk(
-          'span',
-          'option__title',
-          `Opção ${k + 2} · ${plural(plan.periods.length, 'período', 'períodos')}`,
-        ),
-        mk(
-          'span',
-          'option__sub',
-          plan.periods.length === 1
-            ? 'Mais simples de pedir ao RH'
-            : `${plan.periods.map((p) => `${dm(p.start)} a ${dm(p.end)}`).join(' · ')} (${plan.periods.map((p) => p.days).join(' + ')} dias de férias)`,
+  function option(plan: Plan, title: string, subtitle: string, badge: string, selected: boolean) {
+    const li = mk('li', 'card option option--selectable');
+    const btn = mk('button', 'option__btn') as HTMLButtonElement;
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(selected));
+    const left = mk('div', 'option__main');
+    left.append(mk('span', 'option__title', title), mk('span', 'option__sub', subtitle));
+    const right = mk('div', 'option__side');
+    right.append(
+      mk('span', 'option__total', `${plan.totalOff} dias`),
+      mk(
+        'span',
+        plan.gain > 0 ? 'option__gain' : 'option__gain is-zero',
+        gainText(plan.gain, 'de folga'),
+      ),
+    );
+    btn.append(left, right);
+    btn.addEventListener('click', () => {
+      $('options').querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-pressed', 'true');
+      showPlanInCard(plan, badge, opts);
+    });
+    li.append(btn);
+    return li;
+  }
+
+  const hasRankedOptions = plans && plans.length > 1;
+  if (hasRankedOptions) {
+    plans.forEach((plan, idx) => {
+      const badge = idx === 0 ? 'Melhor opção' : `Opção ${idx + 1}`;
+      const dates = plan.periods.map((p) => `${dm(p.start)} a ${dm(p.end)}`).join(' · ');
+      items.push(
+        option(
+          plan,
+          `${badge} · ${plural(plan.periods.length, 'período', 'períodos')}`,
+          dates,
+          badge,
+          idx === 0,
         ),
       );
-      const right = mk('div', 'option__side');
-      right.append(
-        mk('span', 'option__total', `${plan.totalOff} dias`),
-        mk(
-          'span',
-          plan.gain > 0 ? 'option__gain' : 'option__gain is-zero',
-          gainText(plan.gain, 'de folga'),
-        ),
-      );
-      li.append(left, right);
-      items.push(li);
     });
   }
 
@@ -781,39 +799,15 @@ function renderAutoPlans(
 
     filteredDates.forEach((plan, idx) => {
       const p = plan.periods[0];
-      const li = mk('li', 'card option option--selectable');
-      const btn = mk('button', 'option__btn') as HTMLButtonElement;
-      btn.type = 'button';
-      if (idx === 0) btn.setAttribute('aria-pressed', 'true');
-
-      const left = mk('div', 'option__main');
-      left.append(
-        mk('span', 'option__title', `${idx + 1}º · ${dm(p.start)} a ${dm(p.end)}`),
-        mk(
-          'span',
-          'option__sub',
+      items.push(
+        option(
+          plan,
+          `${idx + 1}º · ${dm(p.start)} a ${dm(p.end)}`,
           p.reason ? `${p.days} dias de férias · ${p.reason}` : `${p.days} dias de férias`,
+          `${idx + 1}ª opção`,
+          !hasRankedOptions && best.periods.length === 1 && best.periods[0].start === p.start,
         ),
       );
-      const right = mk('div', 'option__side');
-      right.append(
-        mk('span', 'option__total', `${plan.totalOff} dias`),
-        mk(
-          'span',
-          plan.gain > 0 ? 'option__gain' : 'option__gain is-zero',
-          gainText(plan.gain, 'de folga'),
-        ),
-      );
-      btn.append(left, right);
-      btn.addEventListener('click', () => {
-        $('options')
-          .querySelectorAll('.option__btn[aria-pressed="true"]')
-          .forEach((el) => el.removeAttribute('aria-pressed'));
-        btn.setAttribute('aria-pressed', 'true');
-        showPlanInCard(plan, `${idx + 1}ª opção`, opts);
-      });
-      li.append(btn);
-      items.push(li);
     });
   }
 
@@ -821,9 +815,13 @@ function renderAutoPlans(
 }
 
 function update() {
+  saveState();
+  render();
+}
+
+function render() {
   const isCustom = custom.checked;
   $('split').hidden = !isCustom;
-  saveState();
   const year = Number((year1.checked ? year1 : year0).value);
   const opts = { workSaturday: saturday.checked, ...calendarOptions() };
   const res = validateBestDatesForm(
@@ -935,4 +933,4 @@ citySelect.addEventListener('change', () => {
   update();
 });
 restoreState();
-update();
+render();

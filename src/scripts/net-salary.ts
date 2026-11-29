@@ -16,7 +16,12 @@ import {
   type ResultRow,
 } from './form';
 import { initScheduleField } from './schedule';
-import { initFormPersistence, restoreForm } from './persist';
+import {
+  initFormPersistence,
+  restoreForm,
+  readSimulationItem,
+  writeSimulationItem,
+} from './persist';
 
 const form = document.getElementById('net-form') as HTMLFormElement;
 const salaryInput = document.getElementById('salario') as HTMLInputElement;
@@ -30,7 +35,7 @@ const ITEMS_KEY = 'cltplus:items:salario-liquido:v1';
 
 restoreForm(form, 'cltplus:form:salario-liquido:v1');
 try {
-  const rawItems = localStorage.getItem(ITEMS_KEY);
+  const rawItems = readSimulationItem(ITEMS_KEY);
   if (rawItems) {
     const parsed = JSON.parse(rawItems) as { ganhos?: RawItem[]; descontos?: RawItem[] };
     if (parsed.ganhos) restoreItemList('ganhos', parsed.ganhos);
@@ -43,12 +48,14 @@ const scheduleCtrl = initScheduleField(() => update());
 initFormPersistence(form, 'cltplus:form:salario-liquido:v1');
 
 function update() {
-  try {
-    localStorage.setItem(
-      ITEMS_KEY,
-      JSON.stringify({ ganhos: readItems('ganhos'), descontos: readItems('descontos') }),
-    );
-  } catch {}
+  writeSimulationItem(
+    ITEMS_KEY,
+    JSON.stringify({ ganhos: readItems('ganhos'), descontos: readItems('descontos') }),
+  );
+  render();
+}
+
+function render() {
   const period = readTaxPeriod(form);
   const year = Number(period.paidOn.slice(0, 4));
   showTaxSources(period.competence, period.paidOn);
@@ -216,4 +223,4 @@ form.addEventListener('keydown', (e) => {
     update();
   }
 });
-update();
+render();

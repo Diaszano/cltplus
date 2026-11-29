@@ -1,0 +1,145 @@
+<div class="privacy-panel" hidden>
+  <details id="simulation-privacy">
+    <summary>
+      Privacidade · <span id="simulation-mode">Salvar neste aparelho</span>
+    </summary>
+    <div class="privacy-controls">
+      <label>
+        <input type="checkbox" id="temporary-simulation" aria-describedby="temporary-hint" />
+        Simular sem salvar
+      </label>
+      <p id="temporary-hint">
+        Ao mudar de modo, a página recomeça. No modo temporário, as ferramentas desta aba abrem sem
+        recuperar dados salvos e os valores digitados ficam apenas na página.
+      </p>
+      <button type="button" class="btn btn--soft" id="clear-simulation-data">
+        Apagar meus dados deste aparelho
+      </button>
+    </div>
+  </details>
+  <p class="privacy-message" id="privacy-message" role="status"></p>
+</div>
+
+<script>
+  import {
+    clearSimulationData,
+    isTemporarySimulation,
+    setTemporarySimulation,
+    SIMULATION_CLEAR_KEY,
+    simulationClearRevision,
+  } from '../scripts/persist';
+
+  const panel = document.querySelector<HTMLElement>('.privacy-panel')!;
+  const details = document.querySelector<HTMLDetailsElement>('#simulation-privacy')!;
+  const toggle = document.querySelector<HTMLInputElement>('#temporary-simulation')!;
+  const mode = document.querySelector<HTMLElement>('#simulation-mode')!;
+  const message = document.querySelector<HTMLElement>('#privacy-message')!;
+  const temporary = isTemporarySimulation();
+  const clearRevision = simulationClearRevision();
+  toggle.checked = temporary;
+  if (temporary) {
+    mode.textContent = 'Simulação temporária';
+    for (const form of document.forms) form.autocomplete = 'off';
+  }
+  panel.hidden = false;
+
+  function restart(notice?: string) {
+    for (const form of document.forms) {
+      form.autocomplete = 'off';
+      form.reset();
+    }
+    history.replaceState({ ...history.state, privacyNotice: notice }, '', location.pathname);
+    location.reload();
+  }
+
+  if (history.state?.privacyNotice) {
+    details.open = true;
+    message.textContent = history.state.privacyNotice;
+    history.replaceState({ ...history.state, privacyNotice: null }, '');
+    details.querySelector('summary')!.focus();
+  }
+
+  toggle.addEventListener('change', () => {
+    try {
+      setTemporarySimulation(toggle.checked);
+      restart(
+        toggle.checked ? 'Simulação temporária ativada.' : 'Salvamento neste aparelho ativado.',
+      );
+    } catch {
+      toggle.checked = isTemporarySimulation();
+      message.textContent = 'O navegador bloqueou a mudança de modo.';
+    }
+  });
+
+  document.querySelector('#clear-simulation-data')!.addEventListener('click', () => {
+    if (
+      !confirm(
+        'Apagar os dados de todas as simulações do CLT+ neste navegador? Esta ação também limpa a página atual.',
+      )
+    )
+      return;
+    try {
+      clearSimulationData();
+      restart('Os dados das simulações foram apagados deste navegador.');
+    } catch {
+      message.textContent =
+        'O navegador bloqueou o acesso. Verifique as permissões para apagar os dados.';
+    }
+  });
+
+  // Keep normal back/forward restoration, but discard forms invalidated by privacy changes.
+  window.addEventListener('storage', (event) => {
+    if (event.key === SIMULATION_CLEAR_KEY && event.newValue !== clearRevision) restart();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (
+      event.persisted &&
+      (temporary !== isTemporarySimulation() || clearRevision !== simulationClearRevision())
+    ) {
+      restart();
+    }
+  });
+</script>
+
+<style>
+  .privacy-panel {
+    max-width: 1184px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 16px;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+  summary {
+    width: fit-content;
+    padding: 12px 0;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .privacy-controls {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    padding: 0 0 16px;
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--color-text);
+    font-weight: 700;
+  }
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-primary);
+  }
+  p {
+    max-width: 70ch;
+    margin: 0;
+  }
+  .privacy-message:not(:empty) {
+    margin-bottom: 12px;
+  }
+</style>
