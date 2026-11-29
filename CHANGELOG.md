@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/Diaszano/cltplus/compare/v1.5.0...v1.6.0) (2026-11-29)
+
+### Features
+
+* compara propostas e melhora simulações CLT ([d38478a](https://github.com/Diaszano/cltplus/commit/d38478ad3c3cc75cb49f60f1a81c8529fad3669b))
+
 ## [1.5.0](https://github.com/Diaszano/cltplus/compare/v1.4.0...v1.5.0) (2026-11-28)
 
 ### Features
