@@ -51,9 +51,9 @@ export const tools: {
   {
     key: 'comparar-propostas',
     href: withBase('/comparar-propostas'),
-    title: 'Comparar propostas CLT',
+    title: 'Comparar propostas CLT e PJ',
     nav: 'Comparar propostas',
-    text: 'Compare o salário líquido e os benefícios mensais de duas propostas.',
+    text: 'Compare propostas e encontre a remuneração equivalente entre CLT e PJ.',
     icon: 'wallet',
     group: 'salario',
   },
