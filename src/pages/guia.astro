@@ -26,16 +26,19 @@ import { withBase } from '../lib/url';
     <div id="guide-filter" class="card guide-filter" hidden>
       <div class="field">
         <label for="guide-search">Buscar desconto</label>
-        <input
-          id="guide-search"
-          class="input"
-          type="search"
-          placeholder="Ex. INSS ou vale-transporte"
-        />
+        <div class="input">
+          <input
+            id="guide-search"
+            type="search"
+            placeholder="Ex. INSS ou vale-transporte"
+            autocomplete="off"
+          />
+        </div>
       </div>
       <button id="guide-clear" class="btn btn--soft" type="button" disabled>
         Limpar busca
       </button>
+      <p class="field__hint guide-filter__hint">Filtra a lista de descontos abaixo pelo nome.</p>
       <p id="guide-status" role="status"></p>
     </div>
 
@@ -107,6 +110,7 @@ import { withBase } from '../lib/url';
 <style>
   .guide-filter {
     display: flex;
+    flex-direction: row;
     align-items: end;
     gap: 0.75rem;
     flex-wrap: wrap;
@@ -123,7 +127,8 @@ import { withBase } from '../lib/url';
     display: none;
   }
 
-  #guide-status {
+  #guide-status,
+  .guide-filter__hint {
     flex-basis: 100%;
   }
 
