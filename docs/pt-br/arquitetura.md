@@ -72,6 +72,8 @@ Nada é enviado para servidor. Os formulários podem ser salvos no próprio nave
 
 O botão “Apagar meus dados deste aparelho” (`SimulationPrivacy`) remove tudo o que foi salvo.
 
+Cada página traz uma **Content-Security-Policy** numa tag `<meta>`, gerada pelo Astro (`security.csp` em `astro.config.mjs`). Ela só permite scripts e estilos do próprio site cujo hash bate com o build, então nenhum script de terceiros consegue rodar nem enviar dados para fora. Os dois scripts inline do tema, em `src/layouts/Base.astro`, têm o hash calculado a partir do próprio texto: se você editar um deles, o hash acompanha sozinho.
+
 ## Testes
 
 Os testes ficam em `tests/`, um arquivo por módulo. Eles cobrem o motor de cálculo, a validação, o calendário, a persistência e os scripts de manutenção. Rode com `bun run test`, que fixa o fuso em `America/Sao_Paulo`: várias regras dependem da data local.
