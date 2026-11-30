@@ -512,8 +512,8 @@ export function createBestDatesSchema(opts: { isCustom: boolean; maxAdmissionYea
         const parts = [p1, p2, p3].filter((n) => n !== 0);
         if (!isLegalSplit(dias, parts)) {
           const msg =
-            dias < 14
-              ? `Divisão inválida: para saldo menor que 14 dias, use até 2 períodos de pelo menos 5 dias, somando ${dias} dias.`
+            dias < 24
+              ? `Divisão inválida: com menos de 24 dias, use até 2 períodos de pelo menos 5 dias, somando ${dias} dias.`
               : `Divisão inválida: até 3 períodos, um com pelo menos 14 dias, os outros com pelo menos 5, somando ${dias} dias.`;
           ctx.addIssue({ code: 'custom', path: ['split'], message: msg });
         }
