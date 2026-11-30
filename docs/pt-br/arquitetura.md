@@ -75,3 +75,5 @@ O botão “Apagar meus dados deste aparelho” (`SimulationPrivacy`) remove tud
 ## Testes
 
 Os testes ficam em `tests/`, um arquivo por módulo. Eles cobrem o motor de cálculo, a validação, o calendário, a persistência e os scripts de manutenção. Rode com `bun run test`, que fixa o fuso em `America/Sao_Paulo`: várias regras dependem da data local.
+
+Os testes de navegador ficam em `tests/e2e/` e rodam com `bun run test:e2e`, usando a biblioteca do Playwright dentro do `bun test` (sem Node). Eles buildam o site, servem o `dist/` em `/cltplus` e conferem que cada página abre sem erro de JavaScript, mostra um resultado calculado e recalcula ao mudar o salário. Na primeira vez, instale o navegador com `bunx playwright install chromium`.

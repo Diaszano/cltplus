@@ -75,3 +75,5 @@ The “Apagar meus dados deste aparelho” (delete my data from this device) but
 ## Tests
 
 Tests live in `tests/`, one file per module. They cover the calculation engine, validation, calendar, persistence and maintenance scripts. Run them with `bun run test`, which pins the time zone to `America/Sao_Paulo`: several rules depend on the local date.
+
+Browser tests live in `tests/e2e/` and run with `bun run test:e2e`, using the Playwright library inside `bun test` (no Node). They build the site, serve `dist/` under `/cltplus` and check that every page opens without JavaScript errors, shows a calculated result and recalculates when the salary changes. The first time, install the browser with `bunx playwright install chromium`.

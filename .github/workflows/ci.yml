@@ -78,6 +78,22 @@ jobs:
       - name: Build
         run: bun run build
 
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup project
+        uses: ./.github/actions/setup
+
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+
+      - name: Browser smoke tests
+        run: bun run test:e2e
+
   # Catches Dockerfile, nginx.conf and .dockerignore breakage before release publishes the image
   docker:
     runs-on: ubuntu-latest

@@ -28,6 +28,7 @@ The site uses `base: '/cltplus'` ([`astro.config.mjs`](../../astro.config.mjs)),
 | `bun run dev`                                          | Development server                                            |
 | `bun run build`                                        | Builds the site into `dist/`                                  |
 | `bun run test`                                         | Tests with `TZ=America/Sao_Paulo`                             |
+| `bun run test:e2e`                                     | Builds the site and runs the browser tests in `tests/e2e/`    |
 | `bun run typecheck`                                    | `astro sync && tsc --noEmit`                                  |
 | `bun run lint` / `bun run lint:fix`                    | ESLint                                                        |
 | `bun run lint:actions`                                 | actionlint on the workflows (uses ShellCheck on `run` blocks) |
