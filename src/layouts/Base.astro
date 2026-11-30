@@ -1,6 +1,5 @@
 ---
-import '@fontsource-variable/schibsted-grotesk';
-import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/inter';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import SimulationPrivacy from '../components/SimulationPrivacy.astro';
@@ -53,10 +52,28 @@ const ogImageUrl = Astro.site
         } catch {}
         if (t === 'light') t = 'latte';
         else if (t === 'dark') t = 'macchiato';
-        if (t !== 'latte' && t !== 'frappe' && t !== 'macchiato' && t !== 'mocha') {
-          t = matchMedia('(prefers-color-scheme: dark)').matches ? 'macchiato' : 'latte';
+        const manual = ['latte', 'frappe', 'macchiato', 'mocha'].includes(t);
+        const root = document.documentElement;
+        const system = matchMedia('(prefers-color-scheme: dark)');
+        root.dataset.preference = manual ? t : 'system';
+        function apply() {
+          root.dataset.theme =
+            root.dataset.preference === 'system'
+              ? system.matches
+                ? 'macchiato'
+                : 'latte'
+              : root.dataset.preference;
         }
-        document.documentElement.dataset.theme = t;
+        apply();
+        system.addEventListener('change', apply);
+        document.addEventListener('change', function (event) {
+          if (event.target.id !== 'theme-select') return;
+          root.dataset.preference = event.target.value;
+          apply();
+          try {
+            localStorage.setItem('theme', root.dataset.preference);
+          } catch {}
+        });
       })();
     </script>
   </head>
@@ -79,10 +96,9 @@ const ogImageUrl = Astro.site
             </a>
           ))}
         </nav>
-        <span class="site-header__free">Tabelas 2026 · 100% local</span>
         <div class="theme-picker">
-          <span class="theme-picker__dot" aria-hidden="true"></span>
           <select id="theme-select" class="theme-select" aria-label="Tema Catppuccin">
+            <option value="system">Sistema</option>
             <option value="latte">Latte</option>
             <option value="frappe">Frappé</option>
             <option value="macchiato">Macchiato</option>
@@ -125,18 +141,7 @@ const ogImageUrl = Astro.site
       </div>
     </footer>
     <script is:inline>
-      (function () {
-        const select = document.getElementById('theme-select');
-        const current = document.documentElement.dataset.theme || 'latte';
-        select.value = current;
-        select.addEventListener('change', function () {
-          const next = select.value;
-          document.documentElement.dataset.theme = next;
-          try {
-            localStorage.setItem('theme', next);
-          } catch {}
-        });
-      })();
+      document.getElementById('theme-select').value = document.documentElement.dataset.preference;
     </script>
   </body>
 </html>

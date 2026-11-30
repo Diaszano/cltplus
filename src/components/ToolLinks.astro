@@ -1,4 +1,6 @@
 ---
+import { calcNetSalary } from '../lib/net-salary';
+import { formatBRL } from '../lib/money';
 import Icon from './Icon.astro';
 import { tools, type ToolGroup } from '../lib/tools';
 interface Props {
@@ -9,39 +11,52 @@ const { variant = 'cards', exclude } = Astro.props;
 const items = tools.filter((t) => t.key !== exclude);
 
 const featured = items.find((t) => t.key === 'salario-liquido');
+const sample =
+  variant === 'cards' && featured
+    ? calcNetSalary({
+        baseSalary: 3225,
+        earnings: [],
+        deductions: [],
+        dependents: 0,
+        year: 2026,
+        period: { competence: '2026-11', paidOn: '2026-11-30' },
+      })
+    : null;
 const groups: { id: ToolGroup; label: string }[] = [
-  { id: 'salario', label: 'Salário & extras' },
-  { id: 'ferias', label: 'Férias & calendário' },
+  { id: 'salario', label: 'Salário e adicionais' },
+  { id: 'ferias', label: 'Férias e calendário' },
   { id: 'saida', label: 'Saída da empresa' },
 ];
 ---
 
 {variant === 'cards' ? (
   <div class="catalog">
-    {featured && (
-      <a class="featured-tool" href={featured.href}>
-        <div class="featured-tool__head">
-          <span class="featured-tool__tag">Mais usada</span>
-          <span class="featured-tool__arrow" aria-hidden="true">
-            <Icon name="chevronRight" size={20} />
-          </span>
-        </div>
-        <div class="featured-tool__body">
-          <h2>{featured.title}</h2>
-          <p>{featured.text}</p>
-        </div>
-        <dl class="featured-tool__sample" aria-label="Exemplo de cálculo para R$ 3.225,00">
+    {featured && sample && (
+      <section class="featured-tool" aria-labelledby="sample-heading">
+        <h2 id="sample-heading">{featured.title}</h2>
+        <p class="sample-period">Simulação de novembro de 2026</p>
+        <dl class="featured-tool__sample">
           <div>
-            <dt>Exemplo bruto</dt>
-            <dd class="num">R$ 3.225,00</dd>
+            <dt>Salário bruto</dt>
+            <dd>{formatBRL(sample.gross)}</dd>
           </div>
           <div>
+            <dt>INSS</dt>
+            <dd>{formatBRL(-sample.inss)}</dd>
+          </div>
+          <div>
+            <dt>IRRF</dt>
+            <dd>{formatBRL(sample.irrf ? -sample.irrf : 0)}</dd>
+          </div>
+          <div class="sample-total">
             <dt>Líquido estimado</dt>
-            <dd class="num pos">R$ 2.949,40</dd>
+            <dd>{formatBRL(sample.net)}</dd>
           </div>
         </dl>
-        <span class="featured-tool__cta">Abrir calculadora</span>
-      </a>
+        <a class="featured-tool__cta" href={featured.href}>
+          Calcular meu salário <Icon name="chevronRight" size={16} />
+        </a>
+      </section>
     )}
     <div class="catalog-groups">
       {groups.map((g) => {
