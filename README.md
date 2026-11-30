@@ -132,7 +132,7 @@ O site fica em <http://localhost:8080/cltplus/>. Para parar, rode `bun run docke
 **Usando a imagem publicada**: cada release publica a imagem no GitHub Container Registry com as tags `latest`, `<versão>` e `<major>.<minor>`.
 
 ```bash
-docker run -d -p 8080:80 ghcr.io/diaszano/cltplus:latest
+docker run -d -p 8080:8080 ghcr.io/diaszano/cltplus:latest
 ```
 
 ## Documentação

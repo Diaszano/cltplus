@@ -135,7 +135,7 @@ The site is served at <http://localhost:8080/cltplus/>. To stop it, run `bun run
 **Using the published image**: every release publishes the image to GitHub Container Registry with the tags `latest`, `<version>` and `<major>.<minor>`.
 
 ```bash
-docker run -d -p 8080:80 ghcr.io/diaszano/cltplus:latest
+docker run -d -p 8080:8080 ghcr.io/diaszano/cltplus:latest
 ```
 
 ## Documentation

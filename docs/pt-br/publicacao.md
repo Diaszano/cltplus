@@ -44,12 +44,12 @@ Só commits `feat` e `fix` (ou com `BREAKING CHANGE`) geram versão. Commits `do
 
 A imagem tem duas etapas: o build roda com Bun e o resultado é servido pelo nginx ([`Dockerfile`](../../Dockerfile), [`nginx.conf`](../../nginx.conf)).
 
-| Comportamento | Detalhe                                                                          |
-| ------------- | -------------------------------------------------------------------------------- |
-| Caminho       | O site fica em `/cltplus/`; `/` redireciona para lá                              |
-| Cache         | `/cltplus/_astro/*` (arquivos com hash): 1 ano, `immutable`. O resto: `no-cache` |
-| Segurança     | `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, versão do nginx oculta    |
-| Healthcheck   | `GET /health` a cada 30s                                                         |
+| Comportamento | Detalhe                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Caminho       | O site fica em `/cltplus/`; `/` redireciona para lá                                                                             |
+| Cache         | `/cltplus/_astro/*` (arquivos com hash): 1 ano, `immutable`. O resto: `no-cache`                                                |
+| Segurança     | Roda sem root (`nginx-unprivileged`, porta 8080), `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, versão do nginx oculta |
+| Healthcheck   | `GET /health` a cada 30s                                                                                                        |
 
 **Rodar localmente** a partir do código:
 
@@ -61,7 +61,7 @@ bun run docker:down
 **Usar a imagem publicada:** cada release publica `ghcr.io/diaszano/cltplus` com as tags `latest`, `X.Y.Z` e `X.Y`.
 
 ```bash
-docker run -d -p 8080:80 ghcr.io/diaszano/cltplus:latest
+docker run -d -p 8080:8080 ghcr.io/diaszano/cltplus:latest
 ```
 
 > [!NOTE]
