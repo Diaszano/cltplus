@@ -108,6 +108,7 @@ bun run dev
 | `bun run dev`                             | Inicia o servidor de desenvolvimento Astro                    |
 | `bun run build`                           | Gera o site estático em `dist/`                               |
 | `bun run test`                            | Executa os testes unitários (`TZ=America/Sao_Paulo bun test`) |
+| `bun run test:e2e`                        | Builda o site e roda os testes de navegador (Playwright)      |
 | `bun run typecheck`                       | Executa `astro sync && tsc --noEmit`                          |
 | `bun run lint` / `bun run lint:fix`       | Verifica ou corrige lint com ESLint                           |
 | `bun run lint:actions`                    | Verifica os workflows do GitHub Actions com actionlint        |
