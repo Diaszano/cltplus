@@ -5,23 +5,14 @@ import { withBase } from '../lib/url';
 ---
 
 <Base
-  title="CLT+ · Contas da CLT sem complicação"
+  title="Calculadoras CLT · CLT+"
   description="Calcule salário líquido, 13º salário, férias, hora extra e rescisão com as regras da CLT e tabelas de 2026."
 >
-  <section class="hero">
-    <h1 class="hero__title">Contas da CLT sem complicação</h1>
-    <p class="subtitle">
-      Calcule salário líquido, 13º salário, férias, hora extra e rescisão com os impostos
-      atualizados.
-    </p>
-    <ul class="hero__facts" aria-label="Características do CLT+">
-      <li>Tabelas 2026</li>
-      <li>100% no seu aparelho</li>
-      <li>Sem cadastro</li>
-    </ul>
-    <a class="btn btn--soft" href={withBase('/guia')}>
+  <header class="hero">
+    <h1 class="hero__title">Calculadoras CLT</h1>
+    <a class="back-link" href={withBase('/guia')}>
       Guia da CLT e dos descontos
     </a>
-  </section>
+  </header>
   <ToolLinks />
 </Base>

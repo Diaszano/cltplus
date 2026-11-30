@@ -6,8 +6,8 @@
 
 ## Typography
 
-- **UI & Display**: `Schibsted Grotesk Variable` (`@fontsource-variable/schibsted-grotesk`)
-- **Rótulos técnicos, metadados & vigência**: `JetBrains Mono Variable` (`@fontsource-variable/jetbrains-mono`)
+- **UI & Display**: `Inter Variable` (`@fontsource-variable/inter`)
+- **Rótulos técnicos, metadados & vigência**: `Inter Variable` com hierarquia de peso e tamanho
 - **Números financeiros**: `font-variant-numeric: tabular-nums` em todos os valores de entrada, tabelas e resultados.
 
 ## Color Tokens (Catppuccin)
@@ -15,8 +15,8 @@
 | Token                       | Latte (Padrão Claro) | Frappé    | Macchiato (Padrão Escuro) | Mocha     |
 | --------------------------- | -------------------- | --------- | ------------------------- | --------- |
 | `--color-bg` (Base)         | `#eff1f5`            | `#303446` | `#24273a`                 | `#1e1e2e` |
-| `--color-surface` (Card)    | `#ffffff`            | `#292c3c` | `#1e2030`                 | `#181825` |
-| `--color-surface-alt`       | `#e6e9ef`            | `#414559` | `#363a4f`                 | `#313244` |
+| `--color-surface` (Card)    | `#ccd0da`            | `#414559` | `#363a4f`                 | `#313244` |
+| `--color-surface-alt`       | `#bcc0cc`            | `#51576d` | `#494d64`                 | `#45475a` |
 | `--color-text` (Text)       | `#4c4f69`            | `#c6d0f5` | `#cad3f5`                 | `#cdd6f4` |
 | `--color-muted` (Subtext)   | `#5c5f77`            | `#a5adce` | `#a5adcb`                 | `#a6adc8` |
 | `--color-border` (Surface0) | `#ccd0da`            | `#414559` | `#363a4f`                 | `#313244` |
@@ -27,7 +27,7 @@
 
 ## Layout & Components
 
-- **Header**: Monograma vetorial `CLT+`, navegação desktop direta com sublinhado ativo, barra horizontal rolável dedicada em `< 768px` (`.mobile-nav`) e seletor `#theme-select` para escolher entre Latte, Frappé, Macchiato e Mocha.
-- **Home**: Hero direto (sem eyebrow), `Salário líquido` em destaque com demonstrativo de exemplo ao lado de catálogo agrupado por jornada (`Salário & extras`, `Férias & calendário`, `Saída da empresa`).
+- **Header**: Monograma vetorial `CLT+`, navegação desktop direta com sublinhado ativo, barra horizontal rolável dedicada em `< 768px` (`.mobile-nav`) e seletor `#theme-select` com modo Sistema e seleção entre Latte, Frappé, Macchiato e Mocha.
+- **Home**: Título “Calculadoras CLT”, `Salário líquido` em destaque com demonstrativo calculado de bruto, INSS, IRRF e líquido ao lado de catálogo agrupado por jornada (`Salário e adicionais`, `Férias e calendário`, `Saída da empresa`).
 - **Calculadoras**: Grid `460px 1fr` no desktop, formulário à esquerda com chips unificados de adição rápida (`ItemList`), demonstrativo à direita (`ResultCard`) e barra sticky no mobile.
 - **Acessibilidade**: Skip-link (`#main`), alvos de toque `>= 44px` em controles principais e respeito integral a `prefers-reduced-motion`.
