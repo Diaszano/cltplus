@@ -94,7 +94,7 @@ Os workflows que escrevem no repositório usam um **GitHub App** em vez de token
 
 | Nome                      | Tipo       | Usado por                                              |
 | ------------------------- | ---------- | ------------------------------------------------------ |
-| `RELEASE_APP_CLIENT_ID`   | variable   | `release.yml`, `payroll-sources.yml`, `mise-tools.yml` |
+| `RELEASE_APP_ID`          | variable   | `release.yml`, `payroll-sources.yml`, `mise-tools.yml` |
 | `RELEASE_APP_PRIVATE_KEY` | secret     | `release.yml`, `payroll-sources.yml`, `mise-tools.yml` |
 | `GITHUB_TOKEN`            | automático | CI, deploy e push da imagem Docker                     |
 
@@ -106,5 +106,5 @@ O App ([Diaszano Release Bot](https://github.com/settings/apps/diaszano-release-
 
 1. **Permissões do App** (Repository): Contents, Issues e Pull requests com leitura e escrita; Metadata com leitura.
 2. **Instalação:** em _Install App → Configure_, adicione o repositório.
-3. **Variable e secret:** cadastre o Client ID do App como variable `RELEASE_APP_CLIENT_ID` e a private key como secret `RELEASE_APP_PRIVATE_KEY`.
+3. **Variable e secret:** cadastre o App ID como variable `RELEASE_APP_ID` e a private key como secret `RELEASE_APP_PRIVATE_KEY`.
 4. **Ruleset:** adicione o App à _Bypass list_ do ruleset da `main`, para o release commitar direto.

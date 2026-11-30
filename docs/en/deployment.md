@@ -94,7 +94,7 @@ Workflows that write to the repository use a **GitHub App** instead of personal 
 
 | Name                      | Kind      | Used by                                                |
 | ------------------------- | --------- | ------------------------------------------------------ |
-| `RELEASE_APP_CLIENT_ID`   | variable  | `release.yml`, `payroll-sources.yml`, `mise-tools.yml` |
+| `RELEASE_APP_ID`          | variable  | `release.yml`, `payroll-sources.yml`, `mise-tools.yml` |
 | `RELEASE_APP_PRIVATE_KEY` | secret    | `release.yml`, `payroll-sources.yml`, `mise-tools.yml` |
 | `GITHUB_TOKEN`            | automatic | CI, deploy and Docker image push                       |
 
@@ -106,5 +106,5 @@ The app ([Diaszano Release Bot](https://github.com/settings/apps/diaszano-releas
 
 1. **App permissions** (Repository): Contents, Issues and Pull requests read and write; Metadata read.
 2. **Installation:** under _Install App → Configure_, add the repository.
-3. **Variable and secret:** store the app's Client ID as the `RELEASE_APP_CLIENT_ID` variable and the private key as the `RELEASE_APP_PRIVATE_KEY` secret.
+3. **Variable and secret:** store the App ID as the `RELEASE_APP_ID` variable and the private key as the `RELEASE_APP_PRIVATE_KEY` secret.
 4. **Ruleset:** add the app to the `main` ruleset's _Bypass list_ so releases can commit directly.
