@@ -10,6 +10,9 @@ import StickyResult from '../components/StickyResult.astro';
 import TableNote from '../components/TableNote.astro';
 import ToolLinks from '../components/ToolLinks.astro';
 import { withBase } from '../lib/url';
+import { tablesYearOn } from '../lib/tables';
+import { todayISO } from '../scripts/form';
+const tablesYear = tablesYearOn(todayISO());
 ---
 
 <Base
@@ -98,7 +101,7 @@ import { withBase } from '../lib/url';
       >
         <Note variant="info">
           O INSS e o IR mostrados aqui são a diferença adicional gerada pelas horas extras na sua
-          folha mensal, considerando a isenção e redução de 2026.
+          folha mensal, considerando a isenção e redução de {tablesYear}.
         </Note>
       </ResultCard>
       <TableNote />

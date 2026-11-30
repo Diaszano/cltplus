@@ -2,11 +2,14 @@
 import Base from '../layouts/Base.astro';
 import ToolLinks from '../components/ToolLinks.astro';
 import { withBase } from '../lib/url';
+import { tablesYearOn } from '../lib/tables';
+import { todayISO } from '../scripts/form';
+const tablesYear = tablesYearOn(todayISO());
 ---
 
 <Base
   title="Calculadoras CLT · CLT+"
-  description="Calcule salário líquido, 13º salário, férias, hora extra e rescisão com as regras da CLT e tabelas de 2026."
+  description={`Calcule salário líquido, 13º salário, férias, hora extra e rescisão com as regras da CLT e tabelas de ${tablesYear}.`}
 >
   <header class="hero">
     <h1 class="hero__title">Calculadoras CLT</h1>
