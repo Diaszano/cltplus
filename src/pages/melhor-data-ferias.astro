@@ -74,18 +74,27 @@ import { withBase } from '../lib/url';
       <div class="field split" id="split" role="group" aria-labelledby="divisao-label" hidden>
         <div class="split__rows">
           <div class="split__row">
-            <Field id="p1" label="1º período (dias)" inputmode="numeric" value="15" />
+            <Field id="p1" label="1º período (dias)" inputmode="numeric" value="30" />
             <Field id="p1-inicio" label="Início (opcional)" type="date" />
           </div>
-          <div class="split__row">
-            <Field id="p2" label="2º período (dias)" inputmode="numeric" value="10" />
+          <div class="split__row" id="split-row-2" hidden>
+            <Field id="p2" label="2º período (dias)" inputmode="numeric" />
             <Field id="p2-inicio" label="Início (opcional)" type="date" />
           </div>
-          <div class="split__row">
-            <Field id="p3" label="3º período (dias)" inputmode="numeric" value="5" />
+          <div class="split__row" id="split-row-3" hidden>
+            <Field id="p3" label="3º período (dias)" inputmode="numeric" />
             <Field id="p3-inicio" label="Início (opcional)" type="date" />
           </div>
         </div>
+        <div class="split__actions">
+          <button type="button" class="btn btn--soft" id="add-period">
+            Adicionar período
+          </button>
+          <button type="button" class="btn btn--soft" id="remove-period" hidden>
+            Remover último período
+          </button>
+        </div>
+        <p class="field__hint" id="split-limit" aria-live="polite"></p>
         <p
           id="split-msg"
           class="field__hint"

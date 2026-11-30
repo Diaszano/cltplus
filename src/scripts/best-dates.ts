@@ -1,8 +1,10 @@
 import {
   allVacationDates,
   bestVacationPlans,
+  defaultSplit,
   evaluateCustomPeriods,
   isRestDay,
+  maxSplitParts,
   type Period,
   type Plan,
 } from '../lib/calendar/best-dates';
@@ -67,12 +69,21 @@ const pickerEl = $('custom-picker');
 const pickerActions = $('picker-actions');
 const savePeriodBtn = $<HTMLButtonElement>('save-period-btn');
 const clearPeriodsBtn = $<HTMLButtonElement>('clear-periods-btn');
+const addPeriodBtn = $<HTMLButtonElement>('add-period');
+const removePeriodBtn = $<HTMLButtonElement>('remove-period');
+const splitLimit = $('split-limit');
+const splitRows = [$('split-row-2'), $('split-row-3')];
+const periodDays = [p1, p2, p3];
+const periodStarts = [p1Start, p2Start, p3Start];
 
 const touched = new Set<string>();
 let shown = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let activePeriodIdx: number | null = null;
 let previewPlan: Plan | null = null;
+// Periods in the custom split: starts with one holding all the days; the user adds more
+let periodCount = 1;
+let lastTotal: number | null = null;
 
 const MSG_NONE = 'Não há datas possíveis com esses dados. Confira a data de admissão.';
 const EMPTY = 'Preencha os dados para ver as melhores datas.';
@@ -95,6 +106,7 @@ type SavedState = {
   p1Start?: string;
   p2Start?: string;
   p3Start?: string;
+  periodCount?: number;
   carnaval?: boolean;
   sabado?: boolean;
   admissao?: string;
@@ -119,6 +131,7 @@ function saveState() {
       p1Start: p1Start.value,
       p2Start: p2Start.value,
       p3Start: p3Start.value,
+      periodCount,
       carnaval: carnival.checked,
       sabado: saturday.checked,
       admissao: admission.value,
@@ -171,6 +184,9 @@ function restoreState() {
       if (typeof s.p1Start === 'string') p1Start.value = s.p1Start;
       if (typeof s.p2Start === 'string') p2Start.value = s.p2Start;
       if (typeof s.p3Start === 'string') p3Start.value = s.p3Start;
+      // Older saves have no count: infer it from the periods that hold days
+      const filled = p3.value.trim() ? 3 : p2.value.trim() ? 2 : 1;
+      periodCount = Math.min(3, Math.max(filled, Math.trunc(Number(s.periodCount)) || 1));
       if (typeof s.carnaval === 'boolean') carnival.checked = s.carnaval;
       if (typeof s.sabado === 'boolean') saturday.checked = s.sabado;
       if (typeof s.admissao === 'string') admission.value = s.admissao;
@@ -304,9 +320,7 @@ function showPlanInCard(
       ? ` (+${plan.gain} ${plan.gain === 1 ? 'dia a mais' : 'dias a mais'} além das férias e fins de semana)`
       : '';
   $('best-sub').textContent =
-    used < 14
-      ? `usando ${used} dias de férias (saldo restante — exige outro período de 14+ dias no mesmo ciclo), em ${plural(plan.periods.length, 'período', 'períodos')}${extraInfo}`
-      : `usando ${used} dias de férias, em ${plural(plan.periods.length, 'período', 'períodos')}${extraInfo}`;
+    `usando ${used} dias de férias, em ${plural(plan.periods.length, 'período', 'períodos')}${extraInfo}`;
   $('best-periods').replaceChildren(
     ...plan.periods.map((p, k) => {
       const li = mk('li', 'period');
@@ -814,6 +828,48 @@ function renderAutoPlans(
   $('options').replaceChildren(...items);
 }
 
+const validTotal = () => {
+  const total = parseBRL(days.value);
+  return total !== null && Number.isInteger(total) && total >= 5 && total <= 30 ? total : null;
+};
+
+function limitHint() {
+  if (periodCount >= 3) return 'O máximo são 3 períodos.';
+  if (periodCount === 2) return 'Para um 3º período, são necessários 24 dias ou mais.';
+  return 'Com menos de 10 dias não dá para dividir: cada período precisa ter pelo menos 5 dias.';
+}
+
+function setPeriods(count: number, total: number) {
+  periodCount = count;
+  const split = defaultSplit(total, count);
+  periodDays.forEach((input, i) => {
+    const next = i < count ? String(split[i]) : '';
+    // A date picked for a different length no longer describes this period
+    if (input.value !== next) periodStarts[i].value = '';
+    input.value = next;
+  });
+  activePeriodIdx = null;
+  previewPlan = null;
+}
+
+/** Keeps the period rows in line with the total of days and enables adding only while it fits. */
+function syncPeriods() {
+  const total = validTotal();
+  if (total !== null && total !== lastTotal) {
+    lastTotal = total;
+    setPeriods(Math.min(periodCount, maxSplitParts(total)), total);
+  }
+  const canAdd = total !== null && periodCount < maxSplitParts(total);
+  splitRows.forEach((row, i) => {
+    row.hidden = i + 2 > periodCount;
+  });
+  p1.readOnly = periodCount === 1;
+  addPeriodBtn.disabled = !canAdd;
+  removePeriodBtn.hidden = periodCount === 1;
+  removePeriodBtn.disabled = total === null;
+  splitLimit.textContent = total === null || canAdd ? '' : limitHint();
+}
+
 function update() {
   saveState();
   render();
@@ -822,6 +878,7 @@ function update() {
 function render() {
   const isCustom = custom.checked;
   $('split').hidden = !isCustom;
+  syncPeriods();
   const year = Number((year1.checked ? year1 : year0).value);
   const opts = { workSaturday: saturday.checked, ...calendarOptions() };
   const res = validateBestDatesForm(
@@ -870,6 +927,20 @@ function render() {
   setFieldError('split', null);
   shown = syncErrors(new Map(), touched, shown);
 }
+
+addPeriodBtn.addEventListener('click', () => {
+  const total = validTotal();
+  if (total === null || periodCount >= maxSplitParts(total)) return;
+  setPeriods(periodCount + 1, total);
+  update();
+});
+
+removePeriodBtn.addEventListener('click', () => {
+  const total = validTotal();
+  if (total === null || periodCount === 1) return;
+  setPeriods(periodCount - 1, total);
+  update();
+});
 
 clearPeriodsBtn.addEventListener('click', () => {
   [p1Start, p2Start, p3Start].forEach((el) => {
@@ -933,4 +1004,5 @@ citySelect.addEventListener('change', () => {
   update();
 });
 restoreState();
+lastTotal = validTotal();
 render();

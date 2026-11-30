@@ -371,6 +371,16 @@ describe('validateBestDatesForm', () => {
       data: { totalDays: 12, split: [6, 6], admissionDate: undefined },
     });
 
+    // Below 24 days no period needs 14+ days
+    const okUnder24 = validateBestDatesForm(
+      { dias: '20', isCustom: true, p1: '10', p2: '10', p3: '', admissao: '' },
+      2027,
+    );
+    expect(okUnder24).toEqual({
+      ok: true,
+      data: { totalDays: 20, split: [10, 10], admissionDate: undefined },
+    });
+
     const emptyP1ZeroP2 = validateBestDatesForm(
       { dias: '30', isCustom: true, p1: '', p2: '0', p3: '0', admissao: '' },
       2027,
@@ -399,8 +409,24 @@ describe('validateBestDatesForm', () => {
     expect(illegal12.ok).toBe(false);
     if (!illegal12.ok) {
       expect(illegal12.errors.has('split')).toBe(false);
-      expect(illegal12.splitError).toContain('saldo menor que 14 dias');
+      expect(illegal12.splitError).toContain('menos de 24 dias');
     }
+
+    // A 3rd period needs 24 days
+    const threeUnder24 = validateBestDatesForm(
+      { dias: '23', isCustom: true, p1: '10', p2: '8', p3: '5', admissao: '' },
+      2027,
+    );
+    expect(threeUnder24.ok).toBe(false);
+    if (!threeUnder24.ok) expect(threeUnder24.splitError).toContain('menos de 24 dias');
+
+    // From 24 days one period needs 14+ days
+    const noLongPeriod = validateBestDatesForm(
+      { dias: '24', isCustom: true, p1: '12', p2: '12', p3: '', admissao: '' },
+      2027,
+    );
+    expect(noLongPeriod.ok).toBe(false);
+    if (!noLongPeriod.ok) expect(noLongPeriod.splitError).toContain('pelo menos 14 dias');
   });
 });
 

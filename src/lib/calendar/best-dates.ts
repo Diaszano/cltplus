@@ -49,19 +49,29 @@ const addYears = (iso: string, n: number) => {
   return `${y}-${md === '02-29' && !leap ? '02-28' : md}`;
 };
 
-// art. 134 §1º: 1-3 parts, each >= 5, largest >= 14 when totalDays >= 14; remaining balance 5..13 allows 1-2 parts >= 5
+// art. 134 §1º: 1-3 parts, each >= 5, one of them >= 14 (so 14 + 5 + 5 = 24 is the smallest 3-part
+// split). Below 24 days the 14-day part is not required and at most 2 parts fit.
 export const isLegalSplit = (totalDays: number, parts: number[]) => {
   if (!Number.isInteger(totalDays) || totalDays < 5 || totalDays > 30) return false;
   if (!parts.length || !parts.every((n) => Number.isInteger(n) && n >= 5)) return false;
   if (parts.reduce((s, n) => s + n, 0) !== totalDays) return false;
-  if (totalDays >= 14) return parts.length <= 3 && Math.max(...parts) >= 14;
+  if (totalDays >= 24) return parts.length <= 3 && Math.max(...parts) >= 14;
   return parts.length <= 2;
 };
+
+/** `totalDays` in `parts` periods: every extra period gets the 5-day minimum, the first keeps the rest. */
+export const defaultSplit = (totalDays: number, parts: number) => [
+  totalDays - 5 * (parts - 1),
+  ...Array<number>(parts - 1).fill(5),
+];
+
+/** Most periods the user may ask for: a 2nd from 10 days (5 + 5) and a 3rd from 24 (14 + 5 + 5). */
+export const maxSplitParts = (totalDays: number) => (totalDays >= 24 ? 3 : totalDays >= 10 ? 2 : 1);
 
 function splitsOf(total: number): number[][] {
   const out: number[][] = [];
   if (total < 5) return out;
-  if (total < 14) {
+  if (total < 24) {
     out.push([total]);
     for (let a = Math.ceil(total / 2); a <= total - 5; a++) {
       const b = total - a;
