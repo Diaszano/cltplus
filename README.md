@@ -72,7 +72,7 @@ Também há um [**Guia da CLT e dos descontos**](https://diaszano.github.io/cltp
 
 ## Destaques
 
-- **Privacidade**: os cálculos rodam no aparelho, sem servidor, cadastro ou envio de dados. Ative “Simular sem salvar” para uma simulação temporária e use “Apagar meus dados deste aparelho” em aparelhos compartilhados.
+- **Privacidade**: os cálculos rodam no aparelho, sem servidor, cadastro ou envio de dados. Em Configurações, ative “Simular sem salvar” para uma simulação temporária e use “Apagar meus dados deste aparelho” em aparelhos compartilhados. Lá também dá para escolher a paleta de cores.
 - **Tabelas oficiais de 2026**: INSS e IRRF baseados na Portaria Interministerial MPS/MF nº 13/2026 e na Lei nº 15.270/2025, com a vigência exibida em cada resultado.
 - **Feriados de 10 capitais**: a ferramenta de melhor data considera os feriados nacionais e os locais de Belo Horizonte, São Paulo, Rio de Janeiro, Brasília, Curitiba, Porto Alegre, Salvador, Recife, Fortaleza e Florianópolis.
 - **Acessível e responsivo**: contraste WCAG 2.2 AA, tema claro/escuro automático com alternância manual e layout mobile-first.

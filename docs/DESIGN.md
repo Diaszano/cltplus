@@ -27,7 +27,7 @@
 
 ## Layout & Components
 
-- **Header**: vector `CLT+` monogram, direct desktop navigation with an active underline, a dedicated horizontally scrollable bar below `768px` (`.mobile-nav`) and a `#theme-select` picker with System mode and a choice of Latte, Frappé, Macchiato and Mocha.
+- **Header**: vector `CLT+` monogram, direct desktop navigation with an active underline, a dedicated horizontally scrollable bar below `768px` (`.mobile-nav`) and a gear link to the settings page, which holds the palette picker (System mode, Latte, Frappé, Macchiato and Mocha, each previewed with its real colors) and the privacy controls.
 - **Home**: “Calculadoras CLT” title, with `Salário líquido` (net salary) featured as a calculated statement of gross pay, INSS, IRRF and net pay, next to a catalog grouped by journey (`Salário e adicionais`, `Férias e calendário`, `Saída da empresa` — salary and extras, vacation and calendar, leaving the company).
 - **Calculators**: `460px 1fr` grid on desktop, form on the left with unified quick-add chips (`ItemList`), statement on the right (`ResultCard`) and a sticky bar on mobile.
 - **Accessibility**: skip link (`#main`), touch targets `>= 44px` on main controls and full respect for `prefers-reduced-motion`.

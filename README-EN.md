@@ -75,7 +75,7 @@ There is also a [**CLT and deductions guide**](https://diaszano.github.io/cltplu
 
 ## Highlights
 
-- **Privacy**: calculations run on the device, with no server, sign-up or data upload. Turn on “Simular sem salvar” for a temporary simulation and use “Apagar meus dados deste aparelho” on shared devices.
+- **Privacy**: calculations run on the device, with no server, sign-up or data upload. In Settings (Configurações), turn on “Simular sem salvar” for a temporary simulation and use “Apagar meus dados deste aparelho” on shared devices. You can also pick the color palette there.
 - **Official 2026 tables**: INSS and IRRF based on Portaria Interministerial MPS/MF nº 13/2026 and Law 15,270/2025, with the effective period shown on every result.
 - **Holidays for 10 capitals**: the best-dates tool uses national holidays plus local ones for Belo Horizonte, São Paulo, Rio de Janeiro, Brasília, Curitiba, Porto Alegre, Salvador, Recife, Fortaleza and Florianópolis.
 - **Accessible and responsive**: WCAG 2.2 AA contrast, automatic light/dark theme with a manual toggle and a mobile-first layout.
