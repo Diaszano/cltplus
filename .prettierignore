@@ -1,11 +1,4 @@
-dist/
-.astro/
-.worktree/
-.worktrees/
+# Prettier already skips everything in .gitignore
 .claude/
-.code-review-graph/
-.playwright-mcp/
-node_modules/
 bun.lock
 CHANGELOG.md
-docs/

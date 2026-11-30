@@ -4,13 +4,16 @@ pre-commit:
     validate-branch:
       run: bun run check:branch
     prettier:
-      glob: '*.{js,mjs,cjs,ts,mts,cts,astro,css,json,html,yml,yaml}'
+      glob: '*.{js,mjs,cjs,ts,mts,cts,astro,css,json,html,yml,yaml,md}'
       run: bunx prettier --write {staged_files}
       stage_fixed: true
     eslint:
       glob: '*.{js,mjs,cjs,ts,mts,cts,astro}'
       run: bunx eslint --fix {staged_files}
       stage_fixed: true
+    actionlint:
+      glob: '.github/workflows/*.{yml,yaml}'
+      run: actionlint {staged_files}
 
 commit-msg:
   commands:
@@ -23,4 +26,4 @@ pre-push:
     typecheck:
       run: bun run typecheck
     test:
-      run: bun test
+      run: bun run test

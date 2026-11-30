@@ -15,7 +15,7 @@ export default [
       '.claude/',
       '.code-review-graph/',
       '.playwright-mcp/',
-      'docs/',
+      '.superpowers/',
     ],
   },
   js.configs.recommended,
