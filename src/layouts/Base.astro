@@ -1,4 +1,5 @@
 ---
+import { createHash } from 'node:crypto';
 import '@fontsource-variable/inter';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
@@ -22,6 +23,41 @@ const ogImageUrl = Astro.site
   ? new URL(withBase('/og-image.png'), Astro.site).href
   : withBase('/og-image.png');
 const tablesYear = tablesYearOn(todayISO());
+// Inline scripts are not hashed by Astro's CSP, so hash them here from the exact text rendered
+const themeScript = `(function () {
+  let t = null;
+  try {
+    t = localStorage.getItem('theme');
+  } catch {}
+  if (t === 'light') t = 'latte';
+  else if (t === 'dark') t = 'macchiato';
+  const manual = ['latte', 'frappe', 'macchiato', 'mocha'].includes(t);
+  const root = document.documentElement;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  root.dataset.preference = manual ? t : 'system';
+  function apply() {
+    root.dataset.theme =
+      root.dataset.preference === 'system'
+        ? system.matches
+          ? 'macchiato'
+          : 'latte'
+        : root.dataset.preference;
+  }
+  apply();
+  system.addEventListener('change', apply);
+  document.addEventListener('change', function (event) {
+    if (event.target.id !== 'theme-select') return;
+    root.dataset.preference = event.target.value;
+    apply();
+    try {
+      localStorage.setItem('theme', root.dataset.preference);
+    } catch {}
+  });
+})();`;
+const themeSelectScript = `document.getElementById('theme-select').value = document.documentElement.dataset.preference;`;
+for (const code of [themeScript, themeSelectScript]) {
+  Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(code).digest('base64')}`);
+}
 ---
 
 <!doctype html>
@@ -47,38 +83,7 @@ const tablesYear = tablesYearOn(todayISO());
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
-    <script is:inline>
-      (function () {
-        let t = null;
-        try {
-          t = localStorage.getItem('theme');
-        } catch {}
-        if (t === 'light') t = 'latte';
-        else if (t === 'dark') t = 'macchiato';
-        const manual = ['latte', 'frappe', 'macchiato', 'mocha'].includes(t);
-        const root = document.documentElement;
-        const system = matchMedia('(prefers-color-scheme: dark)');
-        root.dataset.preference = manual ? t : 'system';
-        function apply() {
-          root.dataset.theme =
-            root.dataset.preference === 'system'
-              ? system.matches
-                ? 'macchiato'
-                : 'latte'
-              : root.dataset.preference;
-        }
-        apply();
-        system.addEventListener('change', apply);
-        document.addEventListener('change', function (event) {
-          if (event.target.id !== 'theme-select') return;
-          root.dataset.preference = event.target.value;
-          apply();
-          try {
-            localStorage.setItem('theme', root.dataset.preference);
-          } catch {}
-        });
-      })();
-    </script>
+    <script is:inline set:html={themeScript} />
   </head>
   <body>
     <a class="skip-link" href="#main">
@@ -145,8 +150,6 @@ const tablesYear = tablesYearOn(todayISO());
         </div>
       </div>
     </footer>
-    <script is:inline>
-      document.getElementById('theme-select').value = document.documentElement.dataset.preference;
-    </script>
+    <script is:inline set:html={themeSelectScript} />
   </body>
 </html>
