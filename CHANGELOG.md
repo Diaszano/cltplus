@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/Diaszano/cltplus/compare/v1.6.0...v1.7.0) (2026-11-30)
+
+### Features
+
+* compara propostas CLT e PJ e calcula equivalência ([3a04a6b](https://github.com/Diaszano/cltplus/commit/3a04a6b0245a56513dcf3bda919183278560ce51))
+
 ## [1.6.0](https://github.com/Diaszano/cltplus/compare/v1.5.0...v1.6.0) (2026-11-29)
 
 ### Features
