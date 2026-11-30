@@ -119,7 +119,7 @@ export function calcVacationMonth(i: {
     };
   });
 
-  // Recibo de férias: INSS sobre o bruto total das férias (bate com /ferias e holerite real)
+  // Vacation receipt: INSS on the full vacation gross (matches /ferias and a real payslip)
   const receiptDetail = `${i.days} dias + 1/3${i.soldDays > 0 ? ` + ${i.soldDays}d abono` : ''}${v.thirteenthAdvance > 0 ? ' + 1ª parc. 13º' : ''}, com retenção estimada no recibo`;
   events.push({
     date: pay,
@@ -129,7 +129,7 @@ export function calcVacationMonth(i: {
     detail: receiptDetail + explain(vacationHolidays),
   });
 
-  // Rateio do INSS já retido no recibo entre as competências (limitado ao INSS devido em cada mês)
+  // Split the INSS already withheld on the receipt across competence months (capped at the INSS due each month)
   const compTotals = slices.map((s) => s.compTotalInss);
   const credits = slices.map(() => 0);
   let remaining = v.inss;

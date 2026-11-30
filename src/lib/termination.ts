@@ -84,7 +84,7 @@ export function calcTermination(i: {
     termY - admY - (termM < admM || (termM === admM && termD < admD) ? 1 : 0),
   );
 
-  // Lei 12.506/2011: 30 dias + 3 dias por ano completo, máximo 90 dias
+  // Lei 12.506/2011: 30 days + 3 days per full year, up to 90 days
   const noticeDays = Math.min(90, 30 + completeYears * 3);
   let noticePay = 0;
   let noticeDeduction = 0;
@@ -97,7 +97,7 @@ export function calcTermination(i: {
     noticePay = round2(((i.salary / 30) * noticeDays) / 2);
     projectedEnd = addDays(i.terminationDate, noticeDays);
   } else if (i.reason === 'pedido-demissao' && i.noticeType === 'indenizado') {
-    // Empregado que não cumpre aviso prévio sofre desconto de no máximo 30 dias (Art. 487 §2º CLT)
+    // An employee who does not work the notice period has at most 30 days deducted (Art. 487 §2º CLT)
     noticeDeduction = round2(i.salary);
   }
 
@@ -105,7 +105,7 @@ export function calcTermination(i: {
   const daysWorked = admY === termY && admM === termM ? Math.max(0, termD - admD + 1) : termD;
   const salaryBalance = round2((i.salary / dim) * daysWorked);
 
-  // 13º proporcional: devido em todas as modalidades exceto justa causa
+  // Proportional 13th salary: due in every termination type except dismissal for cause
   const thirteenthByYear = [];
   if (i.reason !== 'justa-causa') {
     const [endYear] = parseYMD(projectedEnd);
@@ -128,11 +128,11 @@ export function calcTermination(i: {
   const inssThirteenth = round2(thirteenthByYear.reduce((sum, row) => sum + row.inss, 0));
   const irrfThirteenth = round2(thirteenthByYear.reduce((sum, row) => sum + row.irrf, 0));
 
-  // Férias vencidas + 1/3: devidas mesmo na justa causa (Art. 146 CLT)
+  // Overdue vacation + 1/3: due even on dismissal for cause (Art. 146 CLT)
   const accruedVacation = i.hasAccruedVacation ? round2(i.salary) : 0;
   const accruedVacationThird = i.hasAccruedVacation ? round2(i.salary / 3) : 0;
 
-  // Férias proporcionais + 1/3: devidas exceto na justa causa (Súmula 261 TST garante no pedido)
+  // Proportional vacation + 1/3: due except on dismissal for cause (Súmula 261 TST covers resignation)
   let propVacationMonths = 0;
   let propVacation = 0;
   let propVacationThird = 0;
@@ -146,7 +146,7 @@ export function calcTermination(i: {
     propVacationThird = round2(propVacation / 3);
   }
 
-  // Tributação separada e isenções legais (aviso prévio indenizado e férias indenizadas são isentos de INSS e IRRF)
+  // Separate taxation and legal exemptions (paid-out notice and indemnified vacation are exempt from INSS and IRRF)
   const inssSalary = calcInss(salaryBalance, tables);
   const alimony = round2(i.alimony ?? 0);
   const irrfSalary = calcIrrf(
@@ -173,7 +173,7 @@ export function calcTermination(i: {
   );
   const netTotal = round2(totalEarnings - totalDeductions);
 
-  // FGTS (conta vinculada, fora do TRCT)
+  // FGTS (linked account, outside the TRCT)
   const fgtsMonth = round2((salaryBalance + thirteenthProp + noticePay) * 0.08);
   const fgtsBase = round2((i.fgtsBalance ?? 0) + fgtsMonth);
   const fgtsFineRate = i.reason === 'sem-justa-causa' ? 0.4 : i.reason === 'acordo' ? 0.2 : 0;

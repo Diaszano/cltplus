@@ -18,7 +18,7 @@ export function isRestDay(iso: string, o: Opts): boolean {
   return wd === 0 || (wd === 6 && !o.workSaturday) || Boolean(holidayOn(iso, o));
 }
 
-// Art. 134 §3º: o DSR é domingo, mesmo quando o sábado também é folga.
+// Art. 134 §3º: the paid weekly rest (DSR) is Sunday, even when Saturday is also a day off.
 export function startDateError(iso: string, o: Opts): string | null {
   if (isRestDay(iso, o)) return 'Escolha um dia útil para começar as férias.';
   for (const n of [1, 2]) {

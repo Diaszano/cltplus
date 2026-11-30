@@ -39,7 +39,7 @@ function cltGross(salary: number) {
   return round2(salary + round2(salary / 3));
 }
 
-// Lei 8.036/1990, art. 15: 8% sobre remuneração e 13º. Férias gozadas incluem o terço.
+// Lei 8.036/1990, art. 15: 8% on pay and 13th salary. Taken vacation includes the one-third bonus.
 function annualFgts(salary: number, vacationGross: number) {
   return round2(12 * round2(salary * 0.08) + round2(vacationGross * 0.08));
 }

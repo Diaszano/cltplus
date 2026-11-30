@@ -808,7 +808,7 @@ select.input:focus-visible {
   border-top: 1px solid var(--color-border);
 }
 
-/* results (holerite / demonstrativo) */
+/* results (payslip / statement) */
 .result-card {
   gap: 10px;
   min-width: 0;

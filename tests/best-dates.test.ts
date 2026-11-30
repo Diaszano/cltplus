@@ -15,15 +15,15 @@ test('local holiday changes the permitted vacation dates', () => {
 });
 
 test('isValidStart (art. 134 §3º)', () => {
-  expect(isValidStart('2027-07-14', o)).toBe(true); // quarta
-  expect(isValidStart('2027-07-15', o)).toBe(true); // quinta
+  expect(isValidStart('2027-07-14', o)).toBe(true); // Wednesday
+  expect(isValidStart('2027-07-15', o)).toBe(true); // Thursday
   expect(isValidStart('2027-07-15', { ...o, workSaturday: true })).toBe(true);
   for (const workSaturday of [true, false]) {
     const opts = { ...o, workSaturday };
     for (const day of ['2027-07-16', '2027-07-17', '2027-07-18']) {
       expect(isValidStart(day, opts)).toBe(false);
     }
-    expect(isValidStart('2027-04-29', opts)).toBe(false); // sábado é feriado (1º de maio)
+    expect(isValidStart('2027-04-29', opts)).toBe(false); // Saturday is a holiday (May 1st)
   }
 });
 
@@ -33,7 +33,7 @@ test('offSpan', () => {
     offEnd: '2027-02-09',
     offDays: 11,
   });
-  expect(offSpan('2027-12-20', 12, o).offEnd).toBe('2028-01-02'); // atravessa o ano com 01/01/2028
+  expect(offSpan('2027-12-20', 12, o).offEnd).toBe('2028-01-02'); // crosses the year boundary with 2028-01-01
 });
 
 test('illegal fixed split returns []', () => {
