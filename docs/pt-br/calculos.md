@@ -152,6 +152,7 @@ Outras regras:
 - **CLT:** 11 meses de líquido + férias de 30 dias (líquido) + 13º (líquido) − descontos × 12, mais benefícios × meses. O FGTS (12 × 8% do salário + 8% das férias brutas) pode ser incluído ou não.
 - **PJ:** faturamento × meses − imposto (alíquota informada) − custos × 12 − encargos × 12, mais benefícios × 12.
 - **Equivalência:** encontra, com precisão de centavo, o menor faturamento PJ (ou salário CLT) que iguala o total anual da outra proposta.
+- **Imposto do PJ desconhecido:** o botão “Não sei o imposto” estima a alíquota efetiva do Simples Nacional para serviços (`src/lib/simples.ts`): `(faturamento × alíquota da faixa − parcela a deduzir) ÷ faturamento`, com as tabelas dos Anexos III e V da LC 123/2006 (art. 18 §1º-A). O faturamento do ano é o valor da nota × os meses faturados. O Anexo III vale quando a folha de salários (com encargos e pró-labore) é 28% ou mais do faturamento (§§ 5º-J e 24); abaixo disso vale o Anexo V (§ 5º-M). A estimativa vai até R$ 3,6 milhões por ano e não vale para MEI.
 
 ## Melhor data para férias
 
@@ -159,7 +160,8 @@ Outras regras:
 
 - **Dias de descanso:** domingo, sábado (se a pessoa não trabalha aos sábados) e feriados.
 - **Início válido** (art. 134 §3º): precisa ser dia útil e não pode cair nos 2 dias antes de um feriado ou de um domingo.
-- **Divisão** (art. 134 §1º): de 1 a 3 períodos, cada um com pelo menos 5 dias. Se o total for 14 dias ou mais, um dos períodos precisa ter pelo menos 14.
+- **Divisão** (art. 134 §1º): de 1 a 3 períodos, cada um com pelo menos 5 dias. Com 24 dias ou mais, um dos períodos precisa ter pelo menos 14; abaixo de 24 dias essa exigência não vale e cabem até 2 períodos.
+- **Divisão escolhida por você:** começa com um único período com todos os dias. Dá para adicionar um 2º período a partir de 10 dias (5 + 5) e um 3º a partir de 24 (14 + 5 + 5). Cada período novo nasce com 5 dias, e o primeiro fica com o resto; mudar o total de dias refaz a divisão.
 - **Antecedência** (art. 135): a primeira data sugerida fica a pelo menos 30 dias de hoje.
 - **Período concessivo** (opcional): com a data de admissão, só sugere datas que a empresa pode liberar.
 - **Ordenação:** primeiro o maior total de dias seguidos de folga, depois o maior ganho em relação aos dias de férias usados.

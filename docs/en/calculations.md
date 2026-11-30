@@ -166,6 +166,7 @@ Other rules:
 - **CLT:** 11 months of net pay + 30 days of vacation (net) + 13th salary (net) − deductions × 12, plus benefits × months. FGTS (12 × 8% of salary + 8% of gross vacation) can be included or left out.
 - **PJ:** invoice × months − tax (rate entered) − costs × 12 − charges × 12, plus benefits × 12.
 - **Equivalence:** finds, to the cent, the smallest PJ invoice (or CLT salary) that matches the other offer's yearly total.
+- **Unknown PJ tax:** the “Não sei o imposto” (I don't know the tax) button estimates the effective Simples Nacional rate for services (`src/lib/simples.ts`): `(revenue × bracket rate − deduction) ÷ revenue`, using the Annex III and V tables of LC 123/2006 (art. 18 §1-A). Yearly revenue is the invoice × billed months. Annex III applies when payroll (with charges and pró-labore) is 28% or more of revenue (§§ 5-J and 24); below that, Annex V applies (§ 5-M). The estimate goes up to R$ 3.6 million a year and does not cover MEI.
 
 ## Best vacation dates
 
@@ -173,7 +174,8 @@ Other rules:
 
 - **Rest days:** Sunday, Saturday (if the person doesn't work Saturdays) and holidays.
 - **Valid start** (art. 134 §3): must be a business day and cannot fall in the 2 days before a holiday or a Sunday.
-- **Split** (art. 134 §1): 1 to 3 periods, each at least 5 days. If the total is 14 days or more, one period must be at least 14.
+- **Split** (art. 134 §1): 1 to 3 periods, each at least 5 days. From 24 days up, one period must have at least 14; below 24 days that requirement does not apply and up to 2 periods fit.
+- **Your own split:** starts with a single period holding all the days. A 2nd period can be added from 10 days (5 + 5) and a 3rd from 24 (14 + 5 + 5). Each new period starts with 5 days and the first keeps the rest; changing the total of days rebuilds the split.
 - **Notice** (art. 135): the first suggested date is at least 30 days from today.
 - **Concession period** (optional): with the hire date, it only suggests dates the employer can grant.
 - **Ranking:** first by the longest total of consecutive days off, then by the gain over the vacation days used.

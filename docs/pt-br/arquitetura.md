@@ -27,18 +27,18 @@ A regra principal: **`src/lib` não conhece DOM nem Astro.** Isso mantém o cál
 
 ## Mapa das ferramentas
 
-| Rota                  | Script de cliente        | Módulo de cálculo                           |
-| --------------------- | ------------------------ | ------------------------------------------- |
-| `/salario-liquido`    | `net-salary.ts`          | `net-salary.ts`                             |
-| `/decimo-terceiro`    | `thirteenth.ts`          | `thirteenth.ts`                             |
-| `/ferias`             | `vacation.ts`            | `vacation.ts`                               |
-| `/salario-mes-ferias` | `vacation-month.ts`      | `vacation-month.ts`                         |
-| `/melhor-data-ferias` | `best-dates.ts`          | `calendar/best-dates.ts`, `calendar/ics.ts` |
-| `/hora-extra`         | `overtime.ts`            | `overtime.ts`                               |
-| `/valor-hora`         | `hourly-rate.ts`         | `hourly-rate.ts`, `schedule.ts`             |
-| `/rescisao`           | `termination.ts`         | `termination.ts`                            |
-| `/comparar-propostas` | `offers.ts`, `clt-pj.ts` | `offers.ts`, `clt-pj.ts`                    |
-| `/guia`               | —                        | `payroll-guide.ts`                          |
+| Rota                  | Script de cliente                           | Módulo de cálculo                           |
+| --------------------- | ------------------------------------------- | ------------------------------------------- |
+| `/salario-liquido`    | `net-salary.ts`                             | `net-salary.ts`                             |
+| `/decimo-terceiro`    | `thirteenth.ts`                             | `thirteenth.ts`                             |
+| `/ferias`             | `vacation.ts`                               | `vacation.ts`                               |
+| `/salario-mes-ferias` | `vacation-month.ts`                         | `vacation-month.ts`                         |
+| `/melhor-data-ferias` | `best-dates.ts`                             | `calendar/best-dates.ts`, `calendar/ics.ts` |
+| `/hora-extra`         | `overtime.ts`                               | `overtime.ts`                               |
+| `/valor-hora`         | `hourly-rate.ts`                            | `hourly-rate.ts`, `schedule.ts`             |
+| `/rescisao`           | `termination.ts`                            | `termination.ts`                            |
+| `/comparar-propostas` | `offers.ts`, `clt-pj.ts`, `compare-view.ts` | `offers.ts`, `clt-pj.ts`                    |
+| `/guia`               | —                                           | `payroll-guide.ts`                          |
 
 O registro das ferramentas (nome, rota, ícone e grupo na home) fica em `src/lib/tools.ts`.
 
@@ -70,7 +70,7 @@ Nada é enviado para servidor. Os formulários podem ser salvos no próprio nave
 | `cltplus:profile:v1`          | Um perfil compartilhado entre as calculadoras: salário, dependentes, escala, admissão, cidade etc. |
 | `cltplus:temporary` (sessão)  | Liga o modo “Simular sem salvar”. Enquanto ativo, nada é lido nem gravado no `localStorage`.       |
 
-O botão “Apagar meus dados deste aparelho” (`SimulationPrivacy`) remove tudo o que foi salvo.
+A página `/configuracoes` reúne a paleta de cores e a privacidade (`PrivacySettings`): o interruptor “Simular sem salvar” e o botão “Apagar meus dados deste aparelho”, que remove tudo o que foi salvo. Quando a simulação é temporária, um aviso no cabeçalho de todas as páginas leva a essa tela. A paleta escolhida fica em `localStorage` (`theme`) e vale para todo o site.
 
 Cada página traz uma **Content-Security-Policy** numa tag `<meta>`, gerada pelo Astro (`security.csp` em `astro.config.mjs`). Ela só permite scripts e estilos do próprio site cujo hash bate com o build, então nenhum script de terceiros consegue rodar nem enviar dados para fora. Os dois scripts inline do tema, em `src/layouts/Base.astro`, têm o hash calculado a partir do próprio texto: se você editar um deles, o hash acompanha sozinho.
 
