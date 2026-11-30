@@ -26,7 +26,7 @@ export function calcOvertime(i: {
   const hourlyRate = round2(rawHourly);
   const rate50 = round2(rawHourly * 1.5);
   const rate100 = round2(rawHourly * 2);
-  // OJ 97 SDI-1 TST: adicional noturno (20%) integra a base da hora extra noturna + hora reduzida (52m30s)
+  // OJ 97 SDI-1 TST: night premium (20%) is part of the night overtime base + reduced hour (52m30s)
   const rateNight = round2(rawHourly * (1 + NIGHT_RATE) * 1.5);
   const reducedNightHours = round2(i.hoursNight * NIGHT_HOUR_FACTOR);
 
@@ -37,14 +37,14 @@ export function calcOvertime(i: {
   );
   const overtimeTotal = round2(overtime50 + overtime100 + overtimeNight);
 
-  // Lei 605/49 & Súmula 172 TST: reflexo das horas extras no DSR
+  // Lei 605/49 & Súmula 172 TST: overtime reflected in the paid weekly rest (DSR)
   const dsr =
     i.includeDsr && businessDays > 0 && overtimeTotal > 0
       ? round2((overtimeTotal / businessDays) * restDays)
       : 0;
   const gross = round2(overtimeTotal + dsr);
 
-  // Impacto marginal na folha mensal (INSS e IRRF adicionais gerados pelas horas extras)
+  // Marginal impact on the monthly payroll (extra INSS and IRRF caused by overtime)
   const baseInss = calcInss(i.salary, tables);
   const baseIrrf = calcIrrf(
     { taxableIncome: i.salary, inss: baseInss, dependents: i.dependents, alimony: 0 },

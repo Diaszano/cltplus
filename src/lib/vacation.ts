@@ -46,7 +46,7 @@ export function calcVacation(i: {
   const gross = round2(vacationPay + third);
   const inss = calcInss(gross, tables);
   const allowance = round2(daily * i.soldDays);
-  // SC Cosit nº 209/2021: 1/3 sobre o abono é isento de INSS, mas entra na base do IRRF
+  // SC Cosit nº 209/2021: the 1/3 on sold vacation days is INSS-exempt but counts toward the IRRF base
   const allowanceThird = round2((daily * i.soldDays) / 3);
   const alimony = round2(i.alimony ?? 0);
   const thirteenthAdvance = i.advanceThirteenth ? round2((i.salary + i.averageExtras) / 2) : 0;

@@ -116,7 +116,7 @@ const CORPUS_CHRISTI_LOCAL: Partial<Record<HolidayCity, string>> = {
     'https://www.trf4.jus.br/trf4/controlador.php?acao=calendario_feriados_listar&selOrgao=3',
 };
 
-// Rio de Janeiro: Leis estaduais 5.243/2008 (terça-feira de Carnaval) e 11.002/2025 (Corpus Christi).
+// Rio de Janeiro: state laws 5.243/2008 (Carnival Tuesday) and 11.002/2025 (Corpus Christi).
 
 const calendars = new Map<string, ReadonlyMap<string, string>>();
 

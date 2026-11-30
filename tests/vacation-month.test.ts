@@ -72,7 +72,7 @@ describe('calcVacationMonth', () => {
       payday: 5,
     });
     const vac = r.events.find((e) => e.title === 'Pagamento das férias')!;
-    expect(vac.amount).toBe(3352.73); // 3683.33 bruto - 330.60 INSS
+    expect(vac.amount).toBe(3352.73); // 3683.33 gross - 330.60 INSS
 
     const dec = r.events.find((e) => e.title === 'Salário de dezembro')!;
     const jan = r.events.find((e) => e.title === 'Salário de janeiro')!;

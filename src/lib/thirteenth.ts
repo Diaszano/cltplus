@@ -36,9 +36,9 @@ export function calcThirteenth(i: {
 
   const base = round2(i.salary + i.averageExtras);
   const gross = round2((base * i.monthsWorked) / 12);
-  // Lei 4.749/65: 1ª parcela = 50% sem descontos de INSS ou IRRF
+  // Lei 4.749/65: 1st installment = 50% with no INSS or IRRF deductions
   const firstInstallment = round2(gross / 2);
-  // Tributação exclusiva na fonte sobre o bruto total do 13º
+  // Exclusive withholding tax on the full gross 13th salary
   const inss = calcInss(gross, tables);
   const alimony = round2(i.alimony ?? 0);
   const {
