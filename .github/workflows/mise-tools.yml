@@ -27,11 +27,18 @@ jobs:
       BRANCH: ci/update-mise-tools
       LEFTHOOK: '0'
     steps:
+      - name: Generate release app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          # A PAT lets the pull request trigger CI; GITHUB_TOKEN pushes do not
-          token: ${{ secrets.AUTOMATION_TOKEN || secrets.GITHUB_TOKEN }}
+          # The app token lets the pull request trigger CI; GITHUB_TOKEN pushes do not
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Install mise tools
         uses: jdx/mise-action@v5
@@ -58,7 +65,8 @@ jobs:
 
       - name: Open or update the pull request
         env:
-          GH_TOKEN: ${{ secrets.AUTOMATION_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
           TITLE: 'build(deps): update mise tools'
         run: |
           set -euo pipefail
@@ -79,8 +87,9 @@ jobs:
           if [ -n "$remote_sha" ] && git diff --quiet "$remote_sha" -- mise.toml Dockerfile; then
             if [ -n "$number" ]; then exit 0; fi
           else
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            bot="${APP_SLUG}[bot]"
+            git config user.name "$bot"
+            git config user.email "$(gh api "users/$APP_SLUG%5Bbot%5D" --jq .id)+$bot@users.noreply.github.com"
             git add -- mise.toml Dockerfile
             git commit -m "$TITLE"
             git push "--force-with-lease=$remote_ref:$remote_sha" origin "HEAD:$remote_ref"

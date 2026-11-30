@@ -11,7 +11,7 @@ flowchart LR
   Main -->|ci.yml| MainChecks["CI na main"]
   MainChecks -->|deploy.yml, se passar| Pages["GitHub Pages"]
   Main -->|release.yml| Release["semantic-release"]
-  Release --> Changelog["PR de release<br/>(CHANGELOG + versão)"]
+  Release --> Changelog["Commit na main<br/>(CHANGELOG + versão, [skip ci])"]
   Release --> Image["ghcr.io/diaszano/cltplus"]
   Cron["Toda terça"] -->|payroll-sources.yml| TablesPR["PR com tabelas novas"]
   Monday["Toda segunda"] -->|mise-tools.yml| ToolsPR["PR com ferramentas novas"]
@@ -31,12 +31,17 @@ Depois que o CI passa num push na `main`, o `deploy.yml` builda aquele mesmo com
 
 ## Releases
 
-O [`release.yml`](../../.github/workflows/release.yml):
+O [`release.yml`](../../.github/workflows/release.yml), a cada push na `main`:
 
-1. Roda os testes e o build.
-2. Instala o Node.js LTS (só neste job: o semantic-release exige Node de verdade e o plugin dele chama o `npm`) e roda o semantic-release, que lê os commits desde a última tag, cria a tag `vX.Y.Z` e o release no GitHub.
-3. Abre e mergeia um PR `chore(release): X.Y.Z` com o `package.json` e o `CHANGELOG.md` atualizados.
-4. Publica a imagem Docker.
+1. Gera um token de 1 hora do GitHub App de release (veja [Segredos](#segredos)).
+2. Roda os testes e o build.
+3. Instala o Node.js LTS (só neste job: o semantic-release exige Node de verdade e o plugin dele chama o `npm`) e roda o semantic-release, que:
+   - calcula a versão a partir dos commits desde a última tag;
+   - atualiza o `CHANGELOG.md` e o `package.json` e faz um commit `chore(release): X.Y.Z [skip ci]` direto na `main`, assinado pelo bot do App;
+   - cria a tag `vX.Y.Z` nesse commit e o GitHub Release.
+4. Publica a imagem Docker a partir da tag.
+
+Não há PR de release: o App está no bypass do ruleset da `main`, então só ele consegue commitar direto. O `[skip ci]` evita que o commit de release dispare outro release ou o CI.
 
 Só commits `feat` e `fix` (ou com `BREAKING CHANGE`) geram versão. Commits `docs`, `chore` etc. não geram release nem imagem.
 
@@ -85,26 +90,21 @@ bun scripts/check-payroll-sources.ts --article  # compara os arts. 462 e 473 da 
 
 ## Segredos
 
-O GitHub não dispara workflows em pushes e PRs feitos com o `GITHUB_TOKEN`. Sem um token pessoal, os PRs automáticos abrem sem CI e não podem ser mergeados, porque o ruleset da `main` exige os checks `pr-checks` e `quality`.
+Os workflows que escrevem no repositório usam um **GitHub App** em vez de tokens pessoais. O GitHub não dispara workflows em pushes e PRs feitos com o `GITHUB_TOKEN`; com o token do App, os PRs automáticos rodam o CI normalmente, e o release consegue commitar na `main` pelo bypass do ruleset.
 
-| Segredo            | Obrigatório | Usado por                               | Para quê                                                           |
-| ------------------ | ----------- | --------------------------------------- | ------------------------------------------------------------------ |
-| `GITHUB_TOKEN`     | automático  | todos                                   | Deploy, push da imagem e o que não precisa disparar outro workflow |
-| `RELEASE_TOKEN`    | recomendado | `release.yml`                           | Tag, GitHub Release e PR de release com CI                         |
-| `AUTOMATION_TOKEN` | recomendado | `payroll-sources.yml`, `mise-tools.yml` | PRs automáticos de tabelas e de ferramentas com CI                 |
+| Nome                      | Tipo       | Usado por                                              |
+| ------------------------- | ---------- | ------------------------------------------------------ |
+| `RELEASE_APP_CLIENT_ID`   | variable   | `release.yml`, `payroll-sources.yml`, `mise-tools.yml` |
+| `RELEASE_APP_PRIVATE_KEY` | secret     | `release.yml`, `payroll-sources.yml`, `mise-tools.yml` |
+| `GITHUB_TOKEN`            | automático | CI, deploy e push da imagem Docker                     |
 
-Os dois são _fine-grained personal access tokens_ com acesso **só a este repositório**:
+A cada execução, a action `actions/create-github-app-token` troca a chave por um token que vale 1 hora.
 
-| Permissão (Repository) | `RELEASE_TOKEN` | `AUTOMATION_TOKEN` |
-| ---------------------- | --------------- | ------------------ |
-| Contents               | Read and write  | Read and write     |
-| Pull requests          | Read and write  | Read and write     |
-| Issues                 | Read and write  | —                  |
-| Metadata               | Read            | Read               |
+### Configurar o App num repositório
 
-- **Issues** só é necessário no release: o semantic-release comenta nas issues e PRs incluídos em cada versão.
-- Nenhum precisa de **Workflows**, porque os PRs automáticos não alteram `.github/workflows/`.
-- O PR de release usa auto-merge: ligue _Allow auto-merge_ em _Settings → General_.
-- Tokens fine-grained expiram em até 1 ano. Anote a data para renovar.
+O App ([Diaszano Release Bot](https://github.com/settings/apps/diaszano-release-bot)) é genérico e serve a vários repositórios:
 
-Sem os tokens, os workflows caem no `GITHUB_TOKEN`, e o repositório precisa permitir que o GitHub Actions crie PRs (_Settings → Actions → General_).
+1. **Permissões do App** (Repository): Contents, Issues e Pull requests com leitura e escrita; Metadata com leitura.
+2. **Instalação:** em _Install App → Configure_, adicione o repositório.
+3. **Variable e secret:** cadastre o Client ID do App como variable `RELEASE_APP_CLIENT_ID` e a private key como secret `RELEASE_APP_PRIVATE_KEY`.
+4. **Ruleset:** adicione o App à _Bypass list_ do ruleset da `main`, para o release commitar direto.

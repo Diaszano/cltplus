@@ -17,24 +17,29 @@ jobs:
     name: Release
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Pushes, tags, releases and comments go through the release app token, which can
+    # bypass the main ruleset; the job's own GITHUB_TOKEN only reads
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: read
     outputs:
       released: ${{ steps.check.outputs.released }}
       version: ${{ steps.check.outputs.version }}
     env:
       LEFTHOOK: '0'
-      GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
-      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
     steps:
+      - name: Generate release app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Setup project
         uses: ./.github/actions/setup
@@ -49,41 +54,37 @@ jobs:
         with:
           node-version: lts/*
 
+      - name: Commit as the release app
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          set -euo pipefail
+          bot="${APP_SLUG}[bot]"
+          email="$(gh api "users/$APP_SLUG%5Bbot%5D" --jq .id)+$bot@users.noreply.github.com"
+          {
+            echo "GIT_AUTHOR_NAME=$bot"
+            echo "GIT_AUTHOR_EMAIL=$email"
+            echo "GIT_COMMITTER_NAME=$bot"
+            echo "GIT_COMMITTER_EMAIL=$email"
+          } >> "$GITHUB_ENV"
+
+      # Commits CHANGELOG.md and package.json straight to main as "chore(release): X [skip ci]",
+      # tags that commit and creates the GitHub release
       - name: Semantic Release
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: npx semantic-release
 
-      - name: Check for a new version
+      - name: Read the released version
         id: check
         run: |
-          if [ -n "$(git status --porcelain -- CHANGELOG.md package.json)" ]; then
+          if tag=$(git describe --tags --exact-match HEAD 2>/dev/null); then
             echo "released=true" >> "$GITHUB_OUTPUT"
-            echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+            echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
           else
             echo "released=false" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Open and merge the release PR
-        if: steps.check.outputs.released == 'true'
-        env:
-          VERSION: ${{ steps.check.outputs.version }}
-        run: |
-          set -euo pipefail
-          branch="ci/release-$(echo "$VERSION" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
-
-          bunx prettier --write package.json
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git checkout -B "$branch"
-          git add -- CHANGELOG.md package.json
-          git commit -m "chore(release): $VERSION"
-          git push --force-with-lease origin "$branch"
-
-          if ! gh pr view "$branch" >/dev/null 2>&1; then
-            gh pr create --base main --head "$branch" \
-              --title "chore(release): $VERSION" \
-              --body "Automated release PR updating \`package.json\` and \`CHANGELOG.md\` for v$VERSION."
-          fi
-          gh pr merge "$branch" --auto --squash || gh pr merge "$branch" --squash
 
   docker:
     name: Docker image
