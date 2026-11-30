@@ -1,3 +1,15 @@
+## [1.8.0](https://github.com/Diaszano/cltplus/compare/v1.7.0...v1.8.0) (2026-11-30)
+
+### Features
+
+* add a Content-Security-Policy to every page ([3d1b38f](https://github.com/Diaszano/cltplus/commit/3d1b38f3e254d568ff1289bae15a16c6417d3662))
+
+### Bug Fixes
+
+* derive the displayed tables year from the official tables ([ad9dce4](https://github.com/Diaszano/cltplus/commit/ad9dce4266dbe873a9f83d13827e0c9da83a498c))
+* drop the year from the social preview image ([e911acf](https://github.com/Diaszano/cltplus/commit/e911acf247e6c5c5e43835f75f680ae16423c250))
+* style tax period fields like the other inputs ([6986397](https://github.com/Diaszano/cltplus/commit/698639757a054ac579accc45139ec3516913cf16))
+
 ## [1.7.0](https://github.com/Diaszano/cltplus/compare/v1.6.0...v1.7.0) (2026-11-30)
 
 ### Features
