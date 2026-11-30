@@ -5,6 +5,8 @@ import Icon from '../components/Icon.astro';
 import SimulationPrivacy from '../components/SimulationPrivacy.astro';
 import { tools, type ToolKey } from '../lib/tools';
 import { withBase } from '../lib/url';
+import { tablesYearOn } from '../lib/tables';
+import { todayISO } from '../scripts/form';
 interface Props {
   title: string;
   description: string;
@@ -19,6 +21,7 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href :
 const ogImageUrl = Astro.site
   ? new URL(withBase('/og-image.png'), Astro.site).href
   : withBase('/og-image.png');
+const tablesYear = tablesYearOn(todayISO());
 ---
 
 <!doctype html>
@@ -133,7 +136,9 @@ const ogImageUrl = Astro.site
           </p>
         </div>
         <div class="site-footer__right">
-          <p class="site-footer__meta">CLT+ · Tabelas vigentes de 2026 · Gratuito e sem cadastro</p>
+          <p class="site-footer__meta">
+            CLT+ · Tabelas vigentes de {tablesYear} · Gratuito e sem cadastro
+          </p>
           <a class="site-footer__link" href={withBase('/aviso-legal')}>
             Aviso legal, isenção e LGPD
           </a>

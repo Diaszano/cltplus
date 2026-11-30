@@ -1,3 +1,4 @@
+import { daysInMonth, MONTHS } from '../calendar/dates';
 import { tables2026 } from './2026';
 import generated from './generated.json';
 
@@ -51,6 +52,26 @@ export function rulesFor(competence: string, paidOn: string) {
       ? ruleAt<InssRule>(generated.inss, `${competence}-01`)
       : null,
     irrf: validPayment ? ruleAt<IrrfRule>(generated.irrf, paidOn) : null,
+  };
+}
+
+/** Year of the newest official IRRF rule already in effect on `date` (YYYY-MM-DD). */
+export function tablesYearOn(date: string): number {
+  const starts = generated.irrf.map((rule) => rule.from).sort();
+  const current = starts.filter((from) => from <= date).at(-1) ?? starts[0];
+  return Number(current.slice(0, 4));
+}
+
+/** The month used by sample calculations: `today`'s month, or December of the newest table year. */
+export function samplePeriod(today: string): TaxPeriod & { year: number; label: string } {
+  const year = tablesYearOn(today);
+  const month = year === Number(today.slice(0, 4)) ? Number(today.slice(5, 7)) : 12;
+  const mm = String(month).padStart(2, '0');
+  return {
+    year,
+    competence: `${year}-${mm}`,
+    paidOn: `${year}-${mm}-${daysInMonth(year, month)}`,
+    label: `${MONTHS[month - 1]} de ${year}`,
   };
 }
 

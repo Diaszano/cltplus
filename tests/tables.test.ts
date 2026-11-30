@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { ruleAt, rulesFor } from '../src/lib/tables';
+import { ruleAt, rulesFor, samplePeriod, tablesYearOn } from '../src/lib/tables';
 
 test('selects contribution and withholding independently', () => {
   const { inss, irrf } = rulesFor('2025-12', '2026-01-05');
@@ -20,4 +20,25 @@ test('selects a new version within the same year and detects gaps', () => {
   expect(ruleAt([june, may], '2026-05-31')).toBe(may);
   expect(ruleAt([june, may], '2026-06-01')).toBe(june);
   expect(ruleAt([june, may], '2026-07-01')).toBeNull();
+});
+
+test('reports the newest table year in effect, never a year without tables', () => {
+  expect(tablesYearOn('2026-11-30')).toBe(2026);
+  expect(tablesYearOn('2027-03-01')).toBe(2026);
+  expect(tablesYearOn('2025-06-01')).toBe(2026);
+});
+
+test('samples the current month, or December of the newest table year', () => {
+  expect(samplePeriod('2026-11-30')).toEqual({
+    year: 2026,
+    competence: '2026-11',
+    paidOn: '2026-11-30',
+    label: 'novembro de 2026',
+  });
+  expect(samplePeriod('2027-02-10')).toEqual({
+    year: 2026,
+    competence: '2026-12',
+    paidOn: '2026-12-31',
+    label: 'dezembro de 2026',
+  });
 });

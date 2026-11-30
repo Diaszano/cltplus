@@ -2,6 +2,9 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import { withBase } from '../lib/url';
+import { tablesYearOn } from '../lib/tables';
+import { todayISO } from '../scripts/form';
+const tablesYear = tablesYearOn(todayISO());
 ---
 
 <Base
@@ -32,9 +35,9 @@ import { withBase } from '../lib/url';
         </p>
         <p>
           Os valores apresentados são <strong>estimativas</strong> calculadas com base nas regras
-          gerais da Consolidação das Leis do Trabalho (CLT) e nas tabelas públicas vigentes de 2026.
-          O resultado real no seu contracheque, recibo ou Termo de Rescisão (TRCT) pode variar por
-          diversos fatores, incluindo:
+          gerais da Consolidação das Leis do Trabalho (CLT) e nas tabelas públicas vigentes de{' '}
+          {tablesYear}. O resultado real no seu contracheque, recibo ou Termo de Rescisão (TRCT)
+          pode variar por diversos fatores, incluindo:
         </p>
         <ul>
           <li>convenções coletivas, acordos sindicais ou políticas internas da empresa;</li>

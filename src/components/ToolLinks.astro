@@ -1,6 +1,8 @@
 ---
 import { calcNetSalary } from '../lib/net-salary';
 import { formatBRL } from '../lib/money';
+import { samplePeriod } from '../lib/tables';
+import { todayISO } from '../scripts/form';
 import Icon from './Icon.astro';
 import { tools, type ToolGroup } from '../lib/tools';
 interface Props {
@@ -10,6 +12,7 @@ interface Props {
 const { variant = 'cards', exclude } = Astro.props;
 const items = tools.filter((t) => t.key !== exclude);
 
+const period = samplePeriod(todayISO());
 const featured = items.find((t) => t.key === 'salario-liquido');
 const sample =
   variant === 'cards' && featured
@@ -18,8 +21,8 @@ const sample =
         earnings: [],
         deductions: [],
         dependents: 0,
-        year: 2026,
-        period: { competence: '2026-11', paidOn: '2026-11-30' },
+        year: period.year,
+        period: { competence: period.competence, paidOn: period.paidOn },
       })
     : null;
 const groups: { id: ToolGroup; label: string }[] = [
@@ -34,7 +37,7 @@ const groups: { id: ToolGroup; label: string }[] = [
     {featured && sample && (
       <section class="featured-tool" aria-labelledby="sample-heading">
         <h2 id="sample-heading">{featured.title}</h2>
-        <p class="sample-period">Simulação de novembro de 2026</p>
+        <p class="sample-period">Simulação de {period.label}</p>
         <dl class="featured-tool__sample">
           <div>
             <dt>Salário bruto</dt>
