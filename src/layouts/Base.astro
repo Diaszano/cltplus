@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import '@fontsource-variable/inter';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
-import SimulationPrivacy from '../components/SimulationPrivacy.astro';
 import { tools, type ToolKey } from '../lib/tools';
 import { withBase } from '../lib/url';
 import { tablesYearOn } from '../lib/tables';
@@ -11,7 +10,7 @@ import { todayISO } from '../scripts/form';
 interface Props {
   title: string;
   description: string;
-  current?: ToolKey;
+  current?: ToolKey | 'configuracoes';
   hasSticky?: boolean;
 }
 const { title, description, current, hasSticky = false } = Astro.props;
@@ -46,7 +45,7 @@ const themeScript = `(function () {
   apply();
   system.addEventListener('change', apply);
   document.addEventListener('change', function (event) {
-    if (event.target.id !== 'theme-select') return;
+    if (event.target.name !== 'theme') return;
     root.dataset.preference = event.target.value;
     apply();
     try {
@@ -54,10 +53,7 @@ const themeScript = `(function () {
     } catch {}
   });
 })();`;
-const themeSelectScript = `document.getElementById('theme-select').value = document.documentElement.dataset.preference;`;
-for (const code of [themeScript, themeSelectScript]) {
-  Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(code).digest('base64')}`);
-}
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(themeScript).digest('base64')}`);
 ---
 
 <!doctype html>
@@ -104,14 +100,32 @@ for (const code of [themeScript, themeSelectScript]) {
             </a>
           ))}
         </nav>
-        <div class="theme-picker">
-          <select id="theme-select" class="theme-select" aria-label="Tema Catppuccin">
-            <option value="system">Sistema</option>
-            <option value="latte">Latte</option>
-            <option value="frappe">Frappé</option>
-            <option value="macchiato">Macchiato</option>
-            <option value="mocha">Mocha</option>
-          </select>
+        <div class="site-header__actions">
+          <a
+            class="mode-chip"
+            href={withBase('/configuracoes#privacidade')}
+            data-temporary-chip
+            hidden
+          >
+            Simulação temporária
+          </a>
+          <a
+            class="icon-link"
+            href="https://github.com/Diaszano/cltplus"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Código no GitHub (abre em outra aba)"
+          >
+            <Icon name="github" size={20} />
+          </a>
+          <a
+            class="icon-link"
+            href={withBase('/configuracoes')}
+            aria-label="Configurações"
+            aria-current={current === 'configuracoes' ? 'page' : undefined}
+          >
+            <Icon name="settings" size={20} />
+          </a>
         </div>
       </div>
       <nav class="mobile-nav" aria-label="Ferramentas no celular">
@@ -121,7 +135,6 @@ for (const code of [themeScript, themeSelectScript]) {
           </a>
         ))}
       </nav>
-      <SimulationPrivacy />
     </header>
     <main id="main" tabindex="-1" class:list={['page', { 'page--has-sticky': hasSticky }]}>
       <slot />
@@ -150,6 +163,9 @@ for (const code of [themeScript, themeSelectScript]) {
         </div>
       </div>
     </footer>
-    <script is:inline set:html={themeSelectScript} />
+    <script>
+      import { guardPrivacy } from '../scripts/privacy';
+      guardPrivacy();
+    </script>
   </body>
 </html>
