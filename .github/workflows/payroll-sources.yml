@@ -1,4 +1,4 @@
-name: Consultar fontes oficiais da folha
+name: Payroll sources
 
 on:
   schedule:
@@ -13,9 +13,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  payroll-tables:
+  tables:
+    name: INSS and IRRF tables
     if: github.ref_name == 'main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       pull-requests: write
@@ -24,22 +26,25 @@ jobs:
       TABLES: src/lib/tables/generated.json
       LEFTHOOK: '0'
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@v7
         with:
+          # A PAT lets the pull request trigger CI; GITHUB_TOKEN pushes do not
           token: ${{ secrets.PAYROLL_UPDATES_TOKEN || secrets.GITHUB_TOKEN }}
-      - uses: jdx/mise-action@v5
-      - run: bun install --frozen-lockfile
 
-      - name: Consultar INSS e Receita Federal
+      - name: Setup project
+        uses: ./.github/actions/setup
+
+      - name: Fetch INSS and Receita Federal tables
         run: bun scripts/check-payroll-sources.ts --write
 
-      - name: Validar a proposta
+      - name: Validate the proposal
         run: |
           bun run test
           bun run typecheck
           bun run build
 
-      - name: Abrir ou atualizar o pull request
+      - name: Open or update the pull request
         env:
           GH_TOKEN: ${{ secrets.PAYROLL_UPDATES_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
@@ -53,8 +58,7 @@ jobs:
           fi
 
           remote_ref="refs/heads/$BRANCH"
-          git ls-remote --heads origin "$remote_ref" > "$RUNNER_TEMP/payroll-branch"
-          remote_sha=$(cut -f 1 "$RUNNER_TEMP/payroll-branch")
+          remote_sha=$(git ls-remote --heads origin "$remote_ref" | cut -f 1)
           if [ -n "$remote_sha" ]; then
             git fetch --no-tags origin "$remote_ref"
           fi
@@ -82,10 +86,17 @@ jobs:
           fi
 
   clt-articles:
+    name: CLT articles
     if: github.ref_name == 'main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
-      - name: Conferir os artigos da CLT citados pelo guia
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # The check only uses Node built-ins, so dependencies are not installed
+      - name: Install mise tools
+        uses: jdx/mise-action@v5
+
+      - name: Compare the CLT articles quoted in the guide
         run: bun scripts/check-payroll-sources.ts --article
