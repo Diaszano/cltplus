@@ -1,5 +1,6 @@
 :root,
-:root[data-theme='latte'] {
+:root[data-theme='latte'],
+.palette__swatch[data-theme='latte'] {
   --color-bg: #eff1f5;
   --color-mantle: #e6e9ef;
   --color-surface: #ccd0da;
@@ -27,7 +28,8 @@
   color-scheme: light;
 }
 
-:root[data-theme='frappe'] {
+:root[data-theme='frappe'],
+.palette__swatch[data-theme='frappe'] {
   --color-bg: #303446;
   --color-mantle: #292c3c;
   --color-surface: #414559;
@@ -55,7 +57,8 @@
   color-scheme: dark;
 }
 
-:root[data-theme='macchiato'] {
+:root[data-theme='macchiato'],
+.palette__swatch[data-theme='macchiato'] {
   --color-bg: #24273a;
   --color-mantle: #1e2030;
   --color-surface: #363a4f;
@@ -83,7 +86,8 @@
   color-scheme: dark;
 }
 
-:root[data-theme='mocha'] {
+:root[data-theme='mocha'],
+.palette__swatch[data-theme='mocha'] {
   --color-bg: #1e1e2e;
   --color-mantle: #181825;
   --color-surface: #313244;
@@ -286,33 +290,48 @@ select {
   color: var(--color-primary-strong);
 }
 
-.theme-picker {
-  position: relative;
+.site-header__actions {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
 }
 
-.theme-select {
+.icon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
   height: 44px;
-  padding: 0 32px 0 12px;
   border: 1px solid var(--color-border);
   border-radius: 10px;
   background-color: var(--color-surface-alt);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238c8fa1' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text);
-  appearance: none;
-  cursor: pointer;
+  color: var(--color-muted);
   transition:
     border-color 0.15s ease,
-    background-color 0.15s ease;
+    color 0.15s ease;
 }
 
-.theme-select:hover {
+.icon-link:hover {
   border-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+.icon-link[aria-current='page'] {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.mode-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--color-warn-soft);
+  color: var(--color-warn-text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 /* page & typography */
@@ -613,6 +632,7 @@ select.input:focus-visible {
 }
 
 .input:has(:disabled),
+.input:has(input[readonly]),
 .input:disabled {
   background: var(--color-track);
   color: var(--color-muted);
@@ -963,6 +983,128 @@ select.input:focus-visible {
   display: none;
 }
 
+/* optional fields tucked away so a form starts with only what is needed */
+.more > summary {
+  padding: 11px 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary-strong);
+}
+
+.more > summary small {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.more__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 8px;
+}
+
+.lead {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-muted);
+}
+
+.verdict {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* comparison result: the verdict, the amount that settles it, then the two sides side by side */
+.result-body {
+  display: grid;
+  gap: 10px;
+}
+
+.result-lead {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.result-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--color-positive);
+  font-variant-numeric: tabular-nums;
+}
+
+.result-amount small {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--color-muted);
+}
+
+.versus {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.versus__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-bg);
+}
+
+.versus__tile.is-winner {
+  border-color: var(--color-positive);
+  outline: 2px solid var(--color-positive);
+}
+
+.versus__name {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+}
+
+.is-winner .versus__name::after {
+  content: ' · rende mais';
+  color: var(--color-positive);
+}
+
+.versus__value {
+  font-size: clamp(1.125rem, 2.4vw, 1.5rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.versus__sub {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .btn--soft {
   padding: 10px 14px;
   background: var(--color-primary-soft);
@@ -1221,8 +1363,33 @@ select.input:focus-visible {
   min-width: 0;
 }
 
+.field-row:not(.field-row--equal) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 6px 12px;
+  align-items: end;
+}
+
+.field-row:not(.field-row--equal) > .field:first-child {
+  grid-row: 1 / span 2;
+}
+
+/* The narrow last field hands its label, control and message to the row's grid, so its
+   message spans the whole row instead of wrapping in 96px and pushing the first field down */
 .field-row:not(.field-row--equal) > .field:last-child {
-  flex: 0 0 96px;
+  display: contents;
+}
+
+.field-row:not(.field-row--equal) > .field:last-child > label {
+  grid-area: 1 / 2;
+}
+
+.field-row:not(.field-row--equal) > .field:last-child > .input {
+  grid-area: 2 / 2;
+}
+
+.field-row:not(.field-row--equal) > .field:last-child > :is(.field__hint, .field__error) {
+  grid-area: 3 / 1 / auto / -1;
 }
 
 .adv-fields {
@@ -1356,6 +1523,12 @@ select.input:focus-visible {
   grid-template-columns: 124px 1fr;
   gap: 10px;
   align-items: start;
+}
+
+.split__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .cal-tabs {
@@ -1911,7 +2084,7 @@ select.input {
   }
 
   .catalog-row,
-  .theme-select,
+  .icon-link,
   .chip,
   .switch-row__track,
   .switch-row__track::after {

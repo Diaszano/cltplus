@@ -1,62 +1,52 @@
-<div class="privacy-panel" hidden>
-  <details id="simulation-privacy">
-    <summary>
-      Privacidade · <span id="simulation-mode">Salvar neste aparelho</span>
-    </summary>
-    <div class="privacy-controls">
-      <label>
-        <input type="checkbox" id="temporary-simulation" aria-describedby="temporary-hint" />
-        Simular sem salvar
-      </label>
-      <p id="temporary-hint">
+<section class="card privacy" id="privacidade" aria-labelledby="privacy-title" hidden>
+  <div class="privacy__head">
+    <h2 id="privacy-title">Privacidade</h2>
+    <p>
+      Seus dados ficam só neste navegador. Modo atual:{' '}
+      <strong id="simulation-mode">Salvando neste aparelho</strong>.
+    </p>
+  </div>
+  <label class="switch-row">
+    <span class="switch-row__text">
+      Simular sem salvar
+      <small id="temporary-hint">
         Ao mudar de modo, a página recomeça. No modo temporário, as ferramentas desta aba abrem sem
         recuperar dados salvos e os valores digitados ficam apenas na página.
-      </p>
-      <button type="button" class="btn btn--soft" id="clear-simulation-data">
-        Apagar meus dados deste aparelho
-      </button>
-    </div>
-  </details>
-  <p class="privacy-message" id="privacy-message" role="status"></p>
-</div>
+      </small>
+    </span>
+    <input type="checkbox" id="temporary-simulation" aria-describedby="temporary-hint" />
+    <span class="switch-row__track"></span>
+  </label>
+  <div class="privacy__erase">
+    <p>Remove o perfil, os campos e as simulações salvas neste navegador.</p>
+    <button type="button" class="btn btn--soft" id="clear-simulation-data">
+      Apagar meus dados deste aparelho
+    </button>
+  </div>
+  <p class="privacy__message" id="privacy-message" role="status" tabindex="-1"></p>
+</section>
 
 <script>
   import {
     clearSimulationData,
     isTemporarySimulation,
     setTemporarySimulation,
-    SIMULATION_CLEAR_KEY,
-    simulationClearRevision,
   } from '../scripts/persist';
+  import { restart } from '../scripts/privacy';
 
-  const panel = document.querySelector<HTMLElement>('.privacy-panel')!;
-  const details = document.querySelector<HTMLDetailsElement>('#simulation-privacy')!;
+  const section = document.querySelector<HTMLElement>('#privacidade')!;
   const toggle = document.querySelector<HTMLInputElement>('#temporary-simulation')!;
   const mode = document.querySelector<HTMLElement>('#simulation-mode')!;
   const message = document.querySelector<HTMLElement>('#privacy-message')!;
-  const temporary = isTemporarySimulation();
-  const clearRevision = simulationClearRevision();
-  toggle.checked = temporary;
-  if (temporary) {
-    mode.textContent = 'Simulação temporária';
-    for (const form of document.forms) form.autocomplete = 'off';
-  }
-  panel.hidden = false;
 
-  function restart(notice?: string) {
-    for (const form of document.forms) {
-      form.autocomplete = 'off';
-      form.reset();
-    }
-    history.replaceState({ ...history.state, privacyNotice: notice }, '', location.pathname);
-    location.reload();
-  }
+  toggle.checked = isTemporarySimulation();
+  mode.textContent = toggle.checked ? 'Simulação temporária' : 'Salvando neste aparelho';
+  section.hidden = false;
 
   if (history.state?.privacyNotice) {
-    details.open = true;
     message.textContent = history.state.privacyNotice;
     history.replaceState({ ...history.state, privacyNotice: null }, '');
-    details.querySelector('summary')!.focus();
+    message.focus();
   }
 
   toggle.addEventListener('change', () => {
@@ -86,60 +76,30 @@
         'O navegador bloqueou o acesso. Verifique as permissões para apagar os dados.';
     }
   });
-
-  // Keep normal back/forward restoration, but discard forms invalidated by privacy changes.
-  window.addEventListener('storage', (event) => {
-    if (event.key === SIMULATION_CLEAR_KEY && event.newValue !== clearRevision) restart();
-  });
-  window.addEventListener('pageshow', (event) => {
-    if (
-      event.persisted &&
-      (temporary !== isTemporarySimulation() || clearRevision !== simulationClearRevision())
-    ) {
-      restart();
-    }
-  });
 </script>
 
 <style>
-  .privacy-panel {
-    max-width: 1184px;
-    width: 100%;
-    margin: 0 auto;
-    padding: 0 16px;
+  .privacy__head p,
+  .privacy__erase p {
+    margin: 0;
     color: var(--color-muted);
-    font-size: 0.875rem;
+    font-size: 14px;
   }
-  summary {
-    width: fit-content;
-    padding: 12px 0;
-    cursor: pointer;
+  .privacy__erase {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border);
+  }
+  .privacy__message {
+    margin: 0;
+    font-size: 14px;
     font-weight: 600;
   }
-  .privacy-controls {
-    display: grid;
-    justify-items: start;
-    gap: 8px;
-    padding: 0 0 16px;
-  }
-  label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    color: var(--color-text);
-    font-weight: 700;
-  }
-  input {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--color-primary);
-  }
-  p {
-    max-width: 70ch;
-    margin: 0;
-  }
-  .privacy-message:not(:empty) {
-    margin-bottom: 12px;
+  .privacy__message:empty {
+    display: none;
   }
 </style>

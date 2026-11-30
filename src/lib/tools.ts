@@ -15,6 +15,8 @@ export type IconName =
   | 'chevronDown'
   | 'arrowLeft'
   | 'moon'
+  | 'settings'
+  | 'github'
   | 'alert';
 
 export type ToolKey =
