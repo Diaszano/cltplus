@@ -1,3 +1,13 @@
+## [1.9.0](https://github.com/Diaszano/cltplus/compare/v1.8.0...v1.9.0) (2026-11-30)
+
+### Features
+
+* **best-dates:** add vacation periods on demand ([30fde4d](https://github.com/Diaszano/cltplus/commit/30fde4d2e7a242e10fedbd03f75e92335fb88a39))
+* **compare:** redesign proposal comparison with switcher & Simples ([80eb808](https://github.com/Diaszano/cltplus/commit/80eb8082d5f30300915460433630d877e1d242c4))
+* **guide:** expand payroll guide entries and refine search filter ([4ddef2e](https://github.com/Diaszano/cltplus/commit/4ddef2ecc59696f52670e5d2d3a2122ab741ce0a))
+* **settings:** add settings page, privacy controls, and header links ([2aa20b8](https://github.com/Diaszano/cltplus/commit/2aa20b8bc706072d89d7697b08fd17d97455413e))
+* **simples:** add Simples Nacional effective rate estimator ([eccaad0](https://github.com/Diaszano/cltplus/commit/eccaad0c75b0d3e1cb6e2d88658cd2d5c25d53a9))
+
 ## [1.8.0](https://github.com/Diaszano/cltplus/compare/v1.7.0...v1.8.0) (2026-11-30)
 
 ### Features
