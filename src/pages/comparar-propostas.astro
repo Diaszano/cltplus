@@ -18,68 +18,141 @@ import { withBase } from '../lib/url';
     </a>
     <h1 class="page-title">Comparar propostas</h1>
     <p class="subtitle">
-      Veja quanto sobra em cada proposta e descubra o valor equivalente entre CLT e PJ.
+      Compare duas ofertas de emprego e veja qual deixa mais dinheiro no seu bolso.
     </p>
   </div>
-  <nav class="offer-sections" aria-label="Tipos de comparação">
-    <a class="btn btn--soft" href="#clt-pj">
-      CLT × PJ
-    </a>
-    <a class="btn btn--soft" href="#clt-clt">
-      CLT × CLT
-    </a>
-  </nav>
+
+  <section class="card chooser" aria-labelledby="how-title">
+    <div class="field">
+      <span class="field__label" id="comparison-label">
+        O que você quer comparar?
+      </span>
+      <div class="segmented" role="radiogroup" aria-labelledby="comparison-label">
+        <label>
+          <input type="radio" name="comparison" value="clt-pj" checked />
+          CLT × PJ
+        </label>
+        <label>
+          <input type="radio" name="comparison" value="clt-clt" />
+          Duas propostas CLT
+        </label>
+      </div>
+    </div>
+    <h2 class="vh" id="how-title">
+      Como funciona
+    </h2>
+    <ol class="how">
+      <li>Escolha o que comparar.</li>
+      <li>Preencha só o essencial. O que é opcional fica recolhido.</li>
+      <li>Leia o resultado em uma frase. A conta completa fica logo abaixo, se quiser conferir.</li>
+    </ol>
+  </section>
+
   <CltPjComparison />
-  <section id="clt-clt" aria-labelledby="clt-clt-title">
-    <h2 id="clt-clt-title">Comparar duas propostas CLT</h2>
+
+  <section id="clt-clt" aria-labelledby="clt-clt-title" hidden>
+    <h2 id="clt-clt-title">Duas propostas CLT: qual deixa mais?</h2>
+    <p class="lead">
+      Veja quanto cai na conta por mês em cada proposta, já com INSS e imposto de renda descontados
+      e os benefícios somados.
+    </p>
     <form id="offer-form" autocomplete="off">
-      <section class="card" aria-labelledby="period-title">
-        <h2 id="period-title">Período das duas propostas</h2>
-        <div class="offer-grid">
-          <TaxPeriodFields />
-        </div>
-      </section>
       <div class="offer-grid">
         {['A', 'B'].map((side) => (
           <section class="card" aria-labelledby={`offer-${side}`}>
             <div class="offer-head">
-              <h2 id={`offer-${side}`}>Proposta {side}</h2>
+              <h3 id={`offer-${side}`}>Proposta {side}</h3>
               {side === 'B' && (
                 <button type="button" class="btn btn--soft" id="clone-offer">
                   Copiar A para B
                 </button>
               )}
             </div>
-            <Field id={`salary-${side}`} label="Salário bruto mensal" prefix="R$" />
             <Field
-              id={`benefits-${side}`}
-              label="Benefícios mensais"
+              id={`salary-${side}`}
+              label="Salário bruto mensal"
               prefix="R$"
-              emptyZero
-              hint="Valor recebido fora da folha, como créditos de VA ou VR."
+              hint="O valor da carteira, antes dos descontos."
             />
-            <Field
-              id={`deductions-${side}`}
-              label="Outros descontos mensais"
-              prefix="R$"
-              emptyZero
-              hint="Inclua coparticipações e descontos após impostos. O cálculo já inclui INSS e IRRF."
-            />
-            <Field
-              id={`dependents-${side}`}
-              label="Dependentes para IRRF"
-              inputmode="numeric"
-              emptyZero
-              value="0"
-            />
+            <details class="more">
+              <summary>
+                Benefícios, descontos e dependentes <small>(opcional)</small>
+              </summary>
+              <div class="more__fields">
+                <Field
+                  id={`benefits-${side}`}
+                  label="Benefícios mensais"
+                  prefix="R$"
+                  emptyZero
+                  hint="Valor recebido fora da folha, como créditos de VA ou VR."
+                />
+                <Field
+                  id={`deductions-${side}`}
+                  label="Outros descontos mensais"
+                  prefix="R$"
+                  emptyZero
+                  hint="Inclua coparticipações e descontos após impostos. O cálculo já inclui INSS e IRRF."
+                />
+                <Field
+                  id={`dependents-${side}`}
+                  label="Dependentes (para o imposto de renda)"
+                  inputmode="numeric"
+                  emptyZero
+                  value="0"
+                />
+              </div>
+            </details>
           </section>
         ))}
       </div>
+      <section class="card">
+        <details class="more">
+          <summary>
+            Mês do cálculo <small>(opcional)</small>
+          </summary>
+          <div class="more__fields">
+            <p class="field__hint">
+              Usamos o mês de hoje. Mude só se quiser comparar com as tabelas de outro mês.
+            </p>
+            <div class="offer-grid">
+              <TaxPeriodFields />
+            </div>
+          </div>
+        </details>
+      </section>
     </form>
-    <section class="card offer-comparison" aria-labelledby="result-title" aria-live="polite">
-      <h2 id="result-title">Comparação mensal</h2>
-      <p id="offer-status">Informe os salários das duas propostas para comparar.</p>
+    <section
+      class="card result-card offer-comparison"
+      aria-labelledby="result-title"
+      aria-live="polite"
+    >
+      <h3 id="result-title" class="result-label">
+        Resultado
+      </h3>
+      <p id="offer-status" class="result-sub">
+        Informe os salários das duas propostas para comparar.
+      </p>
       <div class="offer-results" id="offer-results" hidden>
+        <p class="result-lead" id="offer-lead"></p>
+        <p class="result-amount" id="offer-amount-row" hidden>
+          <span id="offer-amount"></span>
+          <small>a mais por mês</small>
+        </p>
+        <p class="result-sub">
+          Soma o líquido, depois de INSS e imposto de renda, com os benefícios.
+        </p>
+        <div class="versus">
+          <div class="versus__tile" id="offer-tile-a">
+            <span class="versus__name">Proposta A</span>
+            <b class="versus__value"></b>
+            <span class="versus__sub">por mês</span>
+          </div>
+          <div class="versus__tile" id="offer-tile-b">
+            <span class="versus__name">Proposta B</span>
+            <b class="versus__value"></b>
+            <span class="versus__sub">por mês</span>
+          </div>
+        </div>
         <table aria-labelledby="result-title">
           <thead>
             <tr>
@@ -98,21 +171,25 @@ import { withBase } from '../lib/url';
 </Base>
 <script>
   import '../scripts/offers';
+  import '../scripts/compare-view';
 </script>
 <style>
-  .offer-sections {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+  .chooser .how {
+    margin: 0;
+    padding-left: 1.25rem;
+    color: var(--color-muted);
+    font-size: 14px;
   }
-  #clt-clt,
-  #clt-clt .offer-comparison {
-    margin-top: 1rem;
-  }
-  #offer-form,
+  #clt-clt form,
   .offer-grid {
     display: grid;
     gap: 1rem;
+  }
+  #clt-clt .lead {
+    margin-block: 0.25rem 1rem;
+  }
+  .offer-comparison {
+    margin-top: 1rem;
   }
   .offer-head {
     display: flex;
@@ -122,6 +199,8 @@ import { withBase } from '../lib/url';
     gap: 0.5rem;
   }
   .offer-results {
+    display: grid;
+    gap: 0.75rem;
     overflow-x: auto;
   }
   table {
