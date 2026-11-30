@@ -6,7 +6,9 @@ import {
   maxMonthlyAmount,
   packageValue,
 } from '../lib/clt-pj';
-import { formatBRL, parseBRL, round2 } from '../lib/money';
+import { formatBRL, formatDecimalInput, parseBRL, round2 } from '../lib/money';
+import { SIMPLES_ESTIMATE_LIMIT, simplesEffectiveRate, type SimplesAnnex } from '../lib/simples';
+import { openDetailsFor } from './disclosure';
 import { formatField, syncErrors, todayISO } from './form';
 import { initFormPersistence, restoreForm } from './persist';
 import { missingTaxRules } from './tax-period';
@@ -14,16 +16,60 @@ import { missingTaxRules } from './tax-period';
 const form = document.querySelector<HTMLFormElement>('#clt-pj-form')!;
 const field = (id: string) => form.querySelector<HTMLInputElement>('#' + id)!;
 const status = document.querySelector<HTMLElement>('#clt-pj-status')!;
-const headline = document.querySelector<HTMLElement>('#clt-pj-equivalent')!;
-const difference = document.querySelector<HTMLElement>('#clt-pj-difference')!;
+const lead = document.querySelector<HTMLElement>('#clt-pj-lead')!;
+const amountRow = document.querySelector<HTMLElement>('#clt-pj-amount-row')!;
+const amount = document.querySelector<HTMLElement>('#clt-pj-amount')!;
+const unit = document.querySelector<HTMLElement>('#clt-pj-unit')!;
+const sub = document.querySelector<HTMLElement>('#clt-pj-sub')!;
+const versus = document.querySelector<HTMLElement>('#clt-pj-versus')!;
+const tiles = {
+  clt: document.querySelector<HTMLElement>('#clt-pj-tile-clt')!,
+  pj: document.querySelector<HTMLElement>('#clt-pj-tile-pj')!,
+};
+const basis = document.querySelector<HTMLElement>('#clt-pj-basis')!;
+const modeHint = document.querySelector<HTMLElement>('#clt-pj-mode-hint')!;
 const result = document.querySelector<HTMLElement>('#clt-pj-result')!;
 const body = result.querySelector('tbody')!;
+const simplesStatus = document.querySelector<HTMLElement>('#pj-simples-status')!;
+const simplesButtons = {
+  III: document.querySelector<HTMLButtonElement>('#pj-simples-iii')!,
+  V: document.querySelector<HTMLButtonElement>('#pj-simples-v')!,
+};
+const simplesRates: Record<SimplesAnnex, number | null> = { III: null, V: null };
+const modeHints: Record<string, string> = {
+  compare: 'Preencha as duas propostas. O site mostra qual rende mais no ano.',
+  pj: 'Preencha a proposta CLT e os dados do PJ, menos o valor da nota. O site calcula quanto você precisa faturar por mês para ficar igual ao CLT.',
+  clt: 'Preencha a proposta PJ e os dados do CLT, menos o salário. O site calcula qual salário CLT equivale ao PJ.',
+};
 const key = 'cltplus:form:clt-pj:v1';
 const touched = new Set<string>();
 let shown = new Set<string>();
 
+/** Estimates the company's Simples Nacional rate from the invoice and billed months. */
+function showSimples(mode: string) {
+  const invoice = parseBRL(field('pj-invoice').value.trim());
+  const months = parseBRL(field('pj-months').value.trim());
+  const revenue = invoice !== null && months !== null ? invoice * months : 0;
+  for (const annex of ['III', 'V'] as const) {
+    const rate = mode === 'pj' ? null : simplesEffectiveRate(revenue, annex);
+    simplesRates[annex] = rate;
+    simplesButtons[annex].hidden = rate === null;
+    simplesButtons[annex].textContent = `Usar ${formatDecimalInput(rate ?? 0)}% (Anexo ${annex})`;
+  }
+  simplesStatus.textContent =
+    mode === 'pj'
+      ? 'Neste modo o valor da nota é o resultado, então não dá para estimar o imposto a partir dele. Para estimar, troque a pergunta para “Qual proposta vale mais?” e informe um valor de nota aproximado.'
+      : !revenue
+        ? 'Informe o valor da nota para ver a estimativa.'
+        : revenue > SIMPLES_ESTIMATE_LIMIT
+          ? `Com ${formatBRL(revenue)} faturados no ano, a estimativa passa do limite de ${formatBRL(SIMPLES_ESTIMATE_LIMIT)}. Consulte o seu contador.`
+          : `Faturamento estimado no ano: ${formatBRL(revenue)}.`;
+}
+
 function update() {
   const mode = field('clt-pj-mode').value;
+  modeHint.textContent = modeHints[mode] ?? '';
+  showSimples(mode);
   const cltSalary = form.querySelector<HTMLElement>('[data-clt-salary]')!;
   const pjInvoice = form.querySelector<HTMLElement>('[data-pj-invoice]')!;
   field('clt-salary').disabled = cltSalary.hidden = mode === 'clt';
@@ -68,12 +114,14 @@ function update() {
     benefits: read('pj-benefits'),
   };
   shown = syncErrors(errors, touched, shown);
+  openDetailsFor(errors.keys());
 
   status.hidden = false;
-  headline.hidden = difference.hidden = result.hidden = true;
+  for (const el of [lead, amountRow, sub, versus, basis, result]) el.hidden = true;
   body.replaceChildren();
   if (errors.size) {
-    status.textContent = 'Preencha os campos obrigatórios com valores válidos para calcular.';
+    status.textContent =
+      'Preencha os campos obrigatórios com valores válidos para ver o resultado.';
     return;
   }
 
@@ -85,6 +133,7 @@ function update() {
   const pjReference = annualPj(pj);
   let cltAnnual = cltReference;
   let pjAnnual = pjReference;
+  let verdict = { lead: '', amount: '', unit: '' };
   if (mode === 'pj') {
     const invoice = equivalentPj(pj, packageValue(cltReference, includeFgts));
     if (invoice === null) {
@@ -93,7 +142,11 @@ function update() {
       return;
     }
     pjAnnual = annualPj({ ...pj, invoice });
-    headline.textContent = `${formatBRL(invoice)} por mês faturado como PJ`;
+    verdict = {
+      lead: 'Para empatar com o CLT, você precisa faturar',
+      amount: formatBRL(invoice),
+      unit: 'por mês como PJ',
+    };
   }
   if (mode === 'clt') {
     const salary = equivalentClt(clt, year, packageValue(pjReference, false), includeFgts);
@@ -103,17 +156,45 @@ function update() {
       return;
     }
     cltAnnual = annualClt({ ...clt, salary }, year)!;
-    headline.textContent = `${formatBRL(salary)} de salário bruto mensal CLT`;
+    verdict = {
+      lead: 'Para empatar com o PJ, o salário bruto CLT precisa ser de',
+      amount: formatBRL(salary),
+      unit: 'por mês',
+    };
   }
 
   const cltTotal = packageValue(cltAnnual, includeFgts);
   const pjTotal = packageValue(pjAnnual, false);
   const delta = round2(pjTotal - cltTotal);
-  difference.textContent =
-    delta === 0
-      ? 'Os pacotes anuais têm o mesmo valor.'
-      : `${delta > 0 ? 'PJ' : 'CLT'} fica ${formatBRL(Math.abs(delta))} acima no ano (${formatBRL(Math.abs(delta) / 12)} por mês civil).`;
-  difference.textContent += ` Base da comparação: líquido + benefícios${includeFgts ? ' + FGTS' : ''}. PJ fatura ${pj.months} meses.`;
+  const winner = delta > 0 ? 'pj' : delta < 0 ? 'clt' : null;
+  if (mode === 'compare') {
+    verdict = winner
+      ? {
+          lead: `O ${winner === 'pj' ? 'PJ' : 'CLT'} rende mais`,
+          amount: formatBRL(Math.abs(delta)),
+          unit: 'a mais por ano',
+        }
+      : { lead: 'Os dois pacotes valem o mesmo no ano', amount: '', unit: '' };
+  }
+  lead.textContent = verdict.lead;
+  amount.textContent = verdict.amount;
+  unit.textContent = verdict.unit;
+  amountRow.hidden = !verdict.amount;
+  sub.textContent =
+    mode !== 'compare'
+      ? `Os dois pacotes ficam ${delta === 0 ? 'iguais' : 'praticamente iguais'} no ano.`
+      : winner
+        ? `cerca de ${formatBRL(Math.abs(delta) / 12)} por mês`
+        : '';
+  sub.hidden = !sub.textContent;
+  for (const [side, total] of [
+    ['clt', cltTotal],
+    ['pj', pjTotal],
+  ] as const) {
+    tiles[side].querySelector('.versus__value')!.textContent = formatBRL(total / 12);
+    tiles[side].classList.toggle('is-winner', mode === 'compare' && winner === side);
+  }
+  basis.textContent = `Conta: líquido + benefícios${includeFgts ? ' + FGTS' : ''}. O PJ fatura ${pj.months} meses.`;
   const rows: [string, number | null, number | null][] = [
     ['11 salários líquidos', cltAnnual.regularNet, null],
     ['Férias líquidas com 1/3', cltAnnual.vacationNet, null],
@@ -140,8 +221,18 @@ function update() {
       row.insertCell().textContent = value === null ? '—' : formatBRL(value || 0);
   }
   status.hidden = true;
-  headline.hidden = mode === 'compare';
-  difference.hidden = result.hidden = false;
+  lead.hidden = versus.hidden = basis.hidden = result.hidden = false;
+}
+
+for (const annex of ['III', 'V'] as const) {
+  simplesButtons[annex].addEventListener('click', () => {
+    const rate = simplesRates[annex];
+    if (rate === null) return;
+    const input = field('pj-rate');
+    input.value = formatDecimalInput(rate);
+    touched.add('pj-rate');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 }
 
 restoreForm(form, key);

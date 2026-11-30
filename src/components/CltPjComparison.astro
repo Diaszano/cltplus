@@ -3,9 +3,13 @@ import Field from './Field.astro';
 ---
 
 <section aria-labelledby="clt-pj-title" id="clt-pj">
-  <h2 id="clt-pj-title">Comparar CLT e PJ</h2>
+  <h2 id="clt-pj-title">CLT × PJ: qual compensa mais?</h2>
+  <p class="lead">
+    Compara o ano inteiro. No CLT entram férias, 13º e benefícios; no PJ, o que sobra depois de
+    imposto e custos.
+  </p>
   <form id="clt-pj-form" autocomplete="off" novalidate>
-    <div class="card settings">
+    <div class="card question">
       <label class="field">
         <span>O que você quer descobrir?</span>
         <select class="input" id="clt-pj-mode">
@@ -14,120 +18,207 @@ import Field from './Field.astro';
           <option value="clt">Qual salário CLT equivale?</option>
         </select>
       </label>
-      <Field id="clt-pj-year" label="Ano de referência" inputmode="numeric" />
-      <label class="switch-row">
-        <span class="switch-row__text">
-          Incluir FGTS na equivalência
-          <small>O depósito compõe o pacote anual e tem regras próprias de saque.</small>
-        </span>
-        <input type="checkbox" id="clt-pj-fgts" />
-        <span class="switch-row__track"></span>
-      </label>
+      <p class="field__hint" id="clt-pj-mode-hint"></p>
     </div>
     <div class="packages">
       <section class="card" aria-labelledby="clt-package-title">
         <h3 id="clt-package-title">Proposta CLT</h3>
         <div data-clt-salary>
-          <Field id="clt-salary" label="Salário bruto mensal" prefix="R$" />
+          <Field
+            id="clt-salary"
+            label="Salário bruto mensal"
+            prefix="R$"
+            hint="O valor da carteira, antes dos descontos."
+          />
         </div>
-        <Field id="clt-benefits" label="Benefícios por mês de recebimento" prefix="R$" emptyZero />
-        <label class="field">
-          <span>Meses com benefícios</span>
-          <select class="input" id="clt-benefit-months">
-            <option value="12">12 meses</option>
-            <option value="11">11 meses</option>
-          </select>
-        </label>
-        <Field
-          id="clt-deductions"
-          label="Outros descontos mensais"
-          prefix="R$"
-          emptyZero
-          hint="Descontos após impostos, considerados nos 12 meses do ano."
-        />
-        <Field
-          id="clt-dependents"
-          label="Dependentes para IRRF"
-          inputmode="numeric"
-          value="0"
-          emptyZero
-        />
+        <details class="more">
+          <summary>
+            Benefícios, descontos e dependentes <small>(opcional)</small>
+          </summary>
+          <div class="more__fields">
+            <Field
+              id="clt-benefits"
+              label="Benefícios por mês"
+              prefix="R$"
+              emptyZero
+              hint="Valor recebido fora da folha, como créditos de VA ou VR."
+            />
+            <label class="field">
+              <span>Em quantos meses você recebe os benefícios?</span>
+              <select class="input" id="clt-benefit-months">
+                <option value="12">12 meses</option>
+                <option value="11">11 meses</option>
+              </select>
+            </label>
+            <Field
+              id="clt-deductions"
+              label="Outros descontos mensais"
+              prefix="R$"
+              emptyZero
+              hint="Descontos após impostos, considerados nos 12 meses do ano."
+            />
+            <Field
+              id="clt-dependents"
+              label="Dependentes (para o imposto de renda)"
+              inputmode="numeric"
+              value="0"
+              emptyZero
+            />
+          </div>
+        </details>
       </section>
       <section class="card" aria-labelledby="pj-package-title">
         <h3 id="pj-package-title">Proposta PJ</h3>
         <div data-pj-invoice>
-          <Field id="pj-invoice" label="Valor da nota por mês faturado" prefix="R$" />
+          <Field
+            id="pj-invoice"
+            label="Quanto você fatura por mês"
+            prefix="R$"
+            hint="O valor da nota emitida a cada mês."
+          />
         </div>
         <Field
-          id="pj-months"
-          label="Meses faturados no ano"
-          inputmode="numeric"
-          value="12"
-          hint="Use 11 se houver um mês de pausa sem faturamento."
-        />
-        <Field
           id="pj-rate"
-          label="Alíquota efetiva sobre o faturamento"
+          label="Imposto da empresa sobre as notas"
           suffix="%"
           format="percent"
-          hint="Informe a taxa total da empresa sobre as notas. Digite 0 se for isento."
+          hint="Percentual total que a empresa paga sobre cada nota. Digite 0 se for isento. Não sabe? Use a estimativa logo abaixo."
         />
-        <Field
-          id="pj-costs"
-          label="Custos fixos mensais"
-          prefix="R$"
-          emptyZero
-          hint="Por exemplo, contabilidade e despesas da empresa."
-        />
-        <Field
-          id="pj-charges"
-          label="Tributos pessoais mensais do pró-labore"
-          prefix="R$"
-          emptyZero
-          hint="Informe INSS e IR do titular. Se a empresa tiver encargos patronais adicionais, inclua-os nos custos fixos."
-        />
-        <Field
-          id="pj-benefits"
-          label="Benefícios mensais pagos pelo contratante"
-          prefix="R$"
-          emptyZero
-        />
+        <details class="more">
+          <summary>Não sei o imposto: estimar pelo Simples Nacional</summary>
+          <div class="more__fields">
+            <p class="field__hint">
+              Vale para empresa no Simples Nacional que não seja MEI. Usamos o valor da nota vezes
+              os meses faturados como o faturamento do ano. É uma estimativa: confirme com o seu
+              contador.
+            </p>
+            <p class="field__hint">
+              <strong>Anexo III:</strong> o pró-labore e os salários, com encargos, somam 28% ou
+              mais do faturamento. <strong>Anexo V:</strong> somam menos de 28%.{' '}
+              <a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm">
+                Lei Complementar 123/2006
+              </a>
+            </p>
+            <p class="field__hint" id="pj-simples-status" aria-live="polite"></p>
+            <div class="simples-actions">
+              <button type="button" class="btn btn--soft" id="pj-simples-iii" hidden></button>
+              <button type="button" class="btn btn--soft" id="pj-simples-v" hidden></button>
+            </div>
+          </div>
+        </details>
+        <details class="more">
+          <summary>
+            Meses, custos e benefícios <small>(opcional)</small>
+          </summary>
+          <div class="more__fields">
+            <Field
+              id="pj-months"
+              label="Meses faturados no ano"
+              inputmode="numeric"
+              value="12"
+              hint="Use 11 se houver um mês de pausa sem faturamento."
+            />
+            <Field
+              id="pj-costs"
+              label="Custos fixos mensais"
+              prefix="R$"
+              emptyZero
+              hint="Por exemplo, contabilidade e despesas da empresa."
+            />
+            <Field
+              id="pj-charges"
+              label="INSS e IR do seu pró-labore, por mês"
+              prefix="R$"
+              emptyZero
+              hint="Informe INSS e IR do titular. Se a empresa tiver encargos patronais adicionais, inclua-os nos custos fixos."
+            />
+            <Field
+              id="pj-benefits"
+              label="Benefícios mensais pagos pelo contratante"
+              prefix="R$"
+              emptyZero
+            />
+          </div>
+        </details>
       </section>
     </div>
+    <section class="card">
+      <details class="more">
+        <summary>
+          Opções do cálculo <small>(opcional)</small>
+        </summary>
+        <div class="more__fields">
+          <Field
+            id="clt-pj-year"
+            label="Ano de referência"
+            inputmode="numeric"
+            hint="Usamos as tabelas de impostos de dezembro desse ano."
+          />
+          <label class="switch-row">
+            <span class="switch-row__text">
+              Somar o FGTS ao pacote CLT
+              <small>
+                É um depósito de 8% do salário feito pela empresa, e só dá para sacar em certas
+                situações. Desligado, ele não entra na comparação.
+              </small>
+            </span>
+            <input type="checkbox" id="clt-pj-fgts" />
+            <span class="switch-row__track"></span>
+          </label>
+        </div>
+      </details>
+    </section>
   </form>
-  <section class="card annual-result" aria-labelledby="annual-result-title">
-    <h3 id="annual-result-title">Resultado anual</h3>
-    <div aria-live="polite" aria-atomic="true">
-      <p id="clt-pj-status">Preencha os valores das propostas para comparar.</p>
-      <p id="clt-pj-equivalent" class="result-value" hidden></p>
-      <p id="clt-pj-difference" hidden></p>
+  <section class="card result-card annual-result" aria-labelledby="annual-result-title">
+    <h3 id="annual-result-title" class="result-label">
+      Resultado
+    </h3>
+    <div class="result-body" aria-live="polite" aria-atomic="true">
+      <p id="clt-pj-status" class="result-sub">
+        Preencha o salário do CLT e o valor da nota do PJ para ver o resultado.
+      </p>
+      <p id="clt-pj-lead" class="result-lead" hidden></p>
+      <p class="result-amount" id="clt-pj-amount-row" hidden>
+        <span id="clt-pj-amount"></span>
+        <small id="clt-pj-unit"></small>
+      </p>
+      <p id="clt-pj-sub" class="result-sub" hidden></p>
+      <div class="versus" id="clt-pj-versus" hidden>
+        <div class="versus__tile" id="clt-pj-tile-clt">
+          <span class="versus__name">CLT</span>
+          <b class="versus__value"></b>
+          <span class="versus__sub">por mês, em média</span>
+        </div>
+        <div class="versus__tile" id="clt-pj-tile-pj">
+          <span class="versus__name">PJ</span>
+          <b class="versus__value"></b>
+          <span class="versus__sub">por mês, em média</span>
+        </div>
+      </div>
+      <p id="clt-pj-basis" class="field__hint" hidden></p>
     </div>
-    <div
-      class="annual-table"
-      id="clt-pj-result"
-      role="region"
-      aria-label="Memória de cálculo anual"
-      tabindex="0"
-      hidden
-    >
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Valores no ano</th>
-            <th scope="col">CLT</th>
-            <th scope="col">PJ</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
+    <details class="more" id="clt-pj-result" hidden>
+      <summary>Ver a conta detalhada</summary>
+      <div class="annual-table" role="region" aria-label="Memória de cálculo anual" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Valores no ano</th>
+              <th scope="col">CLT</th>
+              <th scope="col">PJ</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
     <p class="field__hint">
       CLT considera salário constante, 30 dias de férias com terço, 13º integral e tabelas vigentes
       em dezembro do ano escolhido. A projeção usa as retenções na fonte. Custos, tributos pessoais
       e benefícios do PJ são considerados nos 12 meses do ano.
     </p>
     <p class="field__hint">
-      FGTS estimado à taxa de 8% da remuneração, incluindo férias gozadas e 13º.
+      FGTS estimado à taxa de 8% da remuneração, incluindo férias gozadas e 13º.{' '}
       <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm#art15">
         Lei 8.036/1990, art. 15
       </a>
@@ -139,10 +230,17 @@ import Field from './Field.astro';
 </script>
 <style>
   form,
-  .packages,
-  .settings {
+  .packages {
     display: grid;
     gap: 1rem;
+  }
+  #clt-pj > .lead {
+    margin-block: 0.25rem 1rem;
+  }
+  .simples-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .annual-result {
     margin-top: 1rem;
@@ -168,8 +266,7 @@ import Field from './Field.astro';
     white-space: nowrap;
   }
   @media (min-width: 640px) {
-    .packages,
-    .settings {
+    .packages {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
