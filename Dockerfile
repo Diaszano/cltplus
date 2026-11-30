@@ -1,0 +1,25 @@
+# Build the static site (Astro) with Bun
+FROM oven/bun:1.4.5 AS build
+
+WORKDIR /app
+
+COPY package.json bun.lock ./
+
+# --ignore-scripts: "prepare" runs lefthook, which needs .git
+RUN bun install --frozen-lockfile --ignore-scripts
+
+COPY . .
+
+RUN bun run build
+
+# Serve the files with nginx
+FROM nginx:1.29-alpine
+
+# The site uses base '/cltplus' (astro.config.mjs), so files live under that subpath
+COPY --from=build /app/dist /usr/share/nginx/html/cltplus
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -qO- http://127.0.0.1/health || exit 1
