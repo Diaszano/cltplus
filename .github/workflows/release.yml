@@ -6,9 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: release
@@ -16,9 +14,20 @@ concurrency:
 
 jobs:
   release:
+    name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      released: ${{ steps.check.outputs.released }}
+      version: ${{ steps.check.outputs.version }}
     env:
-      LEFTHOOK: 0
+      LEFTHOOK: '0'
+      GITHUB_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -27,70 +36,96 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
-      - name: Setup Mise
-        uses: jdx/mise-action@v5
+      - name: Setup project
+        uses: ./.github/actions/setup
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Run safety gate (tests & build)
+      - name: Test and build
         run: bun run test && bun run build
 
+      # semantic-release needs real Node (it rejects Bun's Node version) and its npm plugin
+      # shells out to npm, so Node is installed here only, not in mise.toml
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
       - name: Semantic Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
         run: npx semantic-release
 
-      - name: Check for release changes
-        id: release_check
+      - name: Check for a new version
+        id: check
         run: |
           if [ -n "$(git status --porcelain -- CHANGELOG.md package.json)" ]; then
-            VERSION=$(node -p "require('./package.json').version")
-            SAFE_VERSION=$(echo "$VERSION" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
-            BRANCH="ci/release-${SAFE_VERSION}"
-            {
-              echo "released=true"
-              echo "version=${VERSION}"
-              echo "branch=${BRANCH}"
-            } >> "$GITHUB_OUTPUT"
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
           else
             echo "released=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Create release branch
-        if: steps.release_check.outputs.released == 'true'
+      - name: Open and merge the release PR
+        if: steps.check.outputs.released == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
         run: |
-          VERSION="${{ steps.release_check.outputs.version }}"
-          BRANCH="${{ steps.release_check.outputs.branch }}"
+          set -euo pipefail
+          branch="ci/release-$(echo "$VERSION" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
 
           bunx prettier --write package.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B "$branch"
+          git add -- CHANGELOG.md package.json
+          git commit -m "chore(release): $VERSION"
+          git push --force-with-lease origin "$branch"
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git checkout -B "$BRANCH"
-          for file in CHANGELOG.md package.json; do
-            if [ -f "$file" ]; then
-              git add -- "$file"
-            fi
-          done
-          git commit -m "chore(release): ${VERSION}"
-          git push --force-with-lease origin "$BRANCH"
-
-      - name: Create and merge release PR
-        if: steps.release_check.outputs.released == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION="${{ steps.release_check.outputs.version }}"
-          BRANCH="${{ steps.release_check.outputs.branch }}"
-
-          if ! gh pr view "$BRANCH" >/dev/null 2>&1; then
-            gh pr create \
-              --base main \
-              --head "$BRANCH" \
-              --title "chore(release): ${VERSION}" \
-              --body "Automated release PR updating \`package.json\` and \`CHANGELOG.md\` for v${VERSION}."
+          if ! gh pr view "$branch" >/dev/null 2>&1; then
+            gh pr create --base main --head "$branch" \
+              --title "chore(release): $VERSION" \
+              --body "Automated release PR updating \`package.json\` and \`CHANGELOG.md\` for v$VERSION."
           fi
+          gh pr merge "$branch" --auto --squash || gh pr merge "$branch" --squash
 
-          gh pr merge "$BRANCH" --auto --squash || gh pr merge "$BRANCH" --squash
+  docker:
+    name: Docker image
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.release.outputs.version }}
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.release.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.release.outputs.version }}
+            type=raw,value=latest
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

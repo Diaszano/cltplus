@@ -1,22 +1,27 @@
-## Resumo
+## O que muda
 
-<!-- Descreva brevemente o que foi alterado e por quê -->
+<!-- O que foi alterado e por quê. Se fechar uma issue: Closes #123 -->
 
-## Tipo de mudança (Conventional Commits)
+## Como testar
 
-- [ ] `feat`: nova funcionalidade
-- [ ] `fix`: correção de bug
-- [ ] `refactor`: refatoração sem mudança de comportamento
-- [ ] `docs`: documentação
-- [ ] `test`: adição ou ajuste de testes
-- [ ] `chore` / `ci` / `build`: configuração, CI/CD ou dependências
+<!-- Passos para conferir a mudança. Ex.: abrir /ferias, informar salário de R$ 3.225,00 e 30 dias, conferir o líquido -->
+
+## Impacto nos cálculos
+
+<!-- Apague esta seção se a mudança não altera nenhum valor calculado -->
+
+- **Ferramentas afetadas:**
+- **Base legal ou fonte oficial:** <!-- lei, artigo, súmula ou link do gov.br -->
+- **Antes → depois:** <!-- um exemplo com valores -->
+
+## Capturas de tela
+
+<!-- Para mudanças visuais: antes e depois, no tema claro e no escuro. Apague se não houver -->
 
 ## Checklist
 
-- [ ] A branch segue o padrão `<tipo>/<descricao-em-kebab-case>`
-- [ ] O título do PR e os commits seguem Conventional Commits
-- [ ] `bun run format:check` passou
-- [ ] `bun run lint` passou
-- [ ] `bun run typecheck` passou
-- [ ] `bun test` passou
-- [ ] `bun run build` passou
+<!-- Formatação, lint, typecheck, testes, build, nome da branch e título já são checados pelo CI -->
+
+- [ ] Regras de cálculo novas ou alteradas têm testes com valores em `tests/`
+- [ ] Mudanças visuais foram conferidas no celular e no desktop, nos temas claro e escuro
+- [ ] A documentação foi atualizada nos dois idiomas, se necessário (`README.md`, `README-EN.md`, `docs/pt-br/`, `docs/en/`)

@@ -7,79 +7,73 @@ on:
     branches: [main]
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
-  pull-requests: read
 
+# Job ids double as the check names required by the "main" ruleset (pr-checks, quality);
+# renaming them, or giving them a `name:`, blocks every pull request
 jobs:
   pr-checks:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Setup Mise
-        uses: jdx/mise-action@v5
+      - name: Setup project
+        uses: ./.github/actions/setup
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
+      # Untrusted PR data goes through env, never straight into the shell script
       - name: Validate branch name
         env:
           CI: 'true'
-        run: bun run check:branch "${{ github.head_ref }}"
+          HEAD_REF: ${{ github.head_ref }}
+        run: bun run check:branch "$HEAD_REF"
 
-      - name: Validate PR title (Conventional Commits)
+      - name: Validate PR title
         uses: amannn/action-semantic-pull-request@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          types: |
-            feat
-            fix
-            docs
-            style
-            refactor
-            perf
-            test
-            build
-            ci
-            chore
-            revert
 
       - name: Validate commit messages
-        run: |
-          bunx commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bunx commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 
   quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Mise
-        uses: jdx/mise-action@v5
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      - name: Setup project
+        uses: ./.github/actions/setup
 
       - name: Check formatting
         run: bun run format:check
 
-      - name: Run linter
+      - name: Lint
         run: bun run lint
 
-      - name: Run typecheck
+      - name: Lint workflows
+        run: bun run lint:actions
+
+      - name: Typecheck
         run: bun run typecheck
 
-      - name: Run tests
-        run: bun test
+      - name: Test
+        run: bun run test
 
-      - name: Build project
+      - name: Build
         run: bun run build
