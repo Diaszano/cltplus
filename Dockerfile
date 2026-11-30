@@ -13,7 +13,7 @@ COPY . .
 RUN bun run build
 
 # Serve the files with nginx, running as a non-root user
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 
 # The site uses base '/cltplus' (astro.config.mjs), so files live under that subpath
 COPY --from=build /app/dist /usr/share/nginx/html/cltplus
