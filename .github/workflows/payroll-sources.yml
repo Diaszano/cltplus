@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           # A PAT lets the pull request trigger CI; GITHUB_TOKEN pushes do not
-          token: ${{ secrets.PAYROLL_UPDATES_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.AUTOMATION_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Setup project
         uses: ./.github/actions/setup
@@ -46,7 +46,7 @@ jobs:
 
       - name: Open or update the pull request
         env:
-          GH_TOKEN: ${{ secrets.PAYROLL_UPDATES_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.AUTOMATION_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           number=$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')

@@ -85,10 +85,26 @@ bun scripts/check-payroll-sources.ts --article  # compare CLT arts. 462 and 473 
 
 ## Secrets
 
-| Secret                  | Required  | Used for                                                                                 |
-| ----------------------- | --------- | ---------------------------------------------------------------------------------------- |
-| `GITHUB_TOKEN`          | automatic | Deploy, release and image push                                                           |
-| `RELEASE_PLEASE_TOKEN`  | no        | PAT used by the release instead of `GITHUB_TOKEN` (lets the tag trigger other workflows) |
-| `PAYROLL_UPDATES_TOKEN` | no        | PAT used to open the table and mise tool PRs (so CI runs on them)                        |
+GitHub does not trigger workflows on pushes and PRs made with `GITHUB_TOKEN`. Without a personal token, the automated PRs open without CI and cannot be merged, because the `main` ruleset requires the `pr-checks` and `quality` checks.
 
-Without the PATs, the repository must allow GitHub Actions to create PRs (_Settings → Actions → General_).
+| Secret             | Required    | Used by                                 | Purpose                                                        |
+| ------------------ | ----------- | --------------------------------------- | -------------------------------------------------------------- |
+| `GITHUB_TOKEN`     | automatic   | all                                     | Deploy, image push and anything that needn't trigger workflows |
+| `RELEASE_TOKEN`    | recommended | `release.yml`                           | Tag, GitHub release and release PR with CI                     |
+| `AUTOMATION_TOKEN` | recommended | `payroll-sources.yml`, `mise-tools.yml` | Automated table and tool PRs with CI                           |
+
+Both are _fine-grained personal access tokens_ scoped to **this repository only**:
+
+| Permission (Repository) | `RELEASE_TOKEN` | `AUTOMATION_TOKEN` |
+| ----------------------- | --------------- | ------------------ |
+| Contents                | Read and write  | Read and write     |
+| Pull requests           | Read and write  | Read and write     |
+| Issues                  | Read and write  | —                  |
+| Metadata                | Read            | Read               |
+
+- **Issues** is only needed for releases: semantic-release comments on the issues and PRs included in each version.
+- Neither needs **Workflows**, because the automated PRs never touch `.github/workflows/`.
+- The release PR uses auto-merge: turn on _Allow auto-merge_ under _Settings → General_.
+- Fine-grained tokens expire within a year. Note the date to renew them.
+
+Without the tokens, the workflows fall back to `GITHUB_TOKEN`, and the repository must allow GitHub Actions to create PRs (_Settings → Actions → General_).
