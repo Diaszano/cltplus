@@ -1,0 +1,77 @@
+name: Conferir fontes oficiais de feriados
+
+on:
+  schedule:
+    - cron: '43 12 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: holiday-sources
+  cancel-in-progress: false
+
+jobs:
+  sources:
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: ci/review-holiday-sources
+      SOURCES: scripts/holiday-sources.json
+      MUNICIPALITIES: src/lib/calendar/municipalities.json
+      SIRC_HOLIDAYS: src/lib/calendar/sirc-state-holidays.json
+      LEFTHOOK: '0'
+    steps:
+      - name: Generate release app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+      - uses: ./.github/actions/setup
+      - name: Conferir fontes cadastradas
+        run: bun scripts/check-holiday-sources.ts --write
+      - name: Atualizar catálogo do IBGE
+        run: bun scripts/update-municipalities.mjs
+      - name: Consultar feriados estaduais do SIRC
+        run: bun scripts/update-sirc-holidays.ts
+      - name: Validar o calendário
+        run: |
+          bun scripts/validate-verified-holidays.ts
+          bun run test
+          bun run typecheck
+          bun run build
+      - name: Abrir ou atualizar pedido de revisão
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- "$SOURCES" "$MUNICIPALITIES" "$SIRC_HOLIDAYS"; then exit 0; fi
+          number=$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          remote_ref="refs/heads/$BRANCH"
+          git ls-remote --heads origin "$remote_ref" > "$RUNNER_TEMP/holiday-branch"
+          remote_sha=$(cut -f 1 "$RUNNER_TEMP/holiday-branch")
+          if [ -n "$remote_sha" ]; then git fetch --no-tags origin "$remote_ref"; fi
+          if [ -z "$remote_sha" ] || ! git diff --quiet "$remote_sha" -- "$SOURCES" "$MUNICIPALITIES" "$SIRC_HOLIDAYS"; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -- "$SOURCES" "$MUNICIPALITIES" "$SIRC_HOLIDAYS"
+            git commit -m 'chore: revisar fontes oficiais de feriados'
+            git push "--force-with-lease=$remote_ref:$remote_sha" origin "HEAD:$remote_ref"
+          fi
+          if [ -z "$number" ]; then
+            cat > "$RUNNER_TEMP/holiday-pr.md" <<'BODY'
+          O catálogo do IBGE, o calendário estadual do SIRC ou uma das fontes oficiais cadastradas teve seu conteúdo alterado.
+
+          Confira os links em `scripts/holiday-sources.json`, compare as regras com o calendário e atualize o código e os testes se necessário antes de incorporar esta revisão. Mudanças na página também podem ocorrer sem alteração da lei.
+          BODY
+            gh pr create --base main --head "$BRANCH" --title 'chore: revisar fontes oficiais de feriados' --body-file "$RUNNER_TEMP/holiday-pr.md"
+          fi

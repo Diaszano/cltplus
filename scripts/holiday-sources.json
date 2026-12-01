@@ -1,0 +1,129 @@
+[
+  {
+    "id": "sp-lei-9497-1997",
+    "url": "https://www.al.sp.gov.br/repositorio/legislacao/lei/1997/lei-9497-05.03.1997.html",
+    "marker": "9.497",
+    "sha256": "f04e535eb3ad18c6fb4547afa8b9b82aaa2be2ade55de829c572bbe35532b3a4"
+  },
+  {
+    "id": "sp-lei-17264-2020",
+    "url": "https://www.al.sp.gov.br/repositorio/legislacao/lei/2020/lei-17264-22.05.2020.html",
+    "marker": "17.264",
+    "sha256": "24c63eb365585aa20d3ee1027e0dd0a143ae75b76e70435d20a5101e488a4e4d"
+  },
+  {
+    "id": "campinas-calendario-2026",
+    "url": "https://portal-adm.campinas.sp.gov.br/sites/default/files/publicacoes-dom/dom/1796221351420113514217962215.pdf",
+    "marker": "%PDF-",
+    "sha256": "dc1dda0541efb07a33aca77881ef705ac5fd0b9198077f98f9f050a2985f5545"
+  },
+  {
+    "id": "unicamp-calendario-2027",
+    "url": "https://www.dgrh.unicamp.br/es/wp-content/uploads/sites/18/2026/10/Deliberacao_CAD_336-2026.pdf",
+    "marker": "%PDF-",
+    "sha256": "9dd64c4fb6622a62240e8e87bc890aed74df100838913fa3534d92c57d728eb1"
+  },
+  {
+    "id": "piracicaba-calendario-2026",
+    "url": "https://piracicaba.sp.gov.br/servicos/calendario-de-feriados-e-pontos-facultativos-2026/",
+    "marker": "1.470/67",
+    "sha256": "c825c2eab81e5bba2bacdbd2e0f782e5b364c25a548e850a9ebd77d5b87f6321"
+  },
+  {
+    "id": "unicamp-calendario-2026",
+    "url": "https://www.dgrh.unicamp.br/documentos/calendario-administrativo/?ano=2026",
+    "marker": "Limeira",
+    "sha256": "53c5a62a720d25f8dce83e7c08f0a90ae1c2080afb80837d9ee8740f9c8daf7a"
+  },
+  {
+    "id": "trt3-calendario-local-2026",
+    "url": "https://bd.trt3.jus.br/server/api/core/bitstreams/d2e3130b-d101-4fb9-8a94-4d16daabd07e/content",
+    "marker": "%PDF-",
+    "sha256": "e5d6c99bb7b92096ef6c95f0dc4a0994e9f3383a5e0271204d5533c3ac0ec3f1"
+  },
+  {
+    "id": "trt3-publicacao-2026",
+    "url": "https://bd.trt3.jus.br/items/e79b60f6-52c8-46ce-bd08-1dd130a7413a",
+    "marker": "991",
+    "sha256": "6a161ab166686419f3e5756557810a6dab81ad45af06537292f0c36a63ef220a"
+  },
+  {
+    "id": "trt3-calendario-local-2027",
+    "url": "https://bd.trt3.jus.br/server/api/core/bitstreams/fe8e31c0-3768-44db-972b-19919d0e6922/content",
+    "marker": "%PDF-",
+    "sha256": "ffd8ce96e83c389b49543d49ca4cc2f1f805a90eaea81bf5f91217b964c937cf"
+  },
+  {
+    "id": "trt3-publicacao-2027",
+    "url": "https://bd.trt3.jus.br/items/dcb6a042-cf9f-45c5-b177-7c79ba14c8b7",
+    "marker": "902",
+    "sha256": "e673cb77a8e3fcc0ce6f2c1e6c801266672ec582171517c321f906f27777bf88"
+  },
+  {
+    "id": "trt15-calendario-local-2026",
+    "url": "https://trt15.jus.br/sites/portal/files/roles/institucional/corregedoria/Feriados/Feriados%20Municipais%202026%20-%20Anexo%20%C3%9Anico%20-%20Atualizado%2012_11_2026%20-%20Ato%200000457-92.2025.pdf",
+    "marker": "%PDF-",
+    "sha256": "1fedb4e6e37ebb53666c6685ef21af8c8ab4ef97412085aa4cad3c435ae374f1"
+  },
+  {
+    "id": "trt15-publicacao-2026",
+    "url": "https://trt15.jus.br/legislacao/normas-institucionais/portarias/portaria-cr-no-22025",
+    "marker": "2026",
+    "sha256": "b669f9fc6da28d46211c0b19bfc5404a98f2c8a106e637105b7f05ae01d1a4d6"
+  },
+  {
+    "id": "sc-lei-18531-2022",
+    "url": "https://leis.alesc.sc.gov.br/ato-normativo/21721",
+    "marker": "18.531",
+    "sha256": "d45e7e9c134fa7a27bb0856f40014729ec5aa6c1a6bce5a4f969e4c9be30efde"
+  },
+  {
+    "id": "trt15-indice-feriados-municipais",
+    "url": "https://trt15.jus.br/transparencia/feriados-municipais",
+    "marker": "feriados municipais",
+    "sha256": "d2f27ff247b96b6cd5acefb7b4600a45456e9d9c25200286f7f68fb108000191"
+  },
+  {
+    "id": "es-lei-11010-2019",
+    "url": "https://www3.al.es.gov.br/Arquivo/Documents/legislacao/html/LEI110102019.html",
+    "marker": "11.010",
+    "sha256": "4c0f8e9669bec9515a6009ec3d5e8313c886f6db5f8fbc0c43b8232c61e4866f"
+  },
+  {
+    "id": "to-lei-4509-2024",
+    "url": "https://www.al.to.leg.br/arquivos/lei_4509-2024_71668.PDF",
+    "marker": "%PDF-",
+    "sha256": "01ff6067b6369d0e13e1ee3cdc7ea0e43b96b46b1dfb67528ea260c234c46ce5"
+  },
+  {
+    "id": "tjsp-relacao-municipal-2027",
+    "url": "https://www.tjsp.jus.br/atcapi/dje/v1/caderno/pagina/download/site?idCaderno=10&idEdicao=4561&idVolume=4561&pagina=2",
+    "marker": "%PDF-",
+    "sha256": "622cb511796bd5aeb27d5e6150499220c55c7d3a883330fe981941b5e865917a"
+  },
+  {
+    "id": "trt12-municipal-2026",
+    "url": "https://dspace.trt12.jus.br/server/api/core/bitstreams/b401ad4a-b944-43f7-86e5-b0245fbde6b9/content",
+    "marker": "%PDF-",
+    "sha256": "1619516dc1b7282c7de410d0b74c51de61c008ad4ff2637dabe352ea9cd56498"
+  },
+  {
+    "id": "tream-municipal-2026",
+    "url": "https://www.tre-am.jus.br/legislacao/compilada/portarias/2025/portaria-no-1-127-de-2-de-dezembro-de-2025?texto=compilado",
+    "marker": "Alvar",
+    "sha256": "f36b480f99b98bcdfab0d80ff7d36b52a58fdd0630c717d82197695ded8d77cd"
+  },
+  {
+    "id": "tjgo-feriados-comarcas",
+    "url": "https://www.tjgo.jus.br/index.php/corregedoria-menusuperior/feriados",
+    "marker": "Abadi",
+    "sha256": "5a3f2aa5f9eee116254d786b11190196ab065731b9d89938a02eff7969d4d8ff",
+    "scope": "table"
+  },
+  {
+    "id": "tjmg-calendario-municipal-2026",
+    "url": "https://www8.tjmg.jus.br/institucional/at/pdf/pc18602026.pdf",
+    "marker": "%PDF-",
+    "sha256": "3817a31d39cd8e12fa4e1e46f11a142374ac089c728b0aa77a311b49461d7bb6"
+  }
+]

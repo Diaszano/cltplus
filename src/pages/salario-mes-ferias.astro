@@ -4,7 +4,7 @@ import Icon from '../components/Icon.astro';
 import Field from '../components/Field.astro';
 import TableNote from '../components/TableNote.astro';
 import ToolLinks from '../components/ToolLinks.astro';
-import { HOLIDAY_CITIES } from '../lib/calendar/holidays';
+import HolidayCityField from '../components/HolidayCityField.astro';
 import { withBase } from '../lib/url';
 ---
 
@@ -29,16 +29,7 @@ import { withBase } from '../lib/url';
         <Field id="inicio" label="Início das férias" type="date" />
         <Field id="dias" label="Dias" inputmode="numeric" value="30" />
       </div>
-      <div class="field">
-        <label for="cidade">Cidade (feriados locais)</label>
-        <select class="input" id="cidade" name="cidade">
-          {HOLIDAY_CITIES.map((c) => (
-            <option value={c.id} selected={c.id === 'bh'}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <HolidayCityField />
       <label class="switch-row">
         <span class="switch-row__text">
           Minha empresa folga no Carnaval

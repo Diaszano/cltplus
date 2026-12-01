@@ -1,0 +1,53 @@
+---
+import { HOLIDAY_CITIES } from '../lib/calendar/holidays';
+import municipalities from '../lib/calendar/municipalities.json';
+---
+
+<div class="field">
+  <label for="cidade-busca">Buscar cidade</label>
+  <input
+    class="input"
+    id="cidade-busca"
+    type="search"
+    autocomplete="off"
+    placeholder="Nome da cidade ou UF"
+  />
+  <label for="cidade">Cidade (feriados locais)</label>
+  <select class="input" id="cidade" name="cidade" aria-describedby="cidade-cobertura">
+    {HOLIDAY_CITIES.map((c) => (
+      <option value={c.id} selected={c.id === 'bh'}>
+        {c.label}
+      </option>
+    ))}
+    {municipalities.map((c) => (
+      <option value={c.id}>
+        {c.name} ({c.state})
+      </option>
+    ))}
+  </select>
+  <small id="cidade-cobertura" aria-live="polite">
+    Confira as datas locais antes de decidir suas férias.
+  </small>
+</div>
+<script>
+  import { holidayCoverage } from '../lib/calendar/holidays';
+
+  const search = document.querySelector<HTMLInputElement>('#cidade-busca');
+  const select = document.querySelector<HTMLSelectElement>('#cidade');
+  const coverage = document.querySelector<HTMLElement>('#cidade-cobertura');
+  const updateCoverage = () => {
+    if (coverage && select) coverage.textContent = holidayCoverage(select.value);
+  };
+  document.addEventListener('DOMContentLoaded', updateCoverage);
+  select?.addEventListener('change', updateCoverage);
+  const normalize = (value: string) =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  search?.addEventListener('input', () => {
+    if (!select) return;
+    const query = normalize(search.value.trim());
+    for (const option of select.options) option.hidden = !normalize(option.text).includes(query);
+  });
+</script>

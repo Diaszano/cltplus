@@ -79,7 +79,9 @@ Também há um [**Guia da CLT e dos descontos**](https://diaszano.github.io/cltp
 - **Motor de cálculo isolado e testado**: regras trabalhistas em TypeScript puro (`src/lib/`), desacopladas da interface e validadas com `bun test`.
 
 > [!NOTE]
-> Os valores exibidos são **estimativas educativas** e não substituem o cálculo oficial do RH ou da folha de pagamento.
+>
+> - Os valores exibidos são **estimativas educativas** e não substituem o cálculo oficial do RH ou da folha de pagamento.
+> - A busca inclui municípios do IBGE. A cobertura local de feriados é parcial e varia conforme a cidade. Confira o calendário local antes de tomar decisões.
 
 ## Rodar localmente
 
@@ -182,6 +184,14 @@ flowchart LR
 ```
 
 </details>
+
+### Conferindo fontes de feriados
+
+O workflow **Conferir fontes oficiais de feriados** consulta semanalmente as leis cadastradas em `scripts/holiday-sources.json`, o calendário estadual do SIRC e o catálogo de municípios do IBGE, e abre um PR para revisão quando o conteúdo muda. O cadastro inclui leis estaduais e calendários publicados por prefeituras, universidades e tribunais. As relações judiciais não cobrem todos os municípios nem substituem a conferência das leis locais. A revisão precisa verificar as fontes e atualizar as regras e os testes quando necessário. A rotina preserva os registros anteriores se alguma consulta falhar. A criação de PRs usa o GitHub App de automação configurado no repositório.
+
+Para consultar as fontes localmente, rode `bun scripts/check-holiday-sources.ts`. O parâmetro `--write` grava as assinaturas propostas para revisão. O catálogo de municípios pode ser atualizado com `bun scripts/update-municipalities.mjs`.
+
+Para gerar um relatório da cobertura parcial por município e ano, rode `bun scripts/report-holiday-coverage.ts 2027`. O relatório indica as regras cadastradas, sem considerar a cobertura local completa.
 
 ## Contribuindo
 
