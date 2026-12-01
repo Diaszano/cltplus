@@ -1,3 +1,9 @@
+## [1.10.0](https://github.com/Diaszano/cltplus/compare/v1.9.0...v1.10.0) (2026-12-01)
+
+### Features
+
+* add municipality holiday search and source monitoring ([fdbd239](https://github.com/Diaszano/cltplus/commit/fdbd239577e554f8ca481792e2aa89130397e043))
+
 ## [1.9.0](https://github.com/Diaszano/cltplus/compare/v1.8.0...v1.9.0) (2026-11-30)
 
 ### Features
