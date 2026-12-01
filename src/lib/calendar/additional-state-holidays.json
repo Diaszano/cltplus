@@ -1,0 +1,98 @@
+[
+  {
+    "state": "AC",
+    "date": "2027-06-15",
+    "name": "Elevação do Acre a estado",
+    "source": "https://www.legis.ac.gov.br/detalhar/618"
+  },
+  {
+    "state": "AL",
+    "date": "2026-06-24",
+    "name": "São João",
+    "source": "https://www.jfal.jus.br/noticias/6685/Portaria%20n.%20199-2025-feriados-2026.pdf"
+  },
+  {
+    "state": "AL",
+    "date": "2026-06-29",
+    "name": "São Pedro",
+    "source": "https://www.jfal.jus.br/noticias/6685/Portaria%20n.%20199-2025-feriados-2026.pdf"
+  },
+  {
+    "state": "AL",
+    "date": "2027-06-24",
+    "name": "São João",
+    "source": "https://www.jfal.jus.br/noticias/6685/Portaria%20n.%20199-2025-feriados-2026.pdf"
+  },
+  {
+    "state": "AL",
+    "date": "2027-06-29",
+    "name": "São Pedro",
+    "source": "https://www.jfal.jus.br/noticias/6685/Portaria%20n.%20199-2025-feriados-2026.pdf"
+  },
+  {
+    "state": "AL",
+    "date": "2027-09-16",
+    "name": "Emancipação de Alagoas",
+    "source": "https://sapl.al.al.leg.br/norma/3117"
+  },
+  {
+    "state": "AM",
+    "date": "2027-09-05",
+    "name": "Elevação do Amazonas a província",
+    "source": "https://tonantins.am.gov.br/feriados-municipais-de-tonantins/"
+  },
+  {
+    "state": "AP",
+    "date": "2026-03-19",
+    "name": "São José",
+    "source": "https://www.tre-ap.jus.br/comunicacao/noticias/2025/Marco/tre-amapa-nao-tera-expediente-no-dia-de-sao-jose"
+  },
+  {
+    "state": "AP",
+    "date": "2026-05-15",
+    "name": "Dia de Cabralzinho",
+    "source": "https://www.al.ap.gov.br/ver_texto_lei.php?iddocumento=77794"
+  },
+  {
+    "state": "AP",
+    "date": "2027-03-19",
+    "name": "São José",
+    "source": "https://www.tre-ap.jus.br/comunicacao/noticias/2025/Marco/tre-amapa-nao-tera-expediente-no-dia-de-sao-jose"
+  },
+  {
+    "state": "AP",
+    "date": "2027-05-15",
+    "name": "Dia de Cabralzinho",
+    "source": "https://www.al.ap.gov.br/ver_texto_lei.php?iddocumento=77794"
+  },
+  {
+    "state": "AP",
+    "date": "2027-09-13",
+    "name": "Data Magna do Amapá",
+    "source": "https://portal.mpap.mp.br/images/infancia/CE_Amapa.pdf"
+  },
+  {
+    "state": "MA",
+    "date": "2027-07-28",
+    "name": "Adesão do Maranhão à Independência",
+    "source": "https://acesso.trabalho.gov.br/data/files/FF80808148EC2E5E0149E6EB8169005B/Informativo.pdf"
+  },
+  {
+    "state": "MS",
+    "date": "2027-10-11",
+    "name": "Criação de Mato Grosso do Sul",
+    "source": "https://aacpdappls.net.ms.gov.br/appls/legislacao/secoge/govato.nsf/1b758e65922af3e904256b220050342a/a489a293563f506304256e450002e9f8"
+  },
+  {
+    "state": "PB",
+    "date": "2027-08-05",
+    "name": "Fundação da Paraíba",
+    "source": "https://www.codata.pb.gov.br/servicos/pbconsig/avisos-pbconsig/reparticoes-estaduais-fecham-no-feriado-do-dia-5-de-agosto"
+  },
+  {
+    "state": "PI",
+    "date": "2027-10-19",
+    "name": "Dia do Piauí",
+    "source": "https://www.diario.pi.gov.br/doe/files/diarios/anexo/c2eb6f33-9eaf-429d-a2f6-e401eb49ff25/DOEPI_239_2024.pdf"
+  }
+]

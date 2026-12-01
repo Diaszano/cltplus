@@ -1,0 +1,117 @@
+[
+  {
+    "state": "RO",
+    "date": "2026-01-04",
+    "name": "INSTALAÇÃO DO ESTADO"
+  },
+  {
+    "state": "PE",
+    "date": "2026-03-06",
+    "name": "DATA MAGNA DE PERNAMBUCO"
+  },
+  {
+    "state": "CE",
+    "date": "2026-03-25",
+    "name": "DATA MAGNA DO ESTADO DO CEARA"
+  },
+  {
+    "state": "ES",
+    "date": "2026-04-13",
+    "name": "NOSSA SENHORA DA PENHA"
+  },
+  {
+    "state": "RJ",
+    "date": "2026-04-23",
+    "name": "FERIADO ESTADUAL 35014.130265/2024-42"
+  },
+  {
+    "state": "AC",
+    "date": "2026-06-15",
+    "name": "ELEVAÇÃO DO ACRE À CATEGORIA DE ESTADO"
+  },
+  {
+    "state": "BA",
+    "date": "2026-07-02",
+    "name": "DATA MAGNA DO ESTADO DA BAHIA"
+  },
+  {
+    "state": "SE",
+    "date": "2026-07-08",
+    "name": "INDEPENDÊNCIA DE SERGIPE"
+  },
+  {
+    "state": "SP",
+    "date": "2026-07-09",
+    "name": "REVOLUÇÃO DE 1932"
+  },
+  {
+    "state": "MA",
+    "date": "2026-07-28",
+    "name": "DATA MAGNA DO ESTADO DO MARANHÃO"
+  },
+  {
+    "state": "PB",
+    "date": "2026-08-05",
+    "name": "DATA MAGNA DO ESTADO DA PARAÍBA"
+  },
+  {
+    "state": "SC",
+    "date": "2026-08-11",
+    "name": "FERIADO CARTA MAGNA"
+  },
+  {
+    "state": "PA",
+    "date": "2026-08-15",
+    "name": "DATA MAGNA DO ESTADO DO PARÁ"
+  },
+  {
+    "state": "TO",
+    "date": "2026-08-15",
+    "name": "DIA DO SENHOR DO BONFIM"
+  },
+  {
+    "state": "AM",
+    "date": "2026-09-05",
+    "name": "ELEVAÇÃO DO ESTADO DO AMAZONAS A PROVÍNCIA"
+  },
+  {
+    "state": "AP",
+    "date": "2026-09-13",
+    "name": "DATA MAGNA ESTADO DO AMAPÁ"
+  },
+  {
+    "state": "AL",
+    "date": "2026-09-16",
+    "name": "EMANCIPAÇÃO POLÍTICA DE ALAGOAS"
+  },
+  {
+    "state": "RS",
+    "date": "2026-09-20",
+    "name": "DIA DA REVOLUÇÃO FARROUPILHA"
+  },
+  {
+    "state": "RN",
+    "date": "2026-10-03",
+    "name": "DIA ESTADUAL À MEMÓRIA DOS PROTOMÁRTIRES"
+  },
+  {
+    "state": "RR",
+    "date": "2026-10-05",
+    "name": "CRIAÇÃO DO ESTADO DE RORAIMA"
+  },
+  {
+    "state": "TO",
+    "date": "2026-10-05",
+    "name": "CRIAÇÃO DO ESTADO DO TOCANTINS"
+  },
+  {
+    "state": "MS",
+    "date": "2026-10-11",
+    "name": "CRIAÇÃO DO ESTADO DE MATO GROSSO DO SUL"
+  },
+  {
+    "state": "PI",
+    "date": "2026-10-19",
+    "name": "DIA DO PIAUÍ"
+  }
+]

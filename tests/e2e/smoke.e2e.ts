@@ -448,3 +448,27 @@ test('the header links to the GitHub repository in a new tab', async () => {
   expect(errors).toEqual([]);
   await page.close();
 }, 30_000);
+
+describe.each(['melhor-data-ferias', 'salario-mes-ferias'])('holiday city on /%s', (path) => {
+  test('searches without accents and restores the selected city and coverage', async () => {
+    const { page, errors } = await open(path);
+    await page.locator('#cidade-busca').fill('campinas');
+    expect(
+      await page
+        .locator('#cidade option[value="3509502"]')
+        .evaluate((option) => (option as HTMLOptionElement).hidden),
+    ).toBe(false);
+    await page.locator('#cidade').selectOption('3509502');
+    expect(await page.locator('#cidade-cobertura').textContent()).toContain(
+      'Algumas datas municipais estão cadastradas',
+    );
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    expect(await page.locator('#cidade').inputValue()).toBe('3509502');
+    expect(await page.locator('#cidade-cobertura').textContent()).toContain(
+      'Algumas datas municipais estão cadastradas',
+    );
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 30_000);
+});

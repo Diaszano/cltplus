@@ -5,7 +5,7 @@ import Field from '../components/Field.astro';
 import Note from '../components/Note.astro';
 import MiniCalendar from '../components/MiniCalendar.astro';
 import ToolLinks from '../components/ToolLinks.astro';
-import { HOLIDAY_CITIES } from '../lib/calendar/holidays';
+import HolidayCityField from '../components/HolidayCityField.astro';
 import { withBase } from '../lib/url';
 ---
 
@@ -47,16 +47,7 @@ import { withBase } from '../lib/url';
         </div>
         <Field id="dias" label="Dias de férias" inputmode="numeric" value="30" />
       </div>
-      <div class="field">
-        <label for="cidade">Cidade (feriados locais)</label>
-        <select class="input" id="cidade" name="cidade">
-          {HOLIDAY_CITIES.map((c) => (
-            <option value={c.id} selected={c.id === 'bh'}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <HolidayCityField />
       <div class="field">
         <span class="field__label" id="divisao-label">
           Divisão
