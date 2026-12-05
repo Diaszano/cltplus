@@ -1,3 +1,4 @@
+import { canEstimate } from '../lib/tables';
 import { initTaxPeriod, missingTaxRules, readTaxPeriod, showTaxSources } from './tax-period';
 import { calcOvertime } from '../lib/overtime';
 import { formatBRL } from '../lib/money';
@@ -77,7 +78,7 @@ function update() {
   showTaxSources(period.competence, period.paidOn);
   const r = calcOvertime({ ...data, year, period });
   updateTableNote(r.tableYear, r.fallback, year);
-  if (r.fallback) {
+  if (r.fallback && !canEstimate(period)) {
     showResult('resultado', null, missingTaxRules);
     return;
   }

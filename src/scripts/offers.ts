@@ -1,8 +1,9 @@
 import { formatBRL, parseBRL } from '../lib/money';
 import { compareOffers, type Offer } from '../lib/offers';
+import { hasOfficialRules, tablesFor } from '../lib/tables';
 import { MSG_AMOUNT, MSG_DEPENDENTS, MSG_VACATION_SALARY } from '../lib/validation';
 import { openDetailsFor } from './disclosure';
-import { formatField, syncErrors } from './form';
+import { estimateText, formatField, syncErrors } from './form';
 import { initFormPersistence, restoreForm, saveForm } from './persist';
 import { initTaxPeriod, missingTaxRules, readTaxPeriod, showTaxSources } from './tax-period';
 
@@ -10,6 +11,7 @@ const form = document.querySelector<HTMLFormElement>('#offer-form')!;
 const results = document.querySelector<HTMLElement>('#offer-results')!;
 const body = results.querySelector('tbody')!;
 const status = document.querySelector<HTMLElement>('#offer-status')!;
+const estimate = document.querySelector<HTMLElement>('#offer-estimate')!;
 const lead = document.querySelector<HTMLElement>('#offer-lead')!;
 const amountRow = document.querySelector<HTMLElement>('#offer-amount-row')!;
 const amount = document.querySelector<HTMLElement>('#offer-amount')!;
@@ -62,6 +64,12 @@ function update() {
       : missingTaxRules;
     return;
   }
+
+  const estimated = !hasOfficialRules(period);
+  estimate.hidden = !estimated;
+  estimate.textContent = estimated
+    ? estimateText(tablesFor(Number(period.paidOn.slice(0, 4))).tables.year)
+    : '';
 
   const total = rows.at(-1)!;
   const winner = total.difference > 0 ? 'B' : total.difference < 0 ? 'A' : null;

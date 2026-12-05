@@ -1,3 +1,4 @@
+import { canEstimate } from '../lib/tables';
 import { missingTaxRules, showTaxSources } from './tax-period';
 import { calcVacationMonth, type TimelineEvent } from '../lib/vacation-month';
 import { formatBRL } from '../lib/money';
@@ -62,16 +63,21 @@ function defaultStart(): string {
   return d;
 }
 
-function render(events: TimelineEvent[]) {
+function render(events: TimelineEvent[], tableYear = 0, emptyText = EMPTY) {
   const ol = document.getElementById('timeline')!;
   if (!events.length) {
     const li = document.createElement('li');
     li.className = 'timeline-empty';
-    li.textContent = EMPTY;
+    li.textContent = emptyText;
     ol.replaceChildren(li);
     return;
   }
+  const estimated = events.some((e) => e.unavailable);
+  const note = document.createElement('li');
+  note.className = 'timeline-note';
+  note.textContent = `Estimativa com as tabelas de ${tableYear}: ainda não há tabela oficial de INSS e IR para este período. Os valores podem mudar quando ela for publicada.`;
   ol.replaceChildren(
+    ...(estimated ? [note] : []),
     ...events.map((e) => {
       const day = +e.date.slice(8, 10),
         mi = +e.date.slice(5, 7) - 1;
@@ -92,15 +98,15 @@ function render(events: TimelineEvent[]) {
       t.className = 'timeline__title';
       t.textContent = e.title;
       const a = document.createElement('span');
-      a.className = pos ? 'timeline__amount pos' : 'timeline__amount';
-      a.textContent = e.unavailable ? '—' : formatBRL(e.amount);
+      a.className = `timeline__amount${pos && !e.unavailable ? ' pos' : ''}${e.unavailable ? ' is-estimate' : ''}`;
+      a.textContent = formatBRL(e.amount);
       const d = document.createElement('span');
       d.className = 'timeline__detail';
-      d.textContent = e.unavailable ? missingTaxRules : e.detail;
+      d.textContent = e.unavailable ? `Estimativa · ${e.detail}` : e.detail;
       body.append(t, a, d);
       const vh = document.createElement('span');
       vh.className = 'vh';
-      vh.textContent = `${day} de ${MONTHS[mi]}: ${e.title}, ${e.unavailable ? missingTaxRules : `${formatBRL(e.amount)}. ${e.detail}`}`;
+      vh.textContent = `${day} de ${MONTHS[mi]}: ${e.title}, ${e.unavailable ? 'estimativa, ' : ''}${formatBRL(e.amount)}. ${e.detail}`;
       li.append(badge, body, vh);
       return li;
     }),
@@ -144,11 +150,17 @@ function update() {
 
   const r = calcVacationMonth({ ...res.data, calendar });
   showTaxSources(r.periods);
-  render(r.events);
+  if (r.fallback && !r.periods.every(canEstimate)) {
+    // periods before the first official table are never estimated with newer ones
+    render([], 0, missingTaxRules);
+    why.hidden = true;
+    return;
+  }
+  render(r.events, r.tableYear);
   const vac = r.events.find((e) => e.title === 'Pagamento das férias')!;
   document.getElementById('why-text')!.textContent =
     `Os dias de férias já foram pagos adiantado, no dia ${dm(vac.date)}. Por isso os salários dos meses seguintes pagam só os dias em que você trabalhou. O dinheiro não sumiu: ele chegou antes.`;
-  why.hidden = Boolean(vac.unavailable);
+  why.hidden = false;
   updateTableNote(r.tableYear, r.fallback, Number(vac.date.slice(0, 4)));
   shown = syncErrors(new Map(), touched, shown);
 }

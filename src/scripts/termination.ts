@@ -1,3 +1,4 @@
+import { canEstimate } from '../lib/tables';
 import { missingTaxRules, showTaxSources } from './tax-period';
 import { calcTermination, type NoticeType, type TerminationReason } from '../lib/termination';
 import { formatBRL } from '../lib/money';
@@ -113,7 +114,7 @@ function update() {
     form.querySelector<HTMLInputElement>('#tax-payment')?.value || data.terminationDate;
   const r = calcTermination({ ...data, paidOn });
   showTaxSources(data.terminationDate.slice(0, 7), paidOn);
-  if (r.fallback) {
+  if (r.fallback && !canEstimate({ competence: data.terminationDate.slice(0, 7), paidOn })) {
     showResult('resultado', null, missingTaxRules);
     renderFgtsRows([]);
     shown = syncErrors(new Map(), touched, shown);

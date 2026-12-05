@@ -1,6 +1,7 @@
 import {
   annualClt,
   annualPj,
+  annualTaxPeriod,
   equivalentClt,
   equivalentPj,
   maxMonthlyAmount,
@@ -9,14 +10,16 @@ import {
 import { formatBRL, formatDecimalInput, parseBRL, round2 } from '../lib/money';
 import { SIMPLES_ESTIMATE_LIMIT, simplesEffectiveRate, type SimplesAnnex } from '../lib/simples';
 import { openDetailsFor } from './disclosure';
-import { formatField, syncErrors, todayISO } from './form';
+import { estimateText, formatField, syncErrors, todayISO } from './form';
 import { initFormPersistence, restoreForm } from './persist';
 import { missingTaxRules } from './tax-period';
+import { hasOfficialRules, tablesFor } from '../lib/tables';
 
 const form = document.querySelector<HTMLFormElement>('#clt-pj-form')!;
 const field = (id: string) => form.querySelector<HTMLInputElement>('#' + id)!;
 const status = document.querySelector<HTMLElement>('#clt-pj-status')!;
 const lead = document.querySelector<HTMLElement>('#clt-pj-lead')!;
+const estimate = document.querySelector<HTMLElement>('#clt-pj-estimate')!;
 const amountRow = document.querySelector<HTMLElement>('#clt-pj-amount-row')!;
 const amount = document.querySelector<HTMLElement>('#clt-pj-amount')!;
 const unit = document.querySelector<HTMLElement>('#clt-pj-unit')!;
@@ -117,7 +120,7 @@ function update() {
   openDetailsFor(errors.keys());
 
   status.hidden = false;
-  for (const el of [lead, amountRow, sub, versus, basis, result]) el.hidden = true;
+  for (const el of [estimate, lead, amountRow, sub, versus, basis, result]) el.hidden = true;
   body.replaceChildren();
   if (errors.size) {
     status.textContent =
@@ -129,6 +132,11 @@ function update() {
   if (!cltReference) {
     status.textContent = missingTaxRules;
     return;
+  }
+  const annualPeriod = annualTaxPeriod(year);
+  if (!hasOfficialRules(annualPeriod)) {
+    estimate.hidden = false;
+    estimate.textContent = estimateText(tablesFor(year).tables.year);
   }
   const pjReference = annualPj(pj);
   let cltAnnual = cltReference;

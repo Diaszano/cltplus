@@ -1,3 +1,4 @@
+import { canEstimate } from '../lib/tables';
 import { initTaxPeriod, missingTaxRules, readTaxPeriod, showTaxSources } from './tax-period';
 import { payrollGuideHref, type PayrollGuideId } from '../lib/payroll-guide';
 import { initPayslipComparison } from './payslip';
@@ -92,7 +93,7 @@ function render() {
     const rate =
       r.inssBase > 0 ? ((r.inss / r.inssBase) * 100).toFixed(1).replace('.', ',') : '0,0';
     updateTableNote(r.tableYear, r.fallback, year);
-    if (r.fallback) {
+    if (r.fallback && !canEstimate(period)) {
       showResult('resultado', null, missingTaxRules);
       shown = syncErrors(errors, touched, shown);
       return;

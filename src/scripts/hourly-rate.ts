@@ -1,3 +1,4 @@
+import { canEstimate } from '../lib/tables';
 import { initTaxPeriod, missingTaxRules, readTaxPeriod, showTaxSources } from './tax-period';
 import { calcHourlyRate } from '../lib/hourly-rate';
 import { formatBRL, parseBRL, parseHours } from '../lib/money';
@@ -75,7 +76,7 @@ function update() {
     period,
   });
   updateTableNote(r.tableYear, r.fallback, year);
-  if (r.fallback) {
+  if (r.fallback && !canEstimate(period)) {
     showResult('resultado', null, missingTaxRules);
     return;
   }
