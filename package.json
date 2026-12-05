@@ -22,8 +22,11 @@
     "prepare": "lefthook install"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.2.0",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
     "astro": "^7.4.13",
+    "runeicons-astro": "^0.1.0",
+    "runeicons-brands": "^0.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

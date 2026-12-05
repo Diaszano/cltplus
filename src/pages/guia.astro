@@ -18,7 +18,7 @@ import { withBase } from '../lib/url';
       <h1 class="page-title">Guia da CLT e dos descontos</h1>
       <p class="subtitle">
         O art. 462 da CLT limita os descontos no salário. A regra geral prevê descontos por
-        adiantamentos, previsão legal ou contrato coletivo.
+        adiantamentos, previsão legal ou contrato coletivo.{' '}
         <a href={cltSource.href}>{cltSource.label}</a>
       </p>
     </header>
@@ -106,37 +106,3 @@ import { withBase } from '../lib/url';
     update();
   }
 </script>
-
-<style>
-  .guide-filter {
-    display: flex;
-    flex-direction: row;
-    align-items: end;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    padding: 1.25rem;
-  }
-
-  .guide-filter .field {
-    flex: 1 1 15rem;
-  }
-
-  .guide-filter[hidden],
-  .guide-entry[hidden],
-  #guide-status:empty {
-    display: none;
-  }
-
-  #guide-status,
-  .guide-filter__hint {
-    flex-basis: 100%;
-  }
-
-  .guide-entry {
-    scroll-margin-top: 7rem;
-  }
-
-  .guide-calculator {
-    align-self: flex-start;
-  }
-</style>

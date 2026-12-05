@@ -172,11 +172,13 @@ import { withBase } from '../lib/url';
       />
       <details class="card" id="compare-payslip" hidden>
         <summary>Conferir meu holerite</summary>
-        <p>
-          Informe os descontos que constam no holerite. A diferença é o valor informado menos o
-          simulado.
-        </p>
-        <div data-payslip-lines></div>
+        <div class="card__body">
+          <p class="lead">
+            Informe os descontos que constam no holerite. A diferença é o valor informado menos o
+            simulado.
+          </p>
+          <div class="payslip-lines" data-payslip-lines></div>
+        </div>
       </details>
       <TableNote extra="Horas extras, adicional noturno e faltas por hora usam o divisor da escala informada e podem gerar reflexo no DSR. Auxílio energia e internet são tratados como indenizatórios (isentos de INSS e IR). PLR tem cálculo próprio e não entra aqui." />
     </div>

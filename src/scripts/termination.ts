@@ -53,15 +53,16 @@ function renderFgtsRows(rows: ResultRow[]) {
     div.className = r.strong ? 'result-row result-row--strong' : 'result-row';
     const dt = document.createElement('dt');
     dt.textContent = r.label;
-    if (r.sub) {
-      const small = document.createElement('small');
-      small.textContent = r.sub;
-      dt.append(small);
-    }
     const dd = document.createElement('dd');
     dd.textContent = r.value;
     if (r.tone) dd.className = r.tone;
     div.append(dt, dd);
+    if (r.sub) {
+      const sub = document.createElement('p');
+      sub.className = 'result-row__sub';
+      sub.textContent = r.sub;
+      div.append(sub);
+    }
     return div;
   });
   fgtsRowsEl.replaceChildren(...nodes);

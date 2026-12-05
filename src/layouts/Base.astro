@@ -1,9 +1,11 @@
 ---
 import { createHash } from 'node:crypto';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/instrument-sans';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
-import { tools, type ToolKey } from '../lib/tools';
+import { tools, toolGroups, type ToolKey } from '../lib/tools';
 import { withBase } from '../lib/url';
 import { tablesYearOn } from '../lib/tables';
 import { todayISO } from '../scripts/form';
@@ -22,6 +24,8 @@ const ogImageUrl = Astro.site
   ? new URL(withBase('/og-image.png'), Astro.site).href
   : withBase('/og-image.png');
 const tablesYear = tablesYearOn(todayISO());
+const currentLabel =
+  tools.find((t) => t.key === current)?.nav ?? (current === 'configuracoes' ? 'Configurações' : '');
 // Inline scripts are not hashed by Astro's CSP, so hash them here from the exact text rendered
 const themeScript = `(function () {
   let t = null;
@@ -93,14 +97,31 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(themeScript).d
             CLT<span class="logo__plus">+</span>
           </span>
         </a>
-        <nav class="site-nav" aria-label="Ferramentas">
-          {tools.map((t) => (
-            <a href={t.href} aria-current={t.key === current ? 'page' : undefined}>
-              {t.nav}
-            </a>
-          ))}
-        </nav>
         <div class="site-header__actions">
+          <details class="site-menu">
+            <summary>
+              Ferramentas
+              <Icon name="chevronDown" size={16} />
+            </summary>
+            <nav class="site-menu__panel" aria-label="Ferramentas">
+              {toolGroups.map((g) => (
+                <section>
+                  <h2>{g.label}</h2>
+                  <ul>
+                    {tools
+                      .filter((t) => t.group === g.id)
+                      .map((t) => (
+                        <li>
+                          <a href={t.href} aria-current={t.key === current ? 'page' : undefined}>
+                            {t.nav}
+                          </a>
+                        </li>
+                      ))}
+                  </ul>
+                </section>
+              ))}
+            </nav>
+          </details>
           <a
             class="mode-chip"
             href={withBase('/configuracoes#privacidade')}
@@ -128,13 +149,22 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(themeScript).d
           </a>
         </div>
       </div>
-      <nav class="mobile-nav" aria-label="Ferramentas no celular">
-        {tools.map((t) => (
-          <a href={t.href} aria-current={t.key === current ? 'page' : undefined}>
-            {t.nav}
-          </a>
-        ))}
-      </nav>
+      <details class="mobile-menu">
+        <summary>
+          <span>Ferramentas</span>
+          <span class="mobile-menu__current">
+            {currentLabel}
+            <Icon name="chevronDown" size={20} />
+          </span>
+        </summary>
+        <nav aria-label="Ferramentas no celular">
+          {tools.map((t) => (
+            <a href={t.href} aria-current={t.key === current ? 'page' : undefined}>
+              {t.nav}
+            </a>
+          ))}
+        </nav>
+      </details>
     </header>
     <main id="main" tabindex="-1" class:list={['page', { 'page--has-sticky': hasSticky }]}>
       <slot />
@@ -166,6 +196,17 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(themeScript).d
     <script>
       import { guardPrivacy } from '../scripts/privacy';
       guardPrivacy();
+      // the desktop tools menu closes on outside click and Escape
+      const menu = document.querySelector<HTMLDetailsElement>('.site-menu');
+      document.addEventListener('click', (e) => {
+        if (menu?.open && !menu.contains(e.target as Node)) menu.open = false;
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && menu?.open) {
+          menu.open = false;
+          menu.querySelector('summary')?.focus();
+        }
+      });
     </script>
   </body>
 </html>

@@ -93,14 +93,16 @@ function rowEl(r: ResultRow): HTMLElement {
   div.className = r.strong ? 'result-row result-row--strong' : 'result-row';
   const dt = document.createElement('dt');
   dt.textContent = r.label;
-  if (r.sub) {
-    const small = document.createElement('small');
-    small.textContent = r.sub;
-    dt.append(small);
-  }
   const dd = document.createElement('dd');
   dd.textContent = r.value;
   if (r.tone) dd.className = r.tone;
+  const nodes: HTMLElement[] = [];
+  if (r.sub) {
+    const sub = document.createElement('p');
+    sub.className = 'result-row__sub';
+    sub.textContent = r.sub;
+    nodes.push(sub);
+  }
   if (r.calculation?.length || r.guideHref) {
     const details = document.createElement('details');
     const summary = document.createElement('summary');
@@ -117,9 +119,9 @@ function rowEl(r: ResultRow): HTMLElement {
       link.textContent = 'Ver regra e fonte';
       details.append(link);
     }
-    dt.append(details);
+    nodes.push(details);
   }
-  div.append(dt, dd);
+  div.append(dt, dd, ...nodes);
   return div;
 }
 
