@@ -56,7 +56,7 @@ As tabelas oficiais ficam em `src/lib/tables/generated.json`. Cada regra tem `fr
 - O **INSS** é escolhido pela **competência** (o mês trabalhado).
 - O **IRRF** é escolhido pela **data de pagamento**, porque o imposto segue o regime de caixa.
 
-Por isso, as calculadoras pedem "Competência" e "Data de pagamento" (componente `TaxPeriodFields`). Quando não existe regra para o período, o motor usa a tabela mais recente de `src/lib/tables/2026.ts` e a página mostra o aviso de tabela estimada (`TableNote`).
+Por isso, as calculadoras pedem "Competência" e "Data de pagamento" (componente `TaxPeriodFields`). Quando não existe regra para o período, o motor usa a tabela mais recente de `src/lib/tables/2026.ts` e a página mostra o aviso de tabela estimada (`TableNote`). Essa estimativa só vale para períodos posteriores à regra oficial mais nova (`canEstimate` em `src/lib/tables/index.ts`): o resultado aparece com a nota "valores estimados com as tabelas de AAAA". Um período anterior à primeira regra oficial nunca é estimado com tabelas mais novas, e a calculadora não mostra resultado.
 
 O workflow descrito em [Publicação e operação](publicacao.md#atualização-automática-das-tabelas) mantém o `generated.json` em dia.
 

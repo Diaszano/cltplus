@@ -17,6 +17,7 @@ const { id, label, emptyText } = Astro.props;
   <p class="result-sub" data-result-sub data-empty={emptyText}>
     {emptyText}
   </p>
+  <p class="result-estimate" data-result-estimate hidden></p>
   <dl class="result-rows" data-result-rows></dl>
   <slot />
 </section>

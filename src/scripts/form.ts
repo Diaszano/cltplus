@@ -82,6 +82,8 @@ export function showResult(
   v.classList.toggle('result-value--empty', value === null);
   const s = card.querySelector<HTMLElement>('[data-result-sub]')!;
   s.textContent = sub ?? s.dataset.empty ?? '';
+  // an empty result is never presented as an estimate
+  if (value === null) card.querySelector('[data-result-estimate]')?.setAttribute('hidden', '');
   card.querySelector('[data-result-rows]')!.replaceChildren(...rows.map(rowEl));
   document.querySelectorAll(`[data-sticky-for="${cardId}"] [data-sticky-value]`).forEach((el) => {
     el.textContent = text;
@@ -125,6 +127,10 @@ function rowEl(r: ResultRow): HTMLElement {
   return div;
 }
 
+/** Shown wherever a value was calculated with the newest tables because the period has none yet. */
+export const estimateText = (tableYear: number) =>
+  `Sem tabela oficial cadastrada para o período informado: valores estimados com as tabelas de ${tableYear}. Podem mudar quando a tabela oficial for publicada.`;
+
 /** Fills every TableNote on the page with the table year used, plus the fallback sentence when needed. */
 export function updateTableNote(
   tableYear: number,
@@ -137,6 +143,10 @@ export function updateTableNote(
   document.querySelectorAll<HTMLElement>('[data-table-fallback]').forEach((el) => {
     el.hidden = !fallback;
     el.textContent = ' Sem cobertura oficial para o período informado.';
+  });
+  document.querySelectorAll<HTMLElement>('[data-result-estimate]').forEach((el) => {
+    el.hidden = !fallback;
+    el.textContent = fallback ? estimateText(tableYear) : '';
   });
 }
 

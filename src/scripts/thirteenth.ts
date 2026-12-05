@@ -1,3 +1,4 @@
+import { canEstimate } from '../lib/tables';
 import { missingTaxRules, showTaxSources } from './tax-period';
 import { calcThirteenth } from '../lib/thirteenth';
 import { formatBRL } from '../lib/money';
@@ -65,7 +66,7 @@ function update() {
     period,
   });
   updateTableNote(r.tableYear, r.fallback, year);
-  if (r.fallback) {
+  if (r.fallback && !canEstimate(period)) {
     showResult('resultado', null, missingTaxRules);
     return;
   }

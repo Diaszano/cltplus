@@ -56,7 +56,7 @@ The official tables live in `src/lib/tables/generated.json`. Each rule has `from
 - **INSS** is picked by the **competence** month (the month worked).
 - **IRRF** is picked by the **payment date**, because income tax follows the cash basis.
 
-That is why the calculators ask for "Competência" and "Data de pagamento" (the `TaxPeriodFields` component). When no rule covers the period, the engine falls back to the latest table in `src/lib/tables/2026.ts` and the page shows the estimated-table notice (`TableNote`).
+That is why the calculators ask for "Competência" and "Data de pagamento" (the `TaxPeriodFields` component). When no rule covers the period, the engine falls back to the latest table in `src/lib/tables/2026.ts` and the page shows the estimated-table notice (`TableNote`). This estimate is only offered for periods after the newest official rule (`canEstimate` in `src/lib/tables/index.ts`): the result is shown with an "estimated with the YYYY tables" note. A period before the first official rule is never estimated with newer tables, and the calculator shows no result.
 
 The workflow described in [Deployment and operations](deployment.md#automatic-table-updates) keeps `generated.json` up to date.
 

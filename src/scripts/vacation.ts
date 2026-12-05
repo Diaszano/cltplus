@@ -1,3 +1,4 @@
+import { canEstimate } from '../lib/tables';
 import { initTaxPeriod, missingTaxRules, readTaxPeriod, showTaxSources } from './tax-period';
 import { calcVacation } from '../lib/vacation';
 import { formatBRL } from '../lib/money';
@@ -67,7 +68,7 @@ function update() {
   showTaxSources(period.competence, period.paidOn);
   const r = calcVacation({ ...data, year, period });
   updateTableNote(r.tableYear, r.fallback, year);
-  if (r.fallback) {
+  if (r.fallback && !canEstimate(period)) {
     showResult('resultado', null, missingTaxRules);
     return;
   }
