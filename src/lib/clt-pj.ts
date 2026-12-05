@@ -1,7 +1,7 @@
 import { calcInss } from './inss';
 import { round2 } from './money';
 import { calcNetSalary } from './net-salary';
-import { tablesForPeriod, type TaxTables } from './tables';
+import { canEstimate, tablesForPeriod, type TaxTables } from './tables';
 import { calcThirteenth } from './thirteenth';
 import { calcVacation } from './vacation';
 
@@ -47,7 +47,7 @@ function annualFgts(salary: number, vacationGross: number) {
 export function annualClt(input: CltPackage, year: number) {
   const period = annualTaxPeriod(year);
   const { fallback } = tablesForPeriod(year, period);
-  if (fallback) return null;
+  if (fallback && !canEstimate(period)) return null;
   const { salary, dependents } = input;
   const base = { salary, dependents, year, period, averageExtras: 0 };
   const monthly = calcNetSalary({ ...base, baseSalary: salary, earnings: [], deductions: [] });
@@ -137,8 +137,9 @@ export function equivalentClt(
   target: number,
   includeFgts: boolean,
 ): number | null {
-  const { tables, fallback } = tablesForPeriod(year, annualTaxPeriod(year));
-  if (fallback) return null;
+  const period = annualTaxPeriod(year);
+  const { tables, fallback } = tablesForPeriod(year, period);
+  if (fallback && !canEstimate(period)) return null;
   const targetCents = cents(target);
   const fixed = round2(input.benefits * input.benefitMonths) - round2(input.deductions * 12);
 

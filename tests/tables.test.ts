@@ -1,5 +1,12 @@
 import { expect, test } from 'bun:test';
-import { ruleAt, rulesFor, samplePeriod, tablesYearOn } from '../src/lib/tables';
+import {
+  canEstimate,
+  hasOfficialRules,
+  ruleAt,
+  rulesFor,
+  samplePeriod,
+  tablesYearOn,
+} from '../src/lib/tables';
 
 test('selects contribution and withholding independently', () => {
   const { inss, irrf } = rulesFor('2025-12', '2026-01-05');
@@ -41,4 +48,19 @@ test('samples the current month, or December of the newest table year', () => {
     paidOn: '2026-12-31',
     label: 'dezembro de 2026',
   });
+});
+
+test('estimates only periods after the newest official table', () => {
+  const official = { competence: '2026-06', paidOn: '2026-07-05' };
+  expect(hasOfficialRules(official)).toBe(true);
+  expect(canEstimate(official)).toBe(true);
+  const future = { competence: '2027-01', paidOn: '2027-02-05' };
+  expect(hasOfficialRules(future)).toBe(false);
+  expect(canEstimate(future)).toBe(true);
+  // payment already in the new year, competence still official
+  expect(canEstimate({ competence: '2026-12', paidOn: '2027-01-05' })).toBe(true);
+  // before the first official table, or not a real date: stays unavailable
+  expect(canEstimate({ competence: '2025-06', paidOn: '2025-07-05' })).toBe(false);
+  expect(canEstimate({ competence: '2025-12', paidOn: '2026-01-05' })).toBe(false);
+  expect(canEstimate({ competence: '2027-01', paidOn: '2027-02-30' })).toBe(false);
 });
