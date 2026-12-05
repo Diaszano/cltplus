@@ -5,13 +5,9 @@ import municipalities from '../lib/calendar/municipalities.json';
 
 <div class="field">
   <label for="cidade-busca">Buscar cidade</label>
-  <input
-    class="input"
-    id="cidade-busca"
-    type="search"
-    autocomplete="off"
-    placeholder="Nome da cidade ou UF"
-  />
+  <div class="input">
+    <input id="cidade-busca" type="search" autocomplete="off" placeholder="Nome da cidade ou UF" />
+  </div>
   <label for="cidade">Cidade (feriados locais)</label>
   <select class="input" id="cidade" name="cidade" aria-describedby="cidade-cobertura">
     {HOLIDAY_CITIES.map((c) => (

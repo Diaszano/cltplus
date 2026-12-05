@@ -32,6 +32,12 @@ export type ToolKey =
 
 export type ToolGroup = 'salario' | 'ferias' | 'saida';
 
+export const toolGroups: { id: ToolGroup; label: string }[] = [
+  { id: 'salario', label: 'Salário e adicionais' },
+  { id: 'ferias', label: 'Férias e calendário' },
+  { id: 'saida', label: 'Saída da empresa' },
+];
+
 export const tools: {
   href: string;
   title: string;

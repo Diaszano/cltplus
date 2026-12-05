@@ -4,7 +4,7 @@ import { formatBRL } from '../lib/money';
 import { samplePeriod } from '../lib/tables';
 import { todayISO } from '../scripts/form';
 import Icon from './Icon.astro';
-import { tools, type ToolGroup } from '../lib/tools';
+import { tools, toolGroups } from '../lib/tools';
 interface Props {
   variant?: 'cards' | 'list';
   exclude?: string;
@@ -25,44 +25,43 @@ const sample =
         period: { competence: period.competence, paidOn: period.paidOn },
       })
     : null;
-const groups: { id: ToolGroup; label: string }[] = [
-  { id: 'salario', label: 'Salário e adicionais' },
-  { id: 'ferias', label: 'Férias e calendário' },
-  { id: 'saida', label: 'Saída da empresa' },
-];
 ---
 
 {variant === 'cards' ? (
   <div class="catalog">
-    {featured && sample && (
-      <section class="featured-tool" aria-labelledby="sample-heading">
-        <h2 id="sample-heading">{featured.title}</h2>
-        <p class="sample-period">Simulação de {period.label}</p>
-        <dl class="featured-tool__sample">
-          <div>
-            <dt>Salário bruto</dt>
-            <dd>{formatBRL(sample.gross)}</dd>
-          </div>
-          <div>
-            <dt>INSS</dt>
-            <dd>{formatBRL(-sample.inss)}</dd>
-          </div>
-          <div>
-            <dt>IRRF</dt>
-            <dd>{formatBRL(sample.irrf ? -sample.irrf : 0)}</dd>
-          </div>
-          <div class="sample-total">
-            <dt>Líquido estimado</dt>
-            <dd>{formatBRL(sample.net)}</dd>
-          </div>
-        </dl>
-        <a class="featured-tool__cta" href={featured.href}>
-          Calcular meu salário <Icon name="chevronRight" size={16} />
-        </a>
-      </section>
-    )}
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="home-hero__text">
+        <slot name="hero" />
+      </div>
+      {featured && sample && (
+        <article class="featured-tool" aria-labelledby="sample-heading">
+          <header class="featured-tool__head">
+            <h2 id="sample-heading">{featured.title}</h2>
+            <p class="sample-period">Simulação de {period.label}</p>
+          </header>
+          <dl class="featured-tool__sample">
+            <div>
+              <dt>Salário bruto</dt>
+              <dd>{formatBRL(sample.gross)}</dd>
+            </div>
+            <div>
+              <dt>INSS</dt>
+              <dd>{formatBRL(-sample.inss)}</dd>
+            </div>
+            <div>
+              <dt>IRRF</dt>
+              <dd>{formatBRL(sample.irrf ? -sample.irrf : 0)}</dd>
+            </div>
+            <div class="sample-total">
+              <dt>Líquido estimado</dt>
+              <dd>{formatBRL(sample.net)}</dd>
+            </div>
+          </dl>
+        </article>
+      )}
+    </section>
     <div class="catalog-groups">
-      {groups.map((g) => {
+      {toolGroups.map((g) => {
         const groupItems = items.filter((t) => t.group === g.id && t.key !== featured?.key);
         if (!groupItems.length) return null;
         return (

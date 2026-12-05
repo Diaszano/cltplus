@@ -17,13 +17,22 @@ export function initPayslipComparison() {
     container.replaceChildren(
       ...lines.map(({ id, name, value, href }) => {
         const row = document.createElement('div');
+        row.className = 'payslip-line field';
         const label = document.createElement('label');
+        const box = document.createElement('div');
+        const prefix = document.createElement('span');
         const input = document.createElement('input');
         const result = document.createElement('p');
         input.type = 'text';
         input.inputMode = 'decimal';
+        input.id = `payslip-${id}`;
         input.value = reportedValues.get(id) ?? '';
-        label.append(`${name} informado (R$) `, input);
+        label.htmlFor = input.id;
+        label.textContent = `${name} no holerite`;
+        prefix.textContent = 'R$';
+        box.className = 'input';
+        box.append(prefix, input);
+        result.className = 'field__hint';
         result.setAttribute('aria-live', 'polite');
         const refresh = () => {
           const reported = parseBRL(input.value);
@@ -40,9 +49,10 @@ export function initPayslipComparison() {
           refresh();
         });
         refresh();
-        row.append(label, result);
+        row.append(label, box, result);
         if (href) {
           const link = document.createElement('a');
+          link.className = 'back-link';
           link.href = href;
           link.textContent = `Entender ${name}`;
           row.append(link);

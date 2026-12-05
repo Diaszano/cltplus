@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import ToolLinks from '../components/ToolLinks.astro';
+import Icon from '../components/Icon.astro';
 import { withBase } from '../lib/url';
 import { tablesYearOn } from '../lib/tables';
 import { todayISO } from '../scripts/form';
@@ -11,11 +12,22 @@ const tablesYear = tablesYearOn(todayISO());
   title="Calculadoras CLT · CLT+"
   description={`Calcule salário líquido, 13º salário, férias, hora extra e rescisão com as regras da CLT e tabelas de ${tablesYear}.`}
 >
-  <header class="hero">
-    <h1 class="hero__title">Calculadoras CLT</h1>
-    <a class="back-link" href={withBase('/guia')}>
-      Guia da CLT e dos descontos
-    </a>
-  </header>
-  <ToolLinks />
+  <ToolLinks>
+    <Fragment slot="hero">
+      <h1 class="home-hero__title" id="home-title">
+        O que sobra do seu salário, desconto por desconto
+      </h1>
+      <p class="home-hero__sub">
+        INSS, IR, férias, 13º e rescisão calculados no seu aparelho, sem cadastro.
+      </p>
+      <div class="home-hero__actions">
+        <a class="btn" href={withBase('/salario-liquido')}>
+          Calcular meu salário <Icon name="chevronRight" size={16} />
+        </a>
+        <a class="back-link" href={withBase('/guia')}>
+          Guia da CLT e dos descontos
+        </a>
+      </div>
+    </Fragment>
+  </ToolLinks>
 </Base>
