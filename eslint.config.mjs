@@ -15,6 +15,7 @@ export default [
       '.claude/',
       '.code-review-graph/',
       '.playwright-mcp/',
+      'floorplan/',
       '.superpowers/',
     ],
   },
