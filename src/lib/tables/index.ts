@@ -55,6 +55,41 @@ export function rulesFor(competence: string, paidOn: string) {
   };
 }
 
+const isRealDate = (iso: string) => {
+  const date = new Date(`${iso}T00:00:00Z`);
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(iso) &&
+    Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === iso
+  );
+};
+const lastThrough = (rules: Validity[]) =>
+  rules
+    .map((rule) => rule.through ?? '9999-12-31')
+    .sort()
+    .at(-1)!;
+
+/** True when both the contribution and the withholding table are official for the period. */
+export function hasOfficialRules(period: TaxPeriod): boolean {
+  const { inss, irrf } = rulesFor(period.competence, period.paidOn);
+  return inss !== null && irrf !== null;
+}
+
+/**
+ * True when every table the period lacks is missing only because the period is later than the newest
+ * official rule. The latest published tables can then stand in as a labelled estimate. A period
+ * before the first official rule stays unavailable: estimating the past with newer tables misleads.
+ */
+export function canEstimate(period: TaxPeriod): boolean {
+  const { inss, irrf } = rulesFor(period.competence, period.paidOn);
+  const competenceStart = `${period.competence}-01`;
+  const inssLate =
+    inss !== null || (isRealDate(competenceStart) && competenceStart > lastThrough(generated.inss));
+  const irrfLate =
+    irrf !== null || (isRealDate(period.paidOn) && period.paidOn > lastThrough(generated.irrf));
+  return inssLate && irrfLate;
+}
+
 /** Year of the newest official IRRF rule already in effect on `date` (YYYY-MM-DD). */
 export function tablesYearOn(date: string): number {
   const starts = generated.irrf.map((rule) => rule.from).sort();

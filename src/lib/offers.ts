@@ -1,6 +1,6 @@
 import { round2 } from './money';
 import { calcNetSalary } from './net-salary';
-import type { TaxPeriod } from './tables';
+import { canEstimate, type TaxPeriod } from './tables';
 
 export type Offer = { salary: number; benefits: number; deductions: number; dependents: number };
 
@@ -18,7 +18,7 @@ export function compareOffers(a: Offer, b: Offer, period: TaxPeriod) {
 
   const first = calculate(a);
   const second = calculate(b);
-  if (first.fallback || second.fallback) return null;
+  if ((first.fallback || second.fallback) && !canEstimate(period)) return null;
 
   function row(label: string, left: number, right: number) {
     return { label, a: left, b: right, difference: round2(right - left) };
