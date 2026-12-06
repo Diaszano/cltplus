@@ -1,3 +1,11 @@
+## [1.11.0](https://github.com/Diaszano/cltplus/compare/v1.10.0...v1.11.0) (2026-12-06)
+
+### Features
+
+* show labelled estimates when no official table covers the period ([5196677](https://github.com/Diaszano/cltplus/commit/5196677dfe4cee59ea286b8dd0eb2c86c29e11e4))
+* **tables:** estimate periods after the newest official table ([a45689c](https://github.com/Diaszano/cltplus/commit/a45689c15f6caca5d1dbf27e76a1381f9c5aefed))
+* **ui:** redesign home, navigation and design system ([cba8ae3](https://github.com/Diaszano/cltplus/commit/cba8ae3e9480040f694a80939e34919357fce928))
+
 ## [1.10.0](https://github.com/Diaszano/cltplus/compare/v1.9.0...v1.10.0) (2026-12-01)
 
 ### Features
