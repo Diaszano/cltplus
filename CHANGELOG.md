@@ -1,3 +1,9 @@
+## [1.11.2](https://github.com/Diaszano/cltplus/compare/v1.11.1...v1.11.2) (2026-12-09)
+
+### Bug Fixes
+
+* **ci:** avoid grep -q pipe race flagged by shellcheck 0.12 ([ffbf1c7](https://github.com/Diaszano/cltplus/commit/ffbf1c7d42d1e7e556dc71eef13580fcac020314))
+
 ## [1.11.1](https://github.com/Diaszano/cltplus/compare/v1.11.0...v1.11.1) (2026-12-09)
 
 ### Bug Fixes
