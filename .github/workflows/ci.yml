@@ -122,6 +122,6 @@ jobs:
             [ "$(docker inspect -f '{{.State.Health.Status}}' cltplus)" = healthy ] && break
             sleep 1
           done
-          docker inspect -f '{{.State.Health.Status}}' cltplus | grep -qx healthy
+          [ "$(docker inspect -f '{{.State.Health.Status}}' cltplus)" = healthy ]
           curl -fsS -o /dev/null http://localhost:8080/cltplus/
           curl -fsS -o /dev/null http://localhost:8080/cltplus/salario-liquido/
