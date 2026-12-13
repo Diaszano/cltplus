@@ -1,3 +1,9 @@
+## [1.11.3](https://github.com/Diaszano/cltplus/compare/v1.11.2...v1.11.3) (2026-12-13)
+
+### Bug Fixes
+
+* **ci:** retry transient holiday source failures ([33cf386](https://github.com/Diaszano/cltplus/commit/33cf386f469b30484b4d998c07da3de9469eb7f3))
+
 ## [1.11.2](https://github.com/Diaszano/cltplus/compare/v1.11.1...v1.11.2) (2026-12-09)
 
 ### Bug Fixes
