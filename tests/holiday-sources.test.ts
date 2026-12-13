@@ -55,3 +55,57 @@ test('tracks the relevant table without unrelated page changes', async () => {
     checkHolidaySources([scoped], async () => new Response('<p>lei fora da tabela</p>')),
   ).rejects.toThrow();
 });
+
+test('retries a transient fetch error without losing the source fingerprint', async () => {
+  let attempts = 0;
+  const result = await checkHolidaySources([source], async () => {
+    attempts++;
+    if (attempts === 1) throw new DOMException('Request timed out', 'TimeoutError');
+    return new Response('Texto da lei');
+  });
+  expect(attempts).toBe(2);
+  expect(result.changed).toEqual(['lei-sp']);
+});
+
+test('retries a timed out response body', async () => {
+  let attempts = 0;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.error(new DOMException('Body timed out', 'TimeoutError'));
+    },
+  });
+
+  const result = await checkHolidaySources([source], async () => {
+    attempts++;
+    return attempts === 1 ? new Response(stream) : new Response('Texto da lei');
+  });
+  expect(attempts).toBe(2);
+  expect(result.changed).toEqual(['lei-sp']);
+});
+
+test('reports the source when a retry also times out', async () => {
+  let attempts = 0;
+  await expect(
+    checkHolidaySources([source], async () => {
+      attempts++;
+      throw new DOMException('Request timed out', 'TimeoutError');
+    }),
+  ).rejects.toThrow('lei-sp: Request timed out');
+  expect(attempts).toBe(2);
+});
+
+test('retries HTTP 503 once, but does not retry HTTP 404', async () => {
+  for (const [status, expectedAttempts] of [
+    [503, 2],
+    [404, 1],
+  ] as const) {
+    let attempts = 0;
+    await expect(
+      checkHolidaySources([source], async () => {
+        attempts++;
+        return new Response(null, { status });
+      }),
+    ).rejects.toThrow(`lei-sp: HTTP ${status}`);
+    expect(attempts).toBe(expectedAttempts);
+  }
+});
