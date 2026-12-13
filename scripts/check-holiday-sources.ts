@@ -11,13 +11,33 @@ export type HolidaySource = {
 
 type FetchPage = (url: string) => Promise<Response>;
 
+async function readSource(
+  source: HolidaySource,
+  fetchPage: FetchPage,
+  retry = true,
+): Promise<ArrayBuffer> {
+  let response: Response;
+  try {
+    response = await fetchPage(source.url);
+    if (response.ok) return await response.arrayBuffer();
+  } catch (cause) {
+    if (retry) return readSource(source, fetchPage, false);
+    const message = cause instanceof Error ? cause.message : String(cause);
+    throw new Error(`${source.id}: ${message}`, { cause });
+  }
+
+  if (retry && [408, 500, 502, 503, 504].includes(response.status)) {
+    await response.body?.cancel().catch(() => undefined);
+    return readSource(source, fetchPage, false);
+  }
+  throw new Error(`${source.id}: HTTP ${response.status}`);
+}
+
 export async function checkHolidaySources(sources: HolidaySource[], fetchPage: FetchPage) {
   const checked: HolidaySource[] = [];
   const changed: string[] = [];
   for (const source of sources) {
-    const response = await fetchPage(source.url);
-    if (!response.ok) throw new Error(`${source.id}: HTTP ${response.status}`);
-    const body = await response.arrayBuffer();
+    const body = await readSource(source, fetchPage);
     const text = new TextDecoder('windows-1252').decode(body);
     if (!text.toLowerCase().includes(source.marker.toLowerCase())) {
       throw new Error(`${source.id}: conteúdo oficial não reconhecido`);
