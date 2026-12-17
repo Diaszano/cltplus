@@ -29,7 +29,11 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup project
-        uses: ./.github/actions/setup
+        uses: Diaszano/workflows/actions/setup@v2
+        with:
+          install: bun install --frozen-lockfile
+          cache-paths: ~/.bun/install/cache
+          cache-key-files: bun.lock
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
