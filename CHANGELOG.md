@@ -1,3 +1,9 @@
+## [1.11.4](https://github.com/Diaszano/cltplus/compare/v1.11.3...v1.11.4) (2026-12-17)
+
+### Bug Fixes
+
+* **deps:** bump the production group across 1 directory with 3 updates ([#43](https://github.com/Diaszano/cltplus/issues/43)) ([8f27566](https://github.com/Diaszano/cltplus/commit/8f2756683a86e70066ddf432534a580af27672f5))
+
 ## [1.11.3](https://github.com/Diaszano/cltplus/compare/v1.11.2...v1.11.3) (2026-12-13)
 
 ### Bug Fixes
