@@ -36,7 +36,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           token: ${{ steps.app-token.outputs.token }}
-      - uses: ./.github/actions/setup
+      - uses: Diaszano/workflows/actions/setup@v2
+        with:
+          install: bun install --frozen-lockfile
+          cache-paths: ~/.bun/install/cache
+          cache-key-files: bun.lock
       - name: Conferir fontes cadastradas
         run: bun scripts/check-holiday-sources.ts --write
       - name: Atualizar catálogo do IBGE

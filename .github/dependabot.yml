@@ -24,8 +24,7 @@ updates:
         update-types: ['minor', 'patch']
 
   - package-ecosystem: 'github-actions'
-    # Workflows plus the local composite actions they share
-    directories: ['/', '/.github/actions/*']
+    directory: '/'
     schedule:
       interval: 'weekly'
       day: 'monday'

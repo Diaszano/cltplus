@@ -40,7 +40,11 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
 
       - name: Setup project
-        uses: ./.github/actions/setup
+        uses: Diaszano/workflows/actions/setup@v2
+        with:
+          install: bun install --frozen-lockfile
+          cache-paths: ~/.bun/install/cache
+          cache-key-files: bun.lock
 
       - name: Fetch INSS and Receita Federal tables
         run: bun scripts/check-payroll-sources.ts --write
