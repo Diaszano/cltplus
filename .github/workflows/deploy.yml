@@ -16,48 +16,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build
+  pages:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          # The commit CI validated, not whatever main points to now
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-
-      - name: Setup project
-        uses: Diaszano/workflows/actions/setup@v2
-        with:
-          install: bun install --frozen-lockfile
-          cache-paths: ~/.bun/install/cache
-          cache-key-files: bun.lock
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
-
-      - name: Build static site
-        run: bun run build
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: ./dist
-
-  deploy:
-    name: Deploy
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+    uses: Diaszano/workflows/.github/workflows/pages.yml@v2
+    with:
+      # The commit CI validated, not whatever main points to now
+      ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      install: bun install --frozen-lockfile
+      cache-paths: ~/.bun/install/cache
+      cache-key-files: bun.lock
+      build: bun run build
+      path: dist
