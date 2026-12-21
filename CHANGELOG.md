@@ -1,3 +1,9 @@
+## [1.11.5](https://github.com/Diaszano/cltplus/compare/v1.11.4...v1.11.5) (2026-12-21)
+
+### Bug Fixes
+
+* **deps:** bump astro from 7.5.1 to 7.5.2 in the production group ([#49](https://github.com/Diaszano/cltplus/issues/49)) ([fee4135](https://github.com/Diaszano/cltplus/commit/fee413580cc50729107e4acc720f38cc782bb268))
+
 ## [1.11.4](https://github.com/Diaszano/cltplus/compare/v1.11.3...v1.11.4) (2026-12-17)
 
 ### Bug Fixes
